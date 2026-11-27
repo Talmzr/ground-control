@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Ground Control: stage art drafts</title>
+<style>
+  html, body { margin: 0; background: #07080d; color: #d9d4ca; font: bold 13px monospace; }
+  canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+  nav { display: flex; gap: 8px; padding: 10px; }
+  nav a { color: #1b1b21; background: #d9d4ca; border: 2px solid #fff; padding: 5px 10px; text-decoration: none; }
+  .shot nav { display: none; }
+</style>
+</head>
+<body>
+<nav>
+  <a href="?stage=launch">1 LAUNCH</a>
+  <a href="?stage=flight">2 FLIGHT</a>
+  <a href="?stage=landing">3 LANDING</a>
+  <a href="?stage=base">4 BASE</a>
+</nav>
+<script type="module">
+// One sheet per stage: the big-screen lane on the left, its pieces on the right.
+// ?shot hides the links, for saving pictures at 3x (2340 x 1503).
+import { C, LANE, lettering } from "./art/draft-kit.js";
+import { launch } from "./art/launch.js";
+import { flight } from "./art/flight.js";
+import { landing } from "./art/landing.js";
+import { base } from "./art/base.js";
+
+const params = new URLSearchParams(location.search);
+document.body.classList.toggle("shot", params.has("shot"));
+const build = { launch, flight, landing, base }[params.get("stage")] ?? launch;
+const { title, lane, sections } = await build();
+
+const sheet = document.createElement("canvas");
+sheet.width = 780;
+sheet.height = 501;
+const g = sheet.getContext("2d");
+g.imageSmoothingEnabled = false;
+g.fillStyle = "#0b0d15";
+g.fillRect(0, 0, sheet.width, sheet.height);
+
+function frame(x, y, w, h) {
+  g.fillStyle = C.ink;
+  g.fillRect(x - 3, y - 3, w + 6, h + 6);
+  g.fillStyle = C.frameHi;
+  g.fillRect(x - 2, y - 2, w + 4, h + 4);
+  g.fillStyle = C.ink;
+  g.fillRect(x - 1, y - 1, w + 2, h + 2);
+}
+frame(8, 8, LANE.w, LANE.h);
+g.drawImage(lane, 8, 8);
+
+const panel = { x: 340, y: 8, w: 432, h: LANE.h };
+frame(panel.x, panel.y, panel.w, panel.h);
+g.fillStyle = "#161926";
+g.fillRect(panel.x, panel.y, panel.w, panel.h);
+const put = (art, x, y) => g.drawImage(art.canvas(), Math.round(x), Math.round(y));
+put(lettering(title, "#ffffff", 2), panel.x + 8, panel.y + 6);
+
+// Lay the pieces out in rows: bottoms aligned, a label under each.
+const rows = [];
+for (const section of sections) {
+  let row = null;
+  for (const item of section.items) {
+    const label = item.label ? lettering(item.label, "#d9d4ca") : null;
+    const width = Math.max(item.art.width, label?.width ?? 0);
+    if (!row || row.items.length >= (section.perRow ?? Infinity) || row.width + width + 8 > panel.w - 16) {
+      row = { heading: row ? null : section.heading, items: [], width: 0, height: 0 };
+      rows.push(row);
+    }
+    row.items.push({ art: item.art, label, width });
+    row.width += width + 8;
+    row.height = Math.max(row.height, item.art.height);
+  }
+}
+const used = rows.reduce((sum, r) => sum + (r.heading ? 16 : 0) + r.height + 13, 28);
+const spare = Math.max(0, (panel.h - used - 4) / rows.length);
+let y = panel.y + 28;
+for (const row of rows) {
+  if (row.heading) {
+    g.fillStyle = "#2b3044";
+    g.fillRect(panel.x + 8, y + 5, panel.w - 16, 1);
+    const heading = lettering(row.heading, C.amber[0]);
+    g.fillStyle = "#161926";
+    g.fillRect(panel.x + 12, y, heading.width + 6, 11);
+    put(heading, panel.x + 15, y);
+    y += 16;
+  }
+  const gap = Math.min(20, (panel.w - 16 - row.width) / Math.max(1, row.items.length - 1));
+  let x = panel.x + 8;
+  for (const item of row.items) {
+    put(item.art, x + (item.width - item.art.width) / 2, y + row.height - item.art.height);
+    if (item.label) put(item.label, x + (item.width - item.label.width) / 2, y + row.height + 1);
+    x += item.width + 8 + Math.max(0, gap);
+  }
+  y += row.height + 13 + spare;
+}
+
+const view = document.createElement("canvas");
+view.width = sheet.width * 3;
+view.height = sheet.height * 3;
+const v = view.getContext("2d");
+v.imageSmoothingEnabled = false;
+v.drawImage(sheet, 0, 0, view.width, view.height);
+document.body.append(view);
+window.overflow = Math.round(y - panel.y - panel.h);
+if (window.overflow > 0) console.warn(`${title}: the pieces run ${window.overflow} pixels past the panel`);
+document.title = `${title} ready`;
+</script>
+</body>
+</html>
