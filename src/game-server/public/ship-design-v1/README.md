@@ -12,7 +12,15 @@ From the repository root:
 python -m http.server 8000 --bind 127.0.0.1 --directory src/game-server/public
 ```
 
-Open <http://localhost:8000/ship-design-v1/>. Walk with the arrow keys, WASD, or by dragging. `V` switches between the whole ship and the follow camera, `F` toggles the sample alarm, `N` shows or hides room names.
+Open <http://localhost:8000/ship-design-v1/>. Walk with the arrow keys, WASD, or by dragging. `V` switches between the player's view and the fully lit big screen, `F` toggles the sample alarm, `N` shows or hides room names.
+
+## What a player sees
+
+- A following camera (`VIEW` in `index.html`) and a fixed circle of light (`VISION`), sized like the view in Among Us.
+- The light does not flicker, cast shadows or change colour.
+- A room is black unless the player is standing in it. Crew outside the circle or in another room are not drawn.
+
+Hiding happens on the player's screen only. A game server should also avoid sending positions a player cannot see, if that matters for the game.
 
 Pictures are in [docs/design/ship-design-v1](../../../../docs/design/ship-design-v1/).
 
@@ -20,22 +28,23 @@ Pictures are in [docs/design/ship-design-v1](../../../../docs/design/ship-design
 
 | File | What it holds |
 |--|--|
-| `ship-map.json` | The floor plan this design is drawn on, with large furniture listed under `obstacles` |
+| `ship-map.json` | The floor plan this design is drawn on, with every piece of furniture listed under `obstacles` |
 | `index.html` | Walk-around demo |
-| `art/renderer.js` | `createShipArt(map).draw(ctx, state)`: doors, flames, lamps, alarms and crew over the still layers |
+| `art/renderer.js` | `createShipArt(map).draw(ctx, state)`: doors, flames, lamps, alarms and crew over the still layers. Pass `viewer` for a player's lit view |
+| `art/light.js` | The circle of light and hidden rooms |
 | `art/furniture.js` | Each room's equipment, placed in world units |
 | `art/kit.js` | Furniture building blocks; reports pieces that cover a door, station, label or wall |
 | `art/hull.js`, `art/interior.js`, `art/space.js` | Hull, floors and walls, background |
 | `art/crew.js` | Crew sprites, with an optional face image |
 | `art/pixels.js` | Pixel drawing, pixel font and colours |
 
-Walking and collision come from [`../ship/ship-map.js`](../ship/ship-map.js).
+Walking and collision come from [`../ship/ship-map.js`](../ship/ship-map.js). Obstacles are rectangles `{x, y, w, h}` or ellipses `{x, y, rx, ry}`.
 
 ## Moving it to another floor plan
 
 The hull plates, windows, engine nozzles, room symbols and furniture are placed by coordinates, so a different floor plan needs them placed again. The drawing tools, floors, walls, doors, crew and alarms read the map or are independent of it.
 
-After changing the map or furniture, open the demo and run `art.problems` and `ship.unreachable()` in the browser console. All lists should be empty.
+After moving furniture, replace the furniture entries under `obstacles` (keep the five tables) with the output of `JSON.stringify(art.footprints)` in the browser console. Then reload and run `art.problems` and `ship.unreachable()`. All lists should be empty.
 
 ## Sources
 

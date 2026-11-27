@@ -22,7 +22,7 @@
 <canvas id="screen" aria-label="Ship map"></canvas>
 <div id="hud">Painting the ship…</div>
 <div id="buttons">
-  <button id="view" type="button">View (V)</button>
+  <button id="view" type="button" aria-pressed="false">Big screen (V)</button>
   <button id="alarm" type="button" aria-pressed="false">Alarm (F)</button>
   <button id="names" type="button" aria-pressed="true">Names (N)</button>
 </div>
@@ -32,6 +32,8 @@ import { createShip } from "../ship/ship-map.js";
 import { createShipArt } from "./art/renderer.js";
 
 const SPEED = 120; // world units per second
+const VIEW = 220; // world units across the shorter side of a player's screen
+const VISION = 150; // radius of a player's circle of light
 const ALARM_ROOMS = ["fusion-core", "starboard-thruster"];
 // Fixed views for saving pictures: ?shot=ship, alarm, front, middle or rear.
 const SHOTS = {
@@ -70,16 +72,17 @@ const crew = [
   { name: "ADA", color: "#d9d9d2", x: 238, y: 330 },
 ];
 
-let phoneView = Math.min(innerWidth, innerHeight) < 600;
+let bigScreen = false; // the whole ship, fully lit
 let alarmOn = shotName === "alarm";
 let names = true;
 const keys = new Set();
 let drag = null; // touch or mouse joystick
 
 function press(id) {
-  if (id === "view") phoneView = !phoneView;
+  if (id === "view") bigScreen = !bigScreen;
   if (id === "alarm") alarmOn = !alarmOn;
   if (id === "names") names = !names;
+  document.getElementById("view").setAttribute("aria-pressed", bigScreen);
   document.getElementById("alarm").setAttribute("aria-pressed", alarmOn);
   document.getElementById("names").setAttribute("aria-pressed", names);
 }
@@ -139,19 +142,20 @@ function render(time) {
     canvas.width = Math.round(w * ratio);
     canvas.height = Math.round(h * ratio);
   }
-  // Phone: camera follows the player. Big screen: the whole ship.
+  // A player's camera follows them closely. The big screen shows the whole ship.
   let [x, y, width, height] = shot ?? SHOTS.ship;
   let scale = Math.min(w / width, h / height);
   let cx = x + width / 2;
   let cy = y + height / 2;
-  if (!shot && phoneView) {
-    scale = Math.min(w, h) / 240;
+  const viewer = shot || bigScreen ? null : player;
+  if (viewer) {
+    scale = Math.min(w, h) / VIEW;
     cx = player.x;
     cy = player.y;
   }
   const device = ratio * scale;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.fillStyle = "#090a11";
+  ctx.fillStyle = "#05060b";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.setTransform(device, 0, 0, device, Math.round(canvas.width / 2 - cx * device), Math.round(canvas.height / 2 - cy * device));
   art.draw(ctx, {
@@ -160,6 +164,8 @@ function render(time) {
     players: [...crew, player],
     alarm: new Set(alarmOn ? ALARM_ROOMS : []),
     names,
+    viewer,
+    vision: VISION,
   });
 }
 

@@ -1,5 +1,6 @@
 // Puts the ship together: still layers are painted once, and everything
 // that moves (doors, flames, lamps, alarms, crew) is drawn on top each frame.
+// With a viewer, the result is then darkened to what that player can see.
 
 import { C, Mask, Pix } from "./pixels.js";
 import { SPACE, paintSpace } from "./space.js";
@@ -7,6 +8,7 @@ import { NAV_LIGHTS, NOZZLES, paintHull } from "./hull.js";
 import { floorMask, paintInterior, paintNames, paintSymbol } from "./interior.js";
 import { paintFurniture } from "./furniture.js";
 import { drawCrew } from "./crew.js";
+import { createLighting } from "./light.js";
 
 const ALARM_ICON = "#f08030";
 
@@ -187,14 +189,18 @@ export function createShipArt(data) {
     return doubled.get(canvas);
   }
 
+  const lighting = createLighting(data);
+
   const openness = data.doors.map(() => 0);
   let last = null;
 
   /**
    * Draw the ship. The context must already map world units to the screen;
-   * `scale` is the number of screen pixels per world unit.
+   * `scale` is the number of screen pixels per world unit. Pass one of the players as
+   * `viewer` for that player's limited, lit view (`vision` is its radius in world units);
+   * leave it out to show the whole ship, as on the big screen.
    */
-  function draw(ctx, { scale, time, players = [], alarm = new Set(), names: showNames = true }) {
+  function draw(ctx, { scale, time, players = [], alarm = new Set(), names: showNames = true, viewer = null, vision = 90 }) {
     const dt = last === null ? Infinity : Math.max(0, time - last);
     last = time;
     ctx.imageSmoothingEnabled = scale < 3;
@@ -250,11 +256,27 @@ export function createShipArt(data) {
       }
     }
 
-    const crew = [...players].sort((a, b) => a.y - b.y);
     const burning = [...alarm].flatMap((id) => alarms.get(id).fires);
     burning.forEach(([x, y], i) => drawFire(ctx, x, y, time, i * 13));
-    for (const p of crew) drawCrew(ctx, p, time);
+
+    if (viewer) {
+      lighting.shade(ctx, {
+        viewer,
+        radius: vision,
+        redrawDoors: (wanted) => data.doors.forEach((d, i) => wanted(d) && drawDoor(ctx, d, openness[i])),
+      });
+    }
+
+    // Crew go on top of the lighting; anyone outside the viewer's light is not drawn at all.
+    for (const p of [...players].sort((a, b) => a.y - b.y)) {
+      if (viewer && p !== viewer) {
+        if (!lighting.canSee(viewer, p, vision)) continue;
+        ctx.globalAlpha = Math.min(1, (vision - Math.hypot(p.x - viewer.x, p.y - viewer.y)) / (vision * 0.25));
+      }
+      drawCrew(ctx, p, time);
+      ctx.globalAlpha = 1;
+    }
   }
 
-  return { draw, problems: fx.problems };
+  return { draw, canSee: lighting.canSee, problems: fx.problems, footprints: fx.footprints };
 }

@@ -108,9 +108,79 @@ function tools(p, fx) {
   return t;
 }
 
+/**
+ * The collision shapes of one painted piece: an ellipse for each round part,
+ * otherwise a stack of rectangles that follows its outline.
+ */
+function footprint(id, p) {
+  const { width, height, data } = p;
+  const seen = new Uint8Array(data.length);
+  const shapes = [];
+  for (let start = 0; start < data.length; start++) {
+    if (!data[start] || seen[start]) continue;
+    const rows = new Map(); // y -> [first x, last x]
+    const queue = [start];
+    seen[start] = 1;
+    let size = 0;
+    while (queue.length) {
+      const i = queue.pop();
+      const x = i % width;
+      const y = Math.floor(i / width);
+      const row = rows.get(y);
+      rows.set(y, row ? [Math.min(row[0], x), Math.max(row[1], x)] : [x, x]);
+      size++;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) {
+        const nx = x + dx;
+        const ny = y + dy;
+        const j = ny * width + nx;
+        if (nx >= 0 && ny >= 0 && nx < width && ny < height && data[j] && !seen[j]) {
+          seen[j] = 1;
+          queue.push(j);
+        }
+      }
+    }
+    if (size < 10) continue;
+
+    const ys = [...rows.keys()].sort((a, b) => a - b);
+    const left = Math.min(...[...rows.values()].map((r) => r[0]));
+    const right = Math.max(...[...rows.values()].map((r) => r[1])) + 1;
+    const w = right - left;
+    const h = ys.at(-1) + 1 - ys[0];
+    const filled = ys.reduce((sum, y) => sum + rows.get(y)[1] - rows.get(y)[0] + 1, 0) / (w * h);
+    if (filled > 0.68 && filled < 0.86 && Math.max(w, h) / Math.min(w, h) < 1.3) {
+      shapes.push({ x: p.ox + left + w / 2, y: p.oy + ys[0] + h / 2, rx: w / 2 + 0.5, ry: h / 2 + 0.5 });
+      continue;
+    }
+    // Rows join the same rectangle while both ends stay close to its first row.
+    const bands = [];
+    for (const y of ys) {
+      const [a, b] = rows.get(y);
+      const band = bands.at(-1);
+      if (band && Math.abs(a - band.first[0]) <= 5 && Math.abs(b - band.first[1]) <= 5) {
+        Object.assign(band, { a: Math.min(band.a, a), b: Math.max(band.b, b), bottom: y });
+      } else {
+        bands.push({ first: [a, b], a, b, top: y, bottom: y });
+      }
+    }
+    for (const [n, band] of bands.entries()) {
+      // A little extra below, so a head does not overlap the piece.
+      const pad = n === bands.length - 1 ? 2 : 0;
+      shapes.push({ x: p.ox + band.a, y: p.oy + band.top, w: band.b - band.a + 1, h: band.bottom - band.top + 1 + pad });
+    }
+  }
+  return shapes.map((shape, n) => ({ id: `${id}-${n + 1}`, ...shape }));
+}
+
+/** True if (x, y) is on the obstacle or within `slack` of it. */
+const covers = (o, x, y, slack) =>
+  o.w === undefined
+    ? ((x - o.x) / (o.rx + slack)) ** 2 + ((y - o.y) / (o.ry + slack)) ** 2 <= 1
+    : x >= o.x - slack && x <= o.x + o.w + slack && y >= o.y - slack && y <= o.y + o.h + slack;
+
 /** Furniture for the whole ship, painted onto one layer. */
 export function createFurnisher(data, layer) {
-  const fx = { lights: [], anims: [], problems: [] };
+  // `footprints` are the shapes to list under `obstacles` in ship-map.json.
+  const fx = { lights: [], anims: [], footprints: [], problems: [] };
   const shadow = new Pix(1, 1).rect(0, 0, 1, 1, "#2a211a45").data[0];
 
   function room(id) {
@@ -132,22 +202,30 @@ export function createFurnisher(data, layer) {
     ];
 
     return {
-      /** Pieces that block walking are also listed under `obstacles` in ship-map.json. */
+      /** Every piece blocks walking, so it must be listed under `obstacles` in ship-map.json. */
       piece(name, draw) {
         const p = new Pix(width, height, left, top);
         draw(tools(p, fx));
         p.outline(C.ink);
 
+        // The blueprint's tables are already obstacles under their own names.
+        const isTable = data.obstacles.some((o) => o.id === name);
+        if (!isTable) fx.footprints.push(...footprint(`${id}-${name}`, p));
+        const mine = data.obstacles.filter((o) => (isTable ? o.id === name : o.id.startsWith(`${id}-${name}-`)));
+
         let outside = 0;
+        let walkable = 0;
         const hits = new Set();
         for (let i = 0; i < p.data.length; i++) {
           if (!p.data[i]) continue;
           const x = left + (i % width);
           const y = top + Math.floor(i / width);
           if (!inside.has(x, y)) outside++;
+          if (!mine.some((o) => covers(o, x + 0.5, y + 0.5, 3))) walkable++;
           for (const k of keepClear) if (x >= k.x && x < k.x + k.w && y >= k.y && y < k.y + k.h) hits.add(k.what);
         }
         if (outside) fx.problems.push(`${id}: ${name} has ${outside} pixels in a wall`);
+        if (walkable > 12) fx.problems.push(`${id}: ${name} has ${walkable} pixels you can walk on`);
         for (const what of hits) fx.problems.push(`${id}: ${name} covers ${what}`);
 
         layer.clip = inside.has;

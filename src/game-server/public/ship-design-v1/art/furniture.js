@@ -405,7 +405,7 @@ const ROOMS = {
     // The five tables from the blueprint; their collision is already on the map.
     data.obstacles.filter((o) => o.id.startsWith("table-")).forEach((o, n) => {
       piece(`${o.id}-stools`, (t) => {
-        for (const [dx, dy] of [[-40, -31], [40, -31], [-40, 31], [40, 31]]) {
+        for (const [dx, dy] of [[-30, -25], [30, -25], [-30, 25], [30, 25]]) {
           t.dome(o.x + dx, o.y + dy, 6.5, "steel");
           t.disc(o.x + dx, o.y + dy, 3.5, C.blue[0]);
         }
@@ -497,8 +497,8 @@ const ROOMS = {
       t.anim({ type: "holo", x: 1290, y: 516, r: 9 });
     });
     piece("shelves", (t) => {
-      t.box(1308, 487, 47, 9, "wood");
-      for (let i = 0; i < 10; i++) t.rect(1311 + i * 4, 489, 3, 5, C[["blue", "red", "white", "green"][(i * 3) % 4]][0]);
+      t.box(1319, 487, 36, 9, "wood");
+      for (let i = 0; i < 8; i++) t.rect(1322 + i * 4, 489, 3, 5, C[["blue", "red", "white", "green"][(i * 3) % 4]][0]);
     });
     piece("chart-console", (t) => {
       t.box(1362, 488, 14, 42, "metal");
