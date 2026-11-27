@@ -17,3 +17,4 @@
 
 10. **Plan v2 (27 Nov evening):** 4 stages (Launch, Flight, Landing, Base), 5 minutes of play, Azure spend capped at €80.
 11. **Flight:** gunners and engineers, swapping at half time. **Faces:** 3D heads in every stage. **Ship:** our own layout, drawing style kept for now. **Azure:** Yasen's subscription (one subscription only, per the handout). **Group:** the two of us.
+12. **Plan v3 (27 Nov night):** three random teams in three lanes; a race, first base wins; one secret mole per team working for a rival team (ring); pixel art, with the selfie turned into a pixel portrait; ★ extras listed in GAME.md. This replaces "two teams" (4) and "3D heads" (11).
