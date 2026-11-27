@@ -1,24 +1,28 @@
-# Ground Control: plan
+# Ground Control: plan v2 (27 Nov, evening)
 
 Cloud Computing group project, IE Segovia. Tal Mizrahi + Yasen Dzhenkov.
-Handout: github.com/fjsuarez/cloud-computing-labs `project/README.md`.
 **Demo: Mon 30 Nov (40 %). Repo + report: Mon 14 Dec 23:59 (60 %).**
-**Decision (Yasen, 27 Nov): the WHOLE game (all stages 0–5) is playable by Monday. 30 Nov → 14 Dec = back-end refinement + report only.**
+How each stage plays: [GAME.md](GAME.md). Why we chose this: [CONTEXT.md](CONTEXT.md). Handout: [HANDOUT.md](HANDOUT.md).
 
-## 1. The idea in one paragraph (no tech)
-Audiences at lectures and events sit passive. Ground Control turns a room into one live space mission played on the phones people already carry. Everyone takes a selfie and becomes a character with their own face. Two teams launch from Earth, fly through an asteroid field, land on a foreign planet and build a base, competing on the big screen.
+**What changed in v2:** 4 stages instead of 6 · gameplay is 5 minutes · Azure spend capped at €80 · open choices for Yasen + Tal listed in §9.
 
-## 2. The mission (stages)
-| # | Stage | What players do on the phone | Big screen |
+## 1. The idea (no tech)
+Audiences at lectures and events sit passive. Ground Control turns a room into one live space mission played on the phones people already carry. Everyone takes a selfie and becomes a character with their own face. Two random teams launch from Earth, fly through an asteroid field, land on a foreign planet and build a base, competing on the big screen.
+
+## 2. The 5 minutes
+Joining happens before the clock starts (QR on screen while we introduce the project).
+
+| Clock | Part | Phone | Big screen |
 |--|--|--|--|
-| 0 | **Join + face scan** | Scan QR, type name, selfie inside a face oval (like a banking app) | Lobby: everyone's 3D character appears with their face; when the host presses Start, the server splits players into two teams **at random** (balanced sizes) |
-| 1 | **Launch** | Shake the phone to fuel the rocket | Two rockets, fuel bars, first to orbit wins |
-| 2 | **Flight / ship** | Walk your character around the ship map, fix the faults the mission director throws in ("fuel leak in engine room") | Ship map, characters, fault alarms |
-| 3 | **Asteroid field** | Tilt to aim, tap to fire | Shared asteroid field, real near-Earth asteroids of the day (NASA NeoWs) as names/sizes |
-| 4 | **Landing** | Vote the landing site | Planet map, votes live |
-| 5 | **Base** | Walk on the planet map, build modules together | Base grows, final score, debrief |
+| before | **Join + face scan** | QR → name → selfie in the oval | Lobby fills with characters |
+| 0:00–0:15 | **Team draw** | Phone turns its team colour | Everyone shuffled into **2 random teams**, equal sizes |
+| 0:15–1:00 | **1 Launch** | Shake | Two rockets fuel up and race to orbit |
+| 1:00–2:30 | **2 Flight** | Gunners tilt + tap; engineers walk + hold FIX; roles swap at half time | Both ships in one asteroid field; hits start faults inside the ship |
+| 2:30–3:15 | **3 Landing** | Vote a site, then tap BRAKE on time | Planet, votes, two landers coming down |
+| 3:15–4:45 | **4 Base** | Walk, hold to carry modules | Two bases growing |
+| 4:45–5:00 | **Debrief** | Your card | Scores, winning team |
 
-Live game state is kept in the game server's memory (fast, Tal's "keep it at the edge"); it is written to the database at the end of each stage and mission, so a restart loses nothing important.
+All times sit in one config file.
 
 ## 3. Architecture
 ```
@@ -32,75 +36,86 @@ Live game state is kept in the game server's memory (fast, Tal's "keep it at the
         │ mission-ended msg        │         ▼
         ▼                          │   [fn avatar]  → face texture → Cosmos + game-server
    Storage Queue ──► [fn debrief]  │
-                       │           └── [fn director] (timer, every 10 s during a mission)
+                       │           └── [fn director] (timer, every 10 s)
                        ▼
-                 Cosmos DB (serverless): players, missions, scores, hall of fame
-   [fn cleanup] (timer, nightly): delete selfies older than 24 h
+                 Cosmos DB (serverless): players, missions, scores
 ```
-All infra from Terraform (`infra/`). Services log in to each other with managed identity; no keys in the repo.
+Live game state stays in the game server's memory (fast); it is saved to Cosmos DB at the end of every stage. Infra from Terraform (`infra/`). Managed identity between services; no keys in the repo.
 
 | Component | Azure | AWS twin | Always-on / event-driven |
 |--|--|--|--|
-| game-server (Node.js, WebSocket, serves screen + phone pages) | Container Apps (+ ACR) | ECS Fargate / App Runner (+ ECR) | always-on (min 1 replica during class) |
+| game-server (Node.js, WebSocket, serves all pages) | Container Apps, consumption (+ ACR Basic) | ECS Fargate / App Runner (+ ECR) | always-on while a session runs, **zero replicas otherwise** |
 | avatar | Functions, Blob trigger | Lambda, S3 event | event-driven |
 | director | Functions, Timer trigger | Lambda + EventBridge schedule | event-driven |
 | debrief | Functions, Queue trigger | Lambda + SQS | event-driven |
-| cleanup | Functions, Timer trigger | Lambda + EventBridge schedule | event-driven |
 | selfies | Blob Storage | S3 | managed store |
 | game data | Cosmos DB serverless | DynamoDB on-demand | managed store |
 | queues | Storage Queues | SQS | managed |
 
-## 4. Event-driven parts (what the handout asks for: source, trigger, failed event)
+## 4. Event-driven parts (source, trigger, failed event)
 | Function | Event source | Trigger | What it does | Failed event |
 |--|--|--|--|--|
-| **avatar** | Player uploads selfie to Blob `selfies/{playerId}.jpg` | Blob created | Crop to the face oval, resize, make the face texture, save URL in Cosmos, tell game-server | Retried 5x, then the blob is logged as poison; player falls back to a default face |
-| **director** | Clock | Timer (every 10 s) | If a mission is live, picks the next fault/asteroid wave (harder if the room is winning) and puts it on queue `director-events` | Missed tick = no event that tick; game continues |
-| **debrief** | game-server posts `{missionId}` to queue `mission-ended` | Queue message | Computes scores + MVPs, writes mission + hall of fame to Cosmos, writes the debrief text | Retried 5x, then `mission-ended-poison` queue; mission can be re-scored by hand |
-| **asteroid-feed** | Clock | Timer (daily 06:00) | Fetches this week's near-Earth asteroids from NASA NeoWs, saves names + sizes to Cosmos for stage 3 | Keeps yesterday's list; game falls back to a built-in list |
-| **cleanup** | Clock | Timer (nightly 03:00) | Deletes selfies older than 24 h (privacy) | Next night catches what was missed |
+| **avatar** | Selfie lands in Blob `selfies/{playerId}.jpg` | Blob created | Crops to the oval, resizes, saves the face texture, records it in Cosmos, tells game-server | Retried 5x, then poison; player gets the default face |
+| **director** | Clock | Timer, every 10 s | During a mission: picks the next asteroid wave / dust storm (harder for the leading team), puts it on queue `director-events` | A missed tick = no event that tick |
+| **debrief** | game-server posts `{missionId}` on queue `mission-ended` | Queue message | Final scores, winner, writes the mission to Cosmos | Retried 5x, then `mission-ended-poison`; can be re-run by hand |
 
-## 5. Live messages (contract so front end and back end can be built in parallel)
-Phone → server: `join {name}` (team is assigned by the server: `team {playerId, team}`), `shake {power}`, `move {x, y}`, `fix {faultId}`, `aim {angle}`, `fire {}`, `vote {siteId}`, `build {moduleId, x, y}`
-Server → all: `state {stage, players[], teams{}}` 10x per second, `fault {faultId, room}`, `asteroids [...]`, `stage {n}`, `avatar {playerId, url}`, `result {...}`
-Full controls per stage: [GAME.md](GAME.md). New messages from it: `hold {stationId}`, `release {}`, `carry {moduleId}`, `brake {t}`, `host {start|skip|pause|addBots n}`. Changes to this list: edit this file first, in the same PR.
+After Monday: `cleanup` (nightly timer, deletes selfies older than 24 h; until then we delete them by script after each session) and `asteroid-feed` (daily timer, real asteroid names from NASA).
 
-## 6. Lanes
-**Tal: front end.** Big screen + phone pages, original ship + planet maps, 3D characters with face texture, face-oval selfie screen, stages 1–5 visuals.
-**Yasen: cloud + back end.** game-server (WebSocket, stages logic), the 4 functions, Cosmos + Blob + queues, Terraform, ACR, deploy, cost + SLA + load test, report.
-Both: Q&A drill (both must explain every part, no AI in the questions), slides, backup recording.
+## 5. Budget: hard limit €80 for the whole project
+Prices: Azure Retail Prices API, region Spain Central, read 27 Nov 2026 (USD prices × 0.898, the API's own EUR rate). Free monthly grants are from the Azure pricing pages and are **not confirmed for the student subscription**, so the table shows the cost without them.
 
-## 7. Tasks
-### For Monday 30 Nov (demo): the full game
-- [ ] T1 Tal: phone join page + face-oval selfie screen
-- [ ] T2 Tal: big screen lobby with 3D characters wearing the face
-- [ ] T3 Tal: ship map (original art), characters walking
-- [ ] T4 Tal: Launch stage visuals (two rockets, fuel bars)
-- [ ] T5 Tal: Asteroid stage visuals (tilt aim, fire)
-- [ ] T6 Tal: Landing stage (planet map, live votes)
-- [ ] T7 Tal: Base stage (walk on planet map, build modules) + final score / debrief screen
-- [ ] Y1 Yasen: game-server: WebSocket, join, random balanced teams, stage machine 0–5, messages in §5
-- [ ] Y2 Yasen: Dockerfile + ACR + Container Apps
-- [ ] Y3 Yasen: avatar function (Blob trigger) + Blob Storage
-- [ ] Y4 Yasen: director function (timer) + queue → faults in stage 2
-- [ ] Y5 Yasen: debrief function (queue) + Cosmos DB
-- [ ] Y6 Yasen: Terraform for all of it; deploy + tear down from a fresh clone
-- [ ] Y7 Yasen: simulated phones load test (real number for "what saturates first")
-- [ ] B1 Both: 8-min talk (problem, diagram, one decision we defend, one we'd change, monthly cost) + backup recording
-- [ ] B2 Both: Q&A drill
-### 30 Nov → 14 Dec: back-end refinement + report
-- [ ] X-ray mode: big screen flips to the live architecture diagram with messages flowing
-- [ ] Kill a game-server replica mid-game, game survives (state in Cosmos)
-- [ ] Real NASA asteroid data in stage 3
-- [ ] Cost: estimate (sourced, dated) vs actual from Cost Management
-- [ ] README report, all 11 sections
-- [ ] Stretch: AI background removal on selfies; speaking mission director; Segovia vs Madrid board
+| Part | Price | Our use (27 Nov → 14 Dec) | Cost without free grants |
+|--|--|--|--|
+| Container Apps, 1 vCPU + 2 GiB while running | ≈ €0.136 per hour | ≈ 40 h (tests, rehearsals, demo) | ≈ €5.4 |
+| Container Registry, Basic | €0.1496 per day | 18 days | ≈ €2.7 |
+| Cosmos DB serverless | €0.2738 per million request units | a few thousand units per mission | under €0.10 |
+| Functions, consumption | free up to 1 M executions / 400,000 GB-s a month (price tiers in the API) | director ≈ 155,000 runs if left on all 18 days | €0 |
+| Storage (selfies, queues) | not priced here | a few MB | cents (unverified) |
+| Logs | not priced here | daily cap set | cents (unverified) |
+| **Expected total** | | | **under €10** |
 
-## 8. Rules we follow
-- Maps and art are our own (no copied game assets; the handout asks us to cite anything we did not make).
-- Selfies: used only as a face texture, no face recognition; deleted after 24 h; anyone can skip and get a default face.
-- No secrets in the repo; AI use logged in `docs/AI-LOG.md` + commit trailers.
-- Everything tagged `project=ground-control`; tear down when not in use.
+How we stay under €80:
+1. **Zero when idle.** game-server has min replicas 0 (set to 1 only for rehearsals and the demo), max replicas 3.
+2. **Consumption only.** Never the Dedicated plan (its management fee alone is €0.0898/h ≈ €65 a month), no Premium, no GPU, no paid AI service in the MVP.
+3. **Budget on the resource group** at €80 with email alerts at €20, €40, €60. An Azure budget warns, it does not stop anything; the stop is rule 1 plus `terraform destroy` after each work session (the registry stays).
+4. **Cost check** in Cost Management after every session, logged in `docs/COST-LOG.md` (the report needs "what we actually spent" anyway).
 
-## 9. Open
-- Which Azure for Students account hosts it (proposed: Yasen's).
-- Group of 2 vs the handout's 4–6: ask the professor.
+## 6. Live messages (contract between front end and back end)
+Phone → server: `join {name}`, `shake {power}`, `aim {x, y}`, `fire {}`, `move {x, y}`, `hold {targetId}`, `release {}`, `vote {siteId}`, `brake {t}`
+Host → server: `host {start | skip | pause | addBots n}`
+Server → all: `state {stage, clock, players[], teams{}}` 10x per second, `team {playerId, team}`, `role {playerId, gunner|engineer}`, `wave [...]`, `fault {faultId, room}`, `stage {n}`, `avatar {playerId, url}`, `result {...}`
+Changes: edit this list first, in the same PR.
+
+## 7. Lanes
+**Tal: front end.** Phone + big-screen pages, original ship + planet art, characters with faces, the 4 stages' visuals.
+**Yasen: cloud + back end.** game-server (WebSocket, teams, stage clock, scoring), 3 functions, Cosmos + Blob + queues, Terraform, registry, deploy, budget, load test, report.
+Both: talk, backup recording, Q&A drill (no AI allowed in the questions).
+
+## 8. Tasks for Monday (build order: if time runs out, the top of the list still demos)
+- [ ] Y1 game-server: join, random balanced teams, 5-min stage clock, host page, test bots
+- [ ] T1 phone join + face-oval selfie · T2 big-screen lobby + team draw
+- [ ] Y2 Dockerfile, registry, Container Apps, Terraform, budget + alerts
+- [ ] Y3 avatar function + Blob Storage
+- [ ] T3 + Y4 Stage 1 Launch (visuals / shake scoring)
+- [ ] T4 + Y5 Stage 2 Flight (asteroid field, ship with **original layout**, gunner/engineer swap) + director function
+- [ ] T5 + Y6 Stage 3 Landing (vote, brake)
+- [ ] T6 + Y7 Stage 4 Base (carry modules)
+- [ ] Y8 debrief function + Cosmos DB · T7 debrief screen
+- [ ] Y9 load test with simulated phones (the number for "what saturates first")
+- [ ] B1 talk + backup recording · B2 Q&A drill
+### 30 Nov → 14 Dec
+Back-end refinement (cleanup + asteroid-feed functions, kill-a-replica test, X-ray view of the architecture), cost estimate vs actual, README report (11 sections).
+
+## 9. Open choices (Yasen + Tal) — the plan above assumes option A everywhere
+1. **Flight stage:** A) gunners shoot, engineers fix, swap at half time · B) asteroids only · C) ship faults only
+2. **5-min game in an 8-min slot:** A) one of us explains the architecture out loud while the class plays · B) 3-min class cut for Monday, 5 min elsewhere · C) ask the professor for more time
+3. **Faces:** A) photo on a round 2D head · B) 3D wrapped head in the lobby only · C) 3D everywhere
+4. **Ship layout** (today's is traced, must be replaced): A) Yasen's side designs an original · B) Tal redraws
+5. **Azure account:** A) Yasen's · B) Tal's
+6. **Group of 2** (handout says 4–6): A) ask the professor now · B) say nothing
+
+## 10. Rules we follow
+- Maps and art are our own; anything not ours is cited.
+- Selfies: a face texture only, no face recognition, deleted after each session, anyone can skip.
+- No secrets in the repo; AI use in `docs/AI-LOG.md` + commit trailers.
+- Everything tagged `project=ground-control`.
