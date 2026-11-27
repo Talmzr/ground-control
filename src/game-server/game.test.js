@@ -1,0 +1,115 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createGame, barPosition } from "./game.js";
+import { createBots } from "./bots.js";
+import { createShip } from "./public/ship/ship-map.js";
+
+const ship = createShip(JSON.parse(readFileSync(new URL("./public/ship/ship-map.json", import.meta.url))));
+
+// A fixed random sequence, so a failing test fails the same way every time.
+function seeded(seed) {
+  let s = seed;
+  return () => ((s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296);
+}
+
+function lobby(n, seed = 1, config) {
+  const random = seeded(seed);
+  const game = createGame({ ship, random, config });
+  for (let i = 0; i < n; i++) game.join(`bot${i}`, { bot: true });
+  return { game, bots: createBots(game, ship, random) };
+}
+
+test("31 players are dealt into 3 teams of 11, 10, 10 with one mole each, in a ring", () => {
+  const { game } = lobby(31);
+  game.start();
+  const all = [...game.players.values()];
+  const sizes = game.teams.map((t) => all.filter((p) => p.team === t.id).length).sort();
+  assert.deepEqual(sizes, [10, 10, 11]);
+  const moles = all.filter((p) => p.mole);
+  assert.equal(moles.length, 3);
+  assert.deepEqual(moles.map((p) => p.team).sort(), ["blue", "green", "red"]);
+  assert.deepEqual(moles.map((p) => p.forTeam).sort(), ["blue", "green", "red"]);
+  for (const m of moles) assert.notEqual(m.team, m.forTeam);
+});
+
+test("teams smaller than 4 get no mole", () => {
+  const { game } = lobby(9);
+  game.start();
+  assert.equal([...game.players.values()].filter((p) => p.mole).length, 0);
+});
+
+test("30 bots play a whole game: every team builds its base inside 5 minutes, and no screen learns the moles", () => {
+  const { game, bots } = lobby(30, 7);
+  game.start();
+  let leaked = false;
+  for (let t = 0; t < 3000 && game.phase === "running"; t++) {
+    bots.step(0.1);
+    game.tick(0.1);
+    if (/mole|forTeam/.test(JSON.stringify(game.snapshot()))) leaked = true;
+  }
+  assert.equal(game.phase, "over");
+  assert.equal(leaked, false);
+  const { podium, moles } = game.result();
+  assert.deepEqual(podium.map((p) => p.place), [1, 2, 3]);
+  for (const p of podium) assert.ok(p.finish !== null && p.finish <= 300, `${p.team} finished at ${p.finish}`);
+  assert.equal(moles.length, 3);
+});
+
+test("sabotage drains fuel, then needs 20 seconds to recharge; crew cannot sabotage", () => {
+  const { game } = lobby(12);
+  game.start();
+  game.tick(15.1); // through the team draw
+  const mole = [...game.players.values()].find((p) => p.mole);
+  const team = game.teams.find((t) => t.id === mole.team);
+  const crew = [...game.players.values()].find((p) => p.team === team.id && !p.mole);
+  team.fuel = 50;
+  game.input(crew.id, { type: "sabotage" });
+  assert.equal(team.fuel, 50);
+  game.input(mole.id, { type: "sabotage" });
+  assert.equal(team.fuel, 35);
+  game.input(mole.id, { type: "sabotage" });
+  assert.equal(team.fuel, 35);
+  game.tick(20);
+  game.input(mole.id, { type: "sabotage" });
+  assert.equal(team.fuel, 20);
+});
+
+test("a right verdict switches the mole off; a wrong one freezes the innocent player", () => {
+  for (const guessRight of [true, false]) {
+    const { game } = lobby(12);
+    game.start();
+    game.tick(15.1);
+    const team = game.teams[0];
+    const crew = [...game.players.values()].filter((p) => p.team === team.id);
+    const mole = crew.find((p) => p.mole);
+    const target = guessRight ? mole : crew.find((p) => !p.mole);
+    for (const p of crew.filter((p) => p !== target).slice(0, 3)) game.input(p.id, { type: "suspect", playerId: target.id });
+    const verdict = game.drain().find((e) => e.type === "verdict");
+    assert.equal(verdict.right, guessRight);
+    team.fuel = 50;
+    game.input(mole.id, { type: "sabotage" });
+    assert.equal(team.fuel, guessRight ? 50 : 35);
+    assert.equal(game.snapshot().players.find((p) => p.id === target.id).frozen, !guessRight);
+  }
+});
+
+test("the server times the brake itself, and counts at most one shake per 0.08 s", () => {
+  assert.equal(barPosition(0.4), 0.5);
+  const { game } = lobby(3);
+  game.start();
+  game.tick(15.1);
+  const p = [...game.players.values()][0];
+  const team = game.teams.find((t) => t.id === p.team);
+  for (let i = 0; i < 50; i++) game.input(p.id, { type: "shake", power: 99 });
+  assert.ok(team.fuel > 0 && team.fuel < 2, `fuel ${team.fuel}`);
+});
+
+test("a player who joins late lands in the smallest team", () => {
+  const { game } = lobby(10);
+  game.start();
+  const late = game.join("late");
+  const sizes = game.teams.map((t) => [...game.players.values()].filter((p) => p.team === t.id).length);
+  assert.deepEqual(sizes.sort(), [3, 4, 4]);
+  assert.ok(late.team);
+});
