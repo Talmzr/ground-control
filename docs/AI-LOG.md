@@ -11,3 +11,4 @@ GenAI is allowed in this project with acknowledgement (handout, Rules). Every AI
 | 2026-11-27 | Yasen | Claude Code (Claude Fable 5.2) | Game rules engine, bots, tests, WebSocket server, protocol doc |
 | 2026-11-27 | Yasen | Claude Code (Claude Opus 5.5 agent) | Tal's Ship design V1 moved onto our floor plan (public/ship/art), 3D heads (public/common/head.js) |
 | 2026-11-27 | Yasen | Claude Code (Claude Opus 5.5 agent) | Phone page (public/play): join, face scan, stage controls, roster, results |
+| 2026-11-27 | Yasen | Claude Code (Claude Opus 5.5) | Cloud side: Terraform (infra/), the three functions (src/functions/), game-server Azure wiring (cloud.js), docs/COST.md from the Azure Retail Prices API and the Nov 2026 SLA document |

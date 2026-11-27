@@ -363,6 +363,26 @@ export function createGame({ ship, config = {}, random = Math.random } = {}) {
     }
   }
 
+  /** An event from the cloud director (docs/PROTOCOL.md "Cloud messages"): extra asteroids per team, or a
+   *  whole-room event for the pages to show. Only teams in flight get waves. Returns true if anything happened. */
+  function directorEvent(ev) {
+    if (phase !== "running" || !ev) return false;
+    let applied = false;
+    for (const team of teams) {
+      const n = Math.min(6, Math.max(0, Math.floor(Number(ev.waves?.[team.id]) || 0))); // the queue is input: clamp it
+      if (team.stage !== "flight" || !n) continue;
+      for (let i = 0; i < n; i++) team.asteroids.push({ id: `a${nextId++}`, x: 0.1 + (0.8 * (i + random())) / n, y: 0 });
+      emit("wave", { team: team.id, n });
+      applied = true;
+    }
+    // shortcut: flare/silent are announced only; the phone check (face down / still) is not in the rules yet
+    if (["flare", "silent"].includes(ev.room)) {
+      emit("room", { kind: ev.room });
+      applied = true;
+    }
+    return applied;
+  }
+
   function leave(playerId) {
     const p = players.get(playerId);
     if (!p) return;
@@ -416,7 +436,7 @@ export function createGame({ ship, config = {}, random = Math.random } = {}) {
   };
 
   return {
-    cfg, players, teams, join, leave, start, tick, input, snapshot, secret, result,
+    cfg, players, teams, join, leave, start, tick, input, snapshot, secret, result, directorEvent,
     drain: () => events.splice(0),
     get phase() { return phase; },
     get clock() { return clock; },

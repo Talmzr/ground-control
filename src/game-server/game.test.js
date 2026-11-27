@@ -113,3 +113,19 @@ test("a player who joins late lands in the smallest team", () => {
   assert.deepEqual(sizes.sort(), [3, 4, 4]);
   assert.ok(late.team);
 });
+
+test("director events: a wave adds clamped asteroids only to teams in flight; room events are announced", () => {
+  const { game } = lobby(9);
+  assert.equal(game.directorEvent({ waves: { red: 3 } }), false); // lobby: ignored
+  game.start();
+  game.tick(15.1);
+  const [red, blue] = game.teams;
+  red.stage = "flight";
+  game.drain();
+  assert.equal(game.directorEvent({ waves: { red: 99, blue: 3 }, room: "flare" }), true);
+  assert.equal(red.asteroids.length, 6);
+  assert.equal(blue.asteroids.length, 0); // blue is still in launch
+  for (const a of red.asteroids) assert.ok(a.x >= 0.1 && a.x <= 0.9 && a.y === 0);
+  assert.deepEqual(game.drain().map((e) => e.type), ["wave", "room"]);
+  assert.equal(game.directorEvent({ waves: { red: "x" }, room: "party" }), false);
+});

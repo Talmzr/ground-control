@@ -58,30 +58,28 @@ Live game state stays in the game server's memory (fast); it is saved to Cosmos 
 ## 4. Event-driven parts (source, trigger, failed event)
 | Function | Event source | Trigger | What it does | Failed event |
 |--|--|--|--|--|
-| **avatar** | Selfie lands in Blob `selfies/{playerId}.jpg` | Blob created | Crops to the oval and makes the texture that wraps around the character's 3D head, saves it, records it in Cosmos, tells game-server | Retried 5x, then poison; player gets the default face |
+| **avatar** | Selfie lands in Blob `selfies/raw/<missionId>.<playerId>.jpg` | Blob created → Event Grid → queue `selfie-uploaded` (no function key needed) | Crops to the oval and makes the texture that wraps around the character's 3D head, saves it, records it in Cosmos, tells game-server | Retried 5x, then poison; player gets the default face |
 | **director** | Clock | Timer, every 10 s | During a mission: picks the next asteroid wave, dust devil or whole-room event (harder for the leading team), puts it on queue `director-events` | A missed tick = no event that tick |
 | **debrief** | game-server posts `{missionId}` on queue `mission-ended` | Queue message | Podium, finish times, mole results and awards; writes the mission to Cosmos | Retried 5x, then `mission-ended-poison`; can be re-run by hand |
 
 After Monday: `cleanup` (nightly timer, deletes selfies older than 24 h; until then we delete them by script after each session) and `asteroid-feed` (daily timer, real asteroid names from NASA).
 
 ## 5. Budget: hard limit €80 for the whole project
-Prices: Azure Retail Prices API, region Spain Central, read 27 Nov 2026 (USD prices × 0.898, the API's own EUR rate). Free monthly grants are from the Azure pricing pages and are **not confirmed for the student subscription**, so the table shows the cost without them.
+Full table, sources, SLA and scale numbers: [COST.md](COST.md) (Azure Retail Prices API, region **Germany West Central**, read 27 Nov 2026). The student subscription only allows austriaeast, switzerlandnorth, denmarkeast, belgiumcentral and germanywestcentral.
 
-| Part | Price | Our use (27 Nov → 14 Dec) | Cost without free grants |
-|--|--|--|--|
-| Container Apps, 1 vCPU + 2 GiB while running | ≈ €0.136 per hour | ≈ 40 h (tests, rehearsals, demo) | ≈ €5.4 |
-| Container Registry, Basic | €0.1496 per day | 18 days | ≈ €2.7 |
-| Cosmos DB serverless | €0.2738 per million request units | a few thousand units per mission | under €0.10 |
-| Functions, consumption | free up to 1 M executions / 400,000 GB-s a month (price tiers in the API) | director ≈ 155,000 runs if left on all 18 days | €0 |
-| Storage (selfies, queues) | not priced here | a few MB | cents (unverified) |
-| Logs | not priced here | daily cap set | cents (unverified) |
-| **Expected total** | | | **under €10** |
+| | Per month, resource group left up, game server running 40 h |
+|--|--|
+| Without free monthly grants | ≈ €21.7 |
+| With free grants (not confirmed for the student subscription) | ≈ €5.8 |
+
+The game server costs ≈ €0.097 per running hour and nothing at zero replicas. The registry (≈ €0.15 a day) and the director's timer are the two things that bill while nobody plays.
 
 How we stay under €80:
-1. **Zero when idle.** game-server has min replicas 0 (set to 1 only for rehearsals and the demo), max replicas 3.
-2. **Consumption only.** Never the Dedicated plan (its management fee alone is €0.0898/h ≈ €65 a month), no Premium, no GPU, no paid AI service in the MVP.
-3. **Budget on the resource group** at €80 with email alerts at €20, €40, €60. An Azure budget warns, it does not stop anything; the stop is rule 1 plus `terraform destroy` after each work session (the registry stays).
-4. **Cost check** in Cost Management after every session, logged in `docs/COST-LOG.md` (the report needs "what we actually spent" anyway).
+1. **Zero when idle.** game-server has min replicas 0 (1 only for rehearsals and the demo) and max replicas 1: the live game is in that one process's memory, which is also our "what saturates first" answer.
+2. **Consumption only.** No Dedicated plan, no Premium, no GPU, no paid AI service. One meter to watch after the first deploy: the Container Apps "Environment Management Hour" (should not apply to us; it would be about €65 a month if it did).
+3. **Budget on the resource group** at 80 (in the subscription's billing currency) with mails at 25, 50, 75 %. A budget warns, it does not stop anything; the stop is rule 1 plus `infra/down.sh` after work sessions.
+4. **Cost check** in Cost Management after every session (the report needs "what we actually spent").
+5. The same student credit also pays for an unrelated VM in Yasen's subscription; if the credit runs short, the whole system moves to Tal's subscription with `infra/up.sh` there.
 
 ## 6. Live messages (contract between front end and back end)
 Phone → server: `join {name}`, `shake {power}`, `aim {x, y}`, `fire {}`, `move {x, y}`, `hold {targetId}`, `release {}`, `vote {siteId}`, `brake {t}`, `sabotage {}`, `suspect {playerId}`, `facedown {on}`
@@ -99,8 +97,8 @@ Both: talk, backup recording, Q&A drill (no AI allowed in the questions).
 - [x] Y1b moles: secret roles, sabotage with cooldown, suspect marks, verdicts, reveal data (rules + tests)
 - [ ] T0 ship art: move Tal's Ship design V1 onto our floor plan (`public/ship`), then use its tools and palette for every scene
 - [ ] T1 phone join + face-oval selfie + CLASSIFIED card · T2 big screen: lobby, 3-team draw, 3 lanes, race strip (pixel art)
-- [ ] Y2 Dockerfile, registry, Container Apps, Terraform, budget + alerts
-- [ ] Y3 avatar function (selfie → head texture) + Blob Storage
+- [x] Y2 Dockerfile, registry, Container Apps, Terraform, budget + alerts: written and validated offline (`infra/`), **not deployed yet**
+- [x] Y3 avatar function (selfie → head texture) + Blob Storage: written + unit-tested, not deployed
 - [ ] T3 + Y4 Stage 1 Launch (visuals / shake scoring)
 - [ ] T4 + Y5 Stage 2 Flight (asteroid field, ship (our own layout, done), gunner/engineer swap) + director function
 - [ ] T5 + Y6 Stage 3 Landing (vote, brake)

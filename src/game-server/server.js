@@ -10,6 +10,7 @@ import { WebSocketServer } from "ws";
 import { createGame } from "./game.js";
 import { createBots } from "./bots.js";
 import { createShip } from "./public/ship/ship-map.js";
+import { createCloud, missionEnded } from "./cloud.js";
 
 const PORT = Number(process.env.PORT ?? 8080);
 const HOST_KEY = process.env.HOST_KEY ?? ""; // set in the container's settings, never in the repo; empty = open (local)
@@ -23,17 +24,23 @@ const TYPES = {
 };
 
 const ship = createShip(JSON.parse(readFileSync(join(PUBLIC, "ship/ship-map.json"))));
-let game, bots;
+let game, bots, missionId, lastRoomAt;
+const cloud = await createCloud(); // null unless the Azure settings are present (local runs, tests)
+const faces = new Set(); // players whose face texture came back from the avatar function
 const tokens = new Map(); // token -> playerId, so a phone that reconnects is the same player
-// shortcut: selfies live in this process's memory; move to Blob Storage + the avatar function (PLAN.md §4) before the demo
+// Selfies are served from memory: the raw photo at once, replaced by the face texture when the avatar
+// function is done (cloud only). Blob Storage holds the copies the functions work on.
 const selfies = new Map();
 const sockets = new Set();
 
 function newGame() {
   game = createGame({ ship });
   bots = createBots(game, ship);
+  missionId = randomUUID();
+  lastRoomAt = null;
   tokens.clear();
   selfies.clear();
+  faces.clear();
   for (const ws of sockets) ws.playerId = null;
 }
 newGame();
@@ -62,6 +69,7 @@ async function onRequest(req, res) {
     if (body[0] !== 0xff || body[1] !== 0xd8) return res.writeHead(400).end(); // not a JPEG
     selfies.set(playerId, body);
     player.avatar = `/avatar/${playerId}?v=${Date.now()}`;
+    cloud?.saveSelfie(missionId, playerId, body);
     return res.writeHead(204).end();
   }
   if (req.method !== "GET") return res.writeHead(405).end();
@@ -128,10 +136,26 @@ wss.on("connection", (ws) => {
   ws.on("error", () => {});
 });
 
+cloud?.onDirector((ev) => {
+  if (ev.missionId !== missionId || !(Date.now() - ev.at < 20_000)) return; // another game's, or too old
+  if (game.directorEvent(ev) && ev.room) lastRoomAt = game.clock;
+});
+cloud?.onAvatar(async ({ missionId: mission, playerId }) => {
+  if (mission !== missionId || !game.players.has(playerId)) return;
+  const face = await cloud.loadFace(`face/${mission}.${playerId}.jpg`);
+  if (mission !== missionId) return; // a new game started while we downloaded
+  selfies.set(playerId, face);
+  faces.add(playerId);
+  game.players.get(playerId).avatar = `/avatar/${playerId}?v=${Date.now()}`;
+});
+
 setInterval(() => {
   bots.step(TICK);
   game.tick(TICK);
   const events = game.drain();
+  const over = events.find((e) => e.type === "over");
+  cloud?.saveSummary(game, missionId, lastRoomAt, !!over);
+  if (over) cloud?.missionEnded(missionEnded(game, missionId, over.result, faces));
   const state = JSON.stringify({ type: "state", ...game.snapshot(), events });
   // Secrets change when the game starts, when someone joins late, and after a verdict.
   const tellSecrets = events.some((e) => ["started", "team", "verdict"].includes(e.type));

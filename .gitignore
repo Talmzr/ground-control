@@ -11,3 +11,9 @@ node_modules/
 .DS_Store
 # player selfies never go in the repo
 selfies/
+# terraform inputs and build output (values stay on the deployer's machine)
+*.tfvars
+*.tfvars.json
+*.tfplan
+crash.log
+infra/functions.zip

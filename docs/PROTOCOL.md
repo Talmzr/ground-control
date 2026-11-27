@@ -44,14 +44,14 @@ Server → page: `{"type":"welcome","role":"player","playerId":"p7","token":"…
 - Brake bar: position = triangle wave of `stageTime - landingAt` with period 1.6 s (`barPosition` in game.js); green zone centred on 0.5. While `shifted` is true, phones draw the green zone in the wrong place (a mole's false reading).
 - The state never says who the moles are.
 
-`events` since the last state, for sounds and animations: `started`, `team {playerId, team}`, `stage {team, stage}`, `fault {team, room}`, `fixed {team, room, playerId}`, `impact {team, asteroid}`, `hit {team, asteroid, playerId}`, `swap {team}`, `site {team, site}`, `touchdown {team, soft, accuracy}`, `placed {team, module, playerId}`, `sabotaged {team, stage}`, `verdict {team, playerId, right}`, `finished {team, time, place}`, `over {result}`.
+`events` since the last state, for sounds and animations: `started`, `team {playerId, team}`, `stage {team, stage}`, `fault {team, room}`, `fixed {team, room, playerId}`, `impact {team, asteroid}`, `hit {team, asteroid, playerId}`, `swap {team}`, `site {team, site}`, `touchdown {team, soft, accuracy}`, `placed {team, module, playerId}`, `sabotaged {team, stage}`, `verdict {team, playerId, right}`, `finished {team, time, place}`, `over {result}`, `wave {team, n}` (the director sent n extra asteroids), `room {kind: flare|silent}` (a whole-room event from the director; the phone-side check is not in the rules yet).
 `over.result` = `{podium:[{team, place, finish, progress}], moles:[{playerId, name, team, forTeam, sabotages, caught, caughtBy, won}], awards:{shaker, gunner, mechanic, builder}}`.
 
 ## Server → one phone
 `{"type":"secret","role":"crew"|"mole","forTeam":null|"blue","off":false}` after the team draw, on a late join, and after a verdict (`off` = the mole was caught and can no longer sabotage).
 
 ## Selfie
-`POST /selfie` with headers `content-type: image/jpeg`, `x-token: <token>`, body = a JPEG up to 300 KB → `204`. The player's `avatar` in the state then points at the picture. (For now the server keeps it in memory; it moves to Blob Storage + the avatar function.)
+`POST /selfie` with headers `content-type: image/jpeg`, `x-token: <token>`, body = a JPEG up to 300 KB → `204`. The player's `avatar` in the state then points at the picture. In Azure the server also copies it to Blob Storage; when the avatar function has made the 256 px head texture, `avatar` changes (new `?v=`) and the same URL serves the texture.
 
 ## Try it
 ```bash
@@ -59,3 +59,18 @@ cd src/game-server && npm install && npm start     # http://localhost:8080
 npm test                                           # rules, moles, a full 30-bot game
 ```
 Connect as host, `addBots` 30, `start`: the bots play a whole game, which is enough to build and test any page.
+
+## Cloud messages (game server ↔ functions, only when deployed)
+Queues carry plain JSON text (host.json `messageEncoding: none`). Names are the Terraform names in `infra/main.tf`.
+
+| Where | Who writes → who reads | Body |
+|--|--|--|
+| Blob `selfies/raw/<missionId>.<playerId>.jpg` | game server → Event Grid → queue `selfie-uploaded` → **avatar** | the selfie |
+| Blob `selfies/face/<missionId>.<playerId>.jpg` | **avatar** → game server | 256 × 256 JPEG head texture |
+| Queue `avatar-ready` | **avatar** → game server | `{missionId, playerId, face}` |
+| Cosmos `missions` / id `live` | game server (every 5 s while running, once at the end) → **director** | `{id:"live", missionId, phase, clock, updatedAt, lastRoomAt, teams:[{id, stage, progress, hull}]}` |
+| Queue `director-events` | **director** (every 10 s) → game server | `{missionId, at, waves:{red:4, blue:1}, room:null|"flare"|"silent"}`; the server ignores another mission's or anything older than 20 s |
+| Queue `mission-ended` | game server → **debrief** | `{missionId, endedAt, result, players:[{id, name, team, bot, stats, face}]}` (`result` as in `over`) |
+| Cosmos `missions` / id `<missionId>`, `players` / id `<missionId>.<playerId>` | **debrief** (and **avatar** for the face) | hall of fame |
+
+`missionId` is a fresh UUID for every game (`host reset` starts a new one).
