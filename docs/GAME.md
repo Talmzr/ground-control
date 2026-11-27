@@ -1,6 +1,6 @@
 # Ground Control: game design v2 (4 stages, 5 minutes)
 
-Clock, cloud side, budget and open choices: [PLAN.md](PLAN.md). Where a choice in PLAN §9 is still open, this file describes option A.
+Clock, cloud side, budget and open choices: [PLAN.md](PLAN.md). Choices: PLAN §9.
 
 ## Before the clock: join and face scan
 - **Big screen:** QR code + link, then a lobby where each new character drops in with their face and name.
@@ -49,5 +49,5 @@ Big screen: score per stage and the **winning team**. Phone: your card (face, te
 2-person faults, a giant asteroid for the whole team, real NASA asteroid names, site perks, modules that need several carriers, awards and a hall of fame, a Commander link for the professor.
 
 ## Look
-Flat 2D seen from above, in the direction of Tal's FTL board: pale tiled floors, thick dark outlines, orange door bars, red striped rooms in alarm, one accent colour per team, near-black stars. Drawn by our own code, no copied art. Characters: a round head with the player's face, a simple body in team colour.
-**First:** an original ship layout; today's `ship-map.json` is traced and must be replaced (PLAN §9, choice 4).
+Flat 2D seen from above, in the direction of Tal's FTL board: pale tiled floors, thick dark outlines, orange door bars, red striped rooms in alarm, one accent colour per team, near-black stars. Drawn by our own code, no copied art. Characters: a **3D head** with the player's selfie wrapped on it, in every stage, on a simple body in team colour.
+The ship is our own layout: a rocket standing on its tail, 13 rooms along a central spine.

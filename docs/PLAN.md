@@ -4,7 +4,7 @@ Cloud Computing group project, IE Segovia. Tal Mizrahi + Yasen Dzhenkov.
 **Demo: Mon 30 Nov (40 %). Repo + report: Mon 14 Dec 23:59 (60 %).**
 How each stage plays: [GAME.md](GAME.md). Why we chose this: [CONTEXT.md](CONTEXT.md). Handout: [HANDOUT.md](HANDOUT.md).
 
-**What changed in v2:** 4 stages instead of 6 · gameplay is 5 minutes · Azure spend capped at €80 · open choices for Yasen + Tal listed in §9.
+**What changed in v2:** 4 stages instead of 6 · gameplay is 5 minutes · Azure spend capped at €80 · choices made by Yasen + Tal in §9.
 
 ## 1. The idea (no tech)
 Audiences at lectures and events sit passive. Ground Control turns a room into one live space mission played on the phones people already carry. Everyone takes a selfie and becomes a character with their own face. Two random teams launch from Earth, fly through an asteroid field, land on a foreign planet and build a base, competing on the big screen.
@@ -87,7 +87,7 @@ Server → all: `state {stage, clock, players[], teams{}}` 10x per second, `team
 Changes: edit this list first, in the same PR.
 
 ## 7. Lanes
-**Tal: front end.** Phone + big-screen pages, original ship + planet art, characters with faces, the 4 stages' visuals.
+**Tal: front end.** Phone + big-screen pages, ship + planet art, 3D-headed characters with the players' faces, the 4 stages' visuals.
 **Yasen: cloud + back end.** game-server (WebSocket, teams, stage clock, scoring), 3 functions, Cosmos + Blob + queues, Terraform, registry, deploy, budget, load test, report.
 Both: talk, backup recording, Q&A drill (no AI allowed in the questions).
 
@@ -97,7 +97,7 @@ Both: talk, backup recording, Q&A drill (no AI allowed in the questions).
 - [ ] Y2 Dockerfile, registry, Container Apps, Terraform, budget + alerts
 - [ ] Y3 avatar function + Blob Storage
 - [ ] T3 + Y4 Stage 1 Launch (visuals / shake scoring)
-- [ ] T4 + Y5 Stage 2 Flight (asteroid field, ship with **original layout**, gunner/engineer swap) + director function
+- [ ] T4 + Y5 Stage 2 Flight (asteroid field, ship (our own layout, done), gunner/engineer swap) + director function
 - [ ] T5 + Y6 Stage 3 Landing (vote, brake)
 - [ ] T6 + Y7 Stage 4 Base (carry modules)
 - [ ] Y8 debrief function + Cosmos DB · T7 debrief screen
@@ -106,13 +106,13 @@ Both: talk, backup recording, Q&A drill (no AI allowed in the questions).
 ### 30 Nov → 14 Dec
 Back-end refinement (cleanup + asteroid-feed functions, kill-a-replica test, X-ray view of the architecture), cost estimate vs actual, README report (11 sections).
 
-## 9. Open choices (Yasen + Tal) — the plan above assumes option A everywhere
-1. **Flight stage:** A) gunners shoot, engineers fix, swap at half time · B) asteroids only · C) ship faults only
-2. **5-min game in an 8-min slot:** A) one of us explains the architecture out loud while the class plays · B) 3-min class cut for Monday, 5 min elsewhere · C) ask the professor for more time
-3. **Faces:** A) photo on a round 2D head · B) 3D wrapped head in the lobby only · C) 3D everywhere
-4. **Ship layout** (today's is traced, must be replaced): A) Yasen's side designs an original · B) Tal redraws
-5. **Azure account:** A) Yasen's · B) Tal's
-6. **Group of 2** (handout says 4–6): A) ask the professor now · B) say nothing
+## 9. Decided (Yasen + Tal, 27 Nov)
+1. **Flight stage:** gunners shoot, engineers fix, roles swap at half time.
+2. **5-minute game in the 8-minute slot:** stays 5 minutes; we have some leeway on time.
+3. **Faces: 3D everywhere.** Each character has a 3D head with the player's selfie wrapped on it, in every stage (not only the lobby).
+4. **Ship layout:** replaced with our own design (a tail-sitter rocket, `src/game-server/public/ship`); drawing style kept for now.
+5. **Azure account:** Yasen's. The handout requires ONE member's subscription, so if the credit runs short we move everything to Tal's with `terraform apply` there; we do not split across two.
+6. **Group:** the two of us.
 
 ## 10. Rules we follow
 - Maps and art are our own; anything not ours is cited.

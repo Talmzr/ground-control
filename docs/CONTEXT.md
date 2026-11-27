@@ -15,6 +15,5 @@
 8. **Lanes:** Tal = front end (screens, maps, characters, stage visuals). Yasen = cloud + back end (game server, functions, data, Terraform, cost, report). Both = talk, backup recording, Q&A drill.
 9. **Pitch framing:** "Audiences at lectures and events sit passive; Ground Control turns any room into a live shared experience on the phones they already carry."
 
-## Still open
-- Which Azure for Students account hosts it (proposed: Yasen's).
-- Group of 2 vs the handout's 4–6: ask the professor.
+10. **Plan v2 (27 Nov evening):** 4 stages (Launch, Flight, Landing, Base), 5 minutes of play, Azure spend capped at €80.
+11. **Flight:** gunners and engineers, swapping at half time. **Faces:** 3D heads in every stage. **Ship:** our own layout, drawing style kept for now. **Azure:** Yasen's subscription (one subscription only, per the handout). **Group:** the two of us.

@@ -1,6 +1,6 @@
 # Ship map (stage 2)
 
-The ship from the team's blueprint, ready to build stage 2 on.
+Our own ship, ready to build the Flight stage on: a rocket standing on its tail, nose up, with decks on both sides of a central spine and the Commons in the middle.
 
 ## Run it
 
@@ -23,13 +23,13 @@ Open <http://localhost:8000/ship/>. Walk with the arrow keys, WASD, or by draggi
 
 ## Coordinates
 
-World units, origin top-left, 1600 x 960 (the blueprint artboard). `move {x, y}` in [PLAN.md](../../../../docs/PLAN.md) section 5 should use these units. The player's position is the point at its feet, with a collision radius of 5 (`playerRadius`, which also sizes the figure). The demo walks at 120 units per second.
+World units, origin top-left, 960 x 1680 (tall, so two ships fit side by side on the big screen and one fills a phone). `move {x, y}` in [PLAN.md](../../../../docs/PLAN.md) section 5 should use these units. The player's position is the point at its feet, with a collision radius of 5 (`playerRadius`, which also sizes the figure). The demo walks at 120 units per second.
 
 ## Rooms and stations
 
 Use the room id in `fault {faultId, room}`. Each room has one station, `<room id>-station`, where a fault is fixed. Station names and positions are placeholders.
 
-`port-thruster`, `starboard-thruster`, `sick-bay`, `fusion-core`, `watch-room`, `power-bay`, `signal-deck`, `hydroponics`, `cargo-hold`, `commons` (spawn), `lookout`, `chart-room`, `bridge`
+Nose to tail: `bridge`, `observatory`, `comms`, `med-bay`, `hydroponics`, `commons` (spawn), `cargo-hold`, `workshop`, `power-bay`, `life-support`, `reactor`, `port-engine`, `starboard-engine`
 
 ## Using it
 
@@ -48,14 +48,10 @@ The files are ES modules. A Node game server needs `"type": "module"` in its `pa
 
 After editing the map, open the demo and run `ship.unreachable()` in the browser console. Both lists should be empty.
 
-## Differences from the blueprint
+## Layout and source
 
-- Walls are opened where a corridor meets a room, so players can see the way through.
-- Rooms have new names. The shapes and positions are the blueprint's.
-- One doorway was added between Signal Deck and Hydroponics (`addedToBlueprint` in the JSON). As drawn, that room had no entrance.
-- The corridor below the Commons leads nowhere, as drawn.
-- The mock-up's footer caption is left out.
+The layout is our own design (27 Nov 2026) and replaces the first draft, which was traced from a reference image. It is generated, not drawn: left and right sides mirror each other, every side room has a door to the spine, and side doors between decks make loops so the spine is not the only way through.
 
-## Source
+Checks run on it (Node, `ship.unreachable()`): no unreachable rooms or stations, 40 distinct spawn points in the Commons.
 
-Converted from the team's design-tool export, whose caption reads "traced from image". **Open item:** record what that image was. The handout asks us to cite what we did not make, and [PLAN.md](../../../../docs/PLAN.md) section 8 says maps are our own.
+The drawing style is unchanged (`ship-render.js`).
