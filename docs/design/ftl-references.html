@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:,">
+<title>Ground Control: FTL references</title>
+<style>
+  body { margin: 0; padding: 18px 14px 50px; background: #101218; color: #eef0f5;
+         font: 15px/1.45 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  h2 { margin: 34px 0 4px; font-size: 19px; }
+  p { margin: 0 0 8px; color: #b4bccd; }
+  a { color: #8ec5ff; }
+  nav { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  nav a { color: #fff; text-decoration: none; border: 1px solid #4b5368; border-radius: 6px; padding: 4px 10px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; }
+  figure { margin: 0; }
+  figcaption { padding: 6px 2px 0; font-size: 13px; color: #b4bccd; }
+  figcaption b { color: #eef0f5; }
+  .shot { position: relative; display: block; overflow: hidden; border-radius: 8px; background: #05060a; }
+  .shot img { position: absolute; max-width: none; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; vertical-align: top; padding: 7px 10px 7px 0; border-bottom: 1px solid #2b3040; }
+</style>
+</head>
+<body>
+<main>
+  <h1>FTL: Faster Than Light, up close</h1>
+  <p>Screenshots by Subset Games, loaded from the <a href="https://store.steampowered.com/app/212680/" target="_blank" rel="noreferrer">game's Steam page</a>. For inspiration only: we draw our own art and icons. Click a picture to see the whole screenshot.</p>
+  <nav></nav>
+  <div id="sections"></div>
+
+  <h2 id="style">What makes the style, and how it fits our ship</h2>
+  <table>
+    <tr><th>In FTL</th><th>On our blueprint</th></tr>
+    <tr><td>Pale floors split into square tiles</td><td>Same pale tiles inside our room shapes, angled walls kept</td></tr>
+    <tr><td>Heavy dark outline around rooms, dark lines between them</td><td>Replaces today's white walls</td></tr>
+    <tr><td>Doors as short orange bars</td><td>Our doorways</td></tr>
+    <tr><td>One grey symbol in a room shows its job</td><td>Our fault stations, with our own symbols</td></tr>
+    <tr><td>Rooms in trouble turn red or pink, often striped</td><td>Fault alarms in stage 2</td></tr>
+    <tr><td>Layered grey hull plates behind the rooms, one accent colour per ship</td><td>Fill our hull outline; one colour per team</td></tr>
+    <tr><td>Near-black star background</td><td>Replaces the blue grid</td></tr>
+    <tr><td>Chunky pale panels, segmented bars, pixel lettering</td><td>Phone buttons, fuel bars and scores</td></tr>
+  </table>
+</main>
+<script>
+const BASE = "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/212680/ss_";
+const SHOT = {
+  kestrel: "052d698926073e8d407a864f0e63a486af24ec0d",
+  asteroids: "779ba1fda143fc42a8eb1212830ad855422e84ad",
+  exterior: "8bc4c5c483fb85bcdcbcdbe98cbe44e82bfc961f",
+  tektite: "9dd5cc63efcc5964d45713b7304e71d41be6a3d5",
+  purple: "708e385bd461625790763fb8ddad537d278ad15c",
+  choose: "a97ea1950b4e1a61b07c5a44cbbbb50a3c29dc27",
+  equipment: "59c1d5ad2824bea54e7d09798674aa5530e525ba",
+  systems: "d0fe8166c0e95f0fd369b6bac59c38b2fb562f3f",
+  event: "19d6b545c89bf8e73abc13c548a1e5aeb8801f53",
+};
+const FULL = [0, 0, 1, 1];
+// [screenshot, title, note, crop as x, y, width, height in fractions of the screenshot]
+const SECTIONS = [
+  { id: "rooms", name: "Close-ups", about: "The details that carry the look.", items: [
+    ["tektite", "Rooms and doors", "Tile floors, orange doors, dark outline", [0.38, 0.11, 0.28, 0.35]],
+    ["asteroids", "Rooms in danger", "Pink stripes mark the trouble", [0.225, 0.37, 0.22, 0.32]],
+    ["kestrel", "Crew at work", "Tiny characters with clear colours", [0.15, 0.36, 0.29, 0.24]],
+    ["kestrel", "Room symbols", "A single mark says what the room does", [0.36, 0.385, 0.23, 0.185]],
+    ["purple", "Hull behind the rooms", "Plates, engines and one accent colour", [0.155, 0.2, 0.25, 0.3]],
+    ["tektite", "System bar", "Icons and segmented meters", [0.285, 0.555, 0.255, 0.115]],
+  ] },
+  { id: "ships", name: "Whole ships", about: "How rooms sit on a hull.", items: [
+    ["kestrel", "Long cruiser", "Closest in shape to ours", FULL],
+    ["purple", "Same shape, purple", "A colour change makes a new ship", FULL],
+    ["asteroids", "Spiked ship with shields", "Dark hull, pale rooms", FULL],
+    ["tektite", "Ship selection", "Large, clear view of one ship", FULL],
+    ["exterior", "Rooms hidden", "The outside of the hull on its own", FULL],
+    ["choose", "Many silhouettes", "Each ship reads at thumbnail size", FULL],
+  ] },
+  { id: "panels", name: "Panels and text", about: "Useful for the phone screens.", items: [
+    ["systems", "Upgrade panel", "Tabs, meters and prices", FULL],
+    ["equipment", "Equipment panel", "Slots and a detail card", FULL],
+    ["event", "Mission message", "How a mission director could talk", FULL],
+  ] },
+];
+
+const nav = document.querySelector("nav");
+for (const { id, name } of [...SECTIONS, { id: "style", name: "What makes the style" }]) {
+  const link = document.createElement("a");
+  link.href = `#${id}`;
+  link.textContent = name;
+  nav.append(link);
+}
+for (const section of SECTIONS) {
+  const element = document.createElement("section");
+  element.innerHTML = `<h2></h2><p></p><div class="grid"></div>`;
+  element.querySelector("h2").id = section.id;
+  element.querySelector("h2").textContent = section.name;
+  element.querySelector("p").textContent = section.about;
+  for (const [shot, title, note, [x, y, w, h]] of section.items) {
+    const figure = document.createElement("figure");
+    figure.innerHTML = `<a class="shot" target="_blank" rel="noreferrer"><img></a><figcaption><b></b> <span></span></figcaption>`;
+    const frame = figure.querySelector("a");
+    const picture = figure.querySelector("img");
+    const source = `${BASE}${SHOT[shot]}.1920x1080.jpg`;
+    frame.href = source;
+    frame.style.aspectRatio = `${w * 16} / ${h * 9}`;
+    Object.assign(picture.style, { width: `${100 / w}%`, left: `${(-x / w) * 100}%`, top: `${(-y / h) * 100}%` });
+    picture.alt = `FTL: ${title}`;
+    picture.addEventListener("error", () => { frame.textContent = "Picture did not load"; });
+    picture.src = source;
+    figure.querySelector("b").textContent = title;
+    figure.querySelector("span").textContent = note;
+    element.querySelector(".grid").append(figure);
+  }
+  document.getElementById("sections").append(element);
+}
+</script>
+</body>
+</html>
