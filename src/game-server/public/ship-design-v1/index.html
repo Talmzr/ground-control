@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Ground Control: ship design V1</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #090a11;
+               font: bold 13px/1.2 monospace; text-transform: uppercase; letter-spacing: .06em; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  #hud, button { color: #1b1b21; background: #d9d4ca; border: 2px solid #fff; border-radius: 3px;
+                 box-shadow: 0 0 0 2px #15141b; }
+  #hud { position: fixed; top: 10px; left: 10px; padding: 7px 11px; }
+  #buttons { position: fixed; right: 10px; bottom: 10px; display: flex; gap: 10px; }
+  button { font: inherit; text-transform: inherit; letter-spacing: inherit; padding: 7px 11px; cursor: pointer; }
+  button[aria-pressed="true"] { background: #ffd57d; }
+  .shot #hud, .shot #buttons { display: none; }
+</style>
+</head>
+<body>
+<canvas id="screen" aria-label="Ship map"></canvas>
+<div id="hud">Painting the ship…</div>
+<div id="buttons">
+  <button id="view" type="button">View (V)</button>
+  <button id="alarm" type="button" aria-pressed="false">Alarm (F)</button>
+  <button id="names" type="button" aria-pressed="true">Names (N)</button>
+</div>
+<script type="module">
+// Ship design V1: walk-around demo. The crew and the two rooms in alarm are samples.
+import { createShip } from "../ship/ship-map.js";
+import { createShipArt } from "./art/renderer.js";
+
+const SPEED = 120; // world units per second
+const ALARM_ROOMS = ["fusion-core", "starboard-thruster"];
+// Fixed views for saving pictures: ?shot=ship, alarm, front, middle or rear.
+const SHOTS = {
+  ship: [70, -5, 1555, 900],
+  alarm: [70, -5, 1555, 900],
+  front: [880, 175, 730, 460],
+  middle: [405, 250, 520, 600],
+  rear: [105, 10, 560, 560],
+};
+
+const canvas = document.getElementById("screen");
+const ctx = canvas.getContext("2d");
+const hud = document.getElementById("hud");
+const shot = SHOTS[new URLSearchParams(location.search).get("shot")];
+const shotName = new URLSearchParams(location.search).get("shot");
+document.body.classList.toggle("shot", Boolean(shot));
+
+const response = await fetch("./ship-map.json");
+if (!response.ok) {
+  hud.textContent = `Could not load the map (${response.status})`;
+  throw new Error(hud.textContent);
+}
+const data = await response.json();
+const art = createShipArt(data);
+const ship = createShip(data);
+
+// Start between the tables, clear of the stools.
+const player = { x: 1072, y: 448, color: "#e8604c", name: "YOU", self: true };
+const crew = [
+  { name: "MIRA", color: "#4f9fe0", x: 505, y: 88 },
+  { name: "NOAH", color: "#68b552", x: 668, y: 218 },
+  { name: "IVY", color: "#e8b53e", path: [[450, 342], [610, 342]], x: 450, y: 342 },
+  { name: "ZOE", color: "#e57fa8", path: [[952, 395], [1018, 395]], x: 1018, y: 395 },
+  { name: "LEO", color: "#a97bd8", x: 1519, y: 398 },
+  { name: "MAX", color: "#42b9ad", x: 752, y: 742 },
+  { name: "ADA", color: "#d9d9d2", x: 238, y: 330 },
+];
+
+let phoneView = Math.min(innerWidth, innerHeight) < 600;
+let alarmOn = shotName === "alarm";
+let names = true;
+const keys = new Set();
+let drag = null; // touch or mouse joystick
+
+function press(id) {
+  if (id === "view") phoneView = !phoneView;
+  if (id === "alarm") alarmOn = !alarmOn;
+  if (id === "names") names = !names;
+  document.getElementById("alarm").setAttribute("aria-pressed", alarmOn);
+  document.getElementById("names").setAttribute("aria-pressed", names);
+}
+for (const button of document.querySelectorAll("button")) {
+  button.addEventListener("click", () => { press(button.id); button.blur(); });
+}
+addEventListener("keydown", (e) => {
+  if (e.code.startsWith("Arrow")) e.preventDefault();
+  const action = { KeyV: "view", KeyF: "alarm", KeyN: "names" }[e.code];
+  if (action && !e.repeat) press(action);
+  keys.add(e.code);
+});
+addEventListener("keyup", (e) => keys.delete(e.code));
+addEventListener("blur", () => { keys.clear(); drag = null; });
+canvas.addEventListener("pointerdown", (e) => {
+  canvas.setPointerCapture(e.pointerId);
+  drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY };
+});
+canvas.addEventListener("pointermove", (e) => {
+  if (drag?.id === e.pointerId) Object.assign(drag, { x: e.clientX, y: e.clientY });
+});
+for (const type of ["pointerup", "pointercancel"]) {
+  canvas.addEventListener(type, (e) => { if (drag?.id === e.pointerId) drag = null; });
+}
+
+/** Direction the player is pushing, with length 0 to 1. */
+function input() {
+  const held = (...codes) => (codes.some((c) => keys.has(c)) ? 1 : 0);
+  let x = held("ArrowRight", "KeyD") - held("ArrowLeft", "KeyA");
+  let y = held("ArrowDown", "KeyS") - held("ArrowUp", "KeyW");
+  if (!x && !y && drag) {
+    x = (drag.x - drag.x0) / 50;
+    y = (drag.y - drag.y0) / 50;
+  }
+  const length = Math.max(1, Math.hypot(x, y));
+  return [x / length, y / length];
+}
+
+function patrol(mate, time, dt) {
+  if (!mate.path) return;
+  // Walk to one end, rest a moment, walk back.
+  const [tx, ty] = mate.path[Math.floor(time / 4) % 2 ? 0 : 1];
+  const distance = Math.hypot(tx - mate.x, ty - mate.y);
+  const step = Math.min(distance, 38 * dt);
+  mate.moving = distance > 1;
+  if (mate.moving) {
+    mate.x += ((tx - mate.x) / distance) * step;
+    mate.y += ((ty - mate.y) / distance) * step;
+  }
+}
+
+function render(time) {
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+  const ratio = devicePixelRatio || 1;
+  if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) {
+    canvas.width = Math.round(w * ratio);
+    canvas.height = Math.round(h * ratio);
+  }
+  // Phone: camera follows the player. Big screen: the whole ship.
+  let [x, y, width, height] = shot ?? SHOTS.ship;
+  let scale = Math.min(w / width, h / height);
+  let cx = x + width / 2;
+  let cy = y + height / 2;
+  if (!shot && phoneView) {
+    scale = Math.min(w, h) / 240;
+    cx = player.x;
+    cy = player.y;
+  }
+  const device = ratio * scale;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = "#090a11";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.setTransform(device, 0, 0, device, Math.round(canvas.width / 2 - cx * device), Math.round(canvas.height / 2 - cy * device));
+  art.draw(ctx, {
+    scale: device,
+    time,
+    players: [...crew, player],
+    alarm: new Set(alarmOn ? ALARM_ROOMS : []),
+    names,
+  });
+}
+
+if (shot) {
+  render(2.35);
+} else {
+  let last = performance.now();
+  const frame = (now) => {
+    // The first frame can be stamped before `last`, so never step backwards.
+    const dt = Math.max(0, Math.min((now - last) / 1000, 0.05));
+    last = now;
+    const [ix, iy] = input();
+    const next = ship.move(player, ix * SPEED * dt, iy * SPEED * dt);
+    player.moving = Math.hypot(next.x - player.x, next.y - player.y) > 0.05;
+    Object.assign(player, next);
+    for (const mate of crew) patrol(mate, now / 1000, dt);
+    render(now / 1000);
+
+    const room = data.rooms.find((r) => r.id === ship.roomAt(player.x, player.y));
+    const station = ship.stationAt(player.x, player.y);
+    const text = `${room?.name ?? "CORRIDOR"}${station ? ` · ${station.name}` : ""}`;
+    if (hud.textContent !== text) hud.textContent = text;
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+
+Object.assign(window, { ship, art, player, crew }); // handy in the browser console
+</script>
+</body>
+</html>

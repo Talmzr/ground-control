@@ -7,3 +7,4 @@ GenAI is allowed in this project with acknowledgement (handout, Rules). Every AI
 | 2026-11-27 | Yasen | Claude Code (Claude Opus 5.5) | Repo skeleton, docs/PLAN.md |
 | 2026-11-27 | Tal | Claude Code (Claude Sonnet 5.5) | Ship map data from the team's blueprint, walking logic, canvas renderer and demo page in src/game-server/public/ship/; web search for design references and art style boards (docs/design/) |
 | 2026-11-27 | Yasen | Claude Code (Claude Opus 5.5, Claude Fable 5.2) | Plan v2, game design, original ship layout (generated + checked) |
+| 2026-11-27 | Tal | Claude Code (Claude Sonnet 5.5) | Ship design V1: code that draws the FTL-inspired look, and its pictures (src/game-server/public/ship-design-v1/, docs/design/ship-design-v1/) |
