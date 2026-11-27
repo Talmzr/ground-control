@@ -1,0 +1,13 @@
+# never commit: state, secrets, local settings, keys
+*.tfstate
+*.tfstate.*
+.terraform/
+.env
+.env.*
+local.settings.json
+*.pem
+*.key
+node_modules/
+.DS_Store
+# player selfies never go in the repo
+selfies/

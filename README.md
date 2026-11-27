@@ -1,0 +1,11 @@
+# Ground Control
+
+A whole room flies one space mission on their phones: selfie → your face on a 3D character → launch from Earth → asteroid field → land on a foreign planet → build a base. Two teams, live on the big screen.
+
+Cloud Computing group project (IE, Segovia): Tal Mizrahi, Yasen Dzhenkov.
+
+**Start here: [docs/PLAN.md](docs/PLAN.md)** (stages, architecture, event-driven parts, message contract, tasks).
+
+Layout (from the handout): `infra/` Terraform · `src/<component>/` one folder per component · `docs/` diagram, evidence, plan.
+
+The full report (11 sections from the handout) will replace this README before 14 Dec.
