@@ -29,7 +29,7 @@ World units, origin top-left, 960 x 1680 (tall, so two ships fit side by side on
 
 Use the room id in `fault {faultId, room}`. Each room has one station, `<room id>-station`, where a fault is fixed. Station names and positions are placeholders.
 
-Nose to tail: `bridge`, `observatory`, `comms`, `med-bay`, `hydroponics`, `commons` (spawn), `cargo-hold`, `workshop`, `power-bay`, `life-support`, `reactor`, `port-engine`, `starboard-engine`
+Nose to tail: `bridge`, `lookout`, `chart-room`, `sick-bay`, `hydroponics`, `commons` (spawn), `cargo-hold`, `watch-room`, `power-bay`, `signal-deck`, `fusion-core`, `port-thruster`, `starboard-thruster`. These are the same 13 room ids, names and station names as the first draft; only the floor plan changed.
 
 ## Using it
 
