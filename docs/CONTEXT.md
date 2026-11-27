@@ -1,0 +1,20 @@
+# Context: how we got here (for Tal and for us)
+
+- `HANDOUT.md`: copy of the professor's project handout (from github.com/fjsuarez/cloud-computing-labs `project/README.md`, 23 Nov). The original wins if they differ.
+- `REQUIREMENTS-EXPLAINED.md`: the 7 requirements read as opportunities + room to expand.
+- `PLAN.md`: the plan and task list. Edit it, don't fork it.
+
+## Decisions so far (27 Nov)
+1. **Direction:** an interactive game the whole class plays live on their phones, with movement and tapping (shake, tilt, vote, walk around). Rejected: plain data dashboards, an AI photo scavenger hunt.
+2. **Game:** one space mission in stages: face scan → launch from Earth → ship/flight with faults → asteroid field → landing on a foreign planet → building a base.
+3. **Face scan:** a goofy selfie inside a face oval (like banking-app sign-up), wrapped onto the 3D character. MVP first; AI background removal is a stretch.
+4. **Teams:** two teams, assigned **at random** by the server.
+5. **Maps:** spaceship + foreign-planet vibe, **our own art** (not copied from an existing game: copyright, and the handout asks us to cite what we didn't make).
+6. **Data:** live game state in the game server's memory (fast); saved to Cosmos DB at each stage/mission end so the managed-store rule is met and a restart loses nothing.
+7. **Scope:** the full game is playable on Monday 30 Nov; until 14 Dec we refine the back end and write the report.
+8. **Lanes:** Tal = front end (screens, maps, characters, stage visuals). Yasen = cloud + back end (game server, functions, data, Terraform, cost, report). Both = talk, backup recording, Q&A drill.
+9. **Pitch framing:** "Audiences at lectures and events sit passive; Ground Control turns any room into a live shared experience on the phones they already carry."
+
+## Still open
+- Which Azure for Students account hosts it (proposed: Yasen's).
+- Group of 2 vs the handout's 4–6: ask the professor.

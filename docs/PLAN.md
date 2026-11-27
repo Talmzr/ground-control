@@ -3,6 +3,7 @@
 Cloud Computing group project, IE Segovia. Tal Mizrahi + Yasen Dzhenkov.
 Handout: github.com/fjsuarez/cloud-computing-labs `project/README.md`.
 **Demo: Mon 30 Nov (40 %). Repo + report: Mon 14 Dec 23:59 (60 %).**
+**Decision (Yasen, 27 Nov): the WHOLE game (all stages 0–5) is playable by Monday. 30 Nov → 14 Dec = back-end refinement + report only.**
 
 ## 1. The idea in one paragraph (no tech)
 Audiences at lectures and events sit passive. Ground Control turns a room into one live space mission played on the phones people already carry. Everyone takes a selfie and becomes a character with their own face. Two teams launch from Earth, fly through an asteroid field, land on a foreign planet and build a base, competing on the big screen.
@@ -10,7 +11,7 @@ Audiences at lectures and events sit passive. Ground Control turns a room into o
 ## 2. The mission (stages)
 | # | Stage | What players do on the phone | Big screen |
 |--|--|--|--|
-| 0 | **Join + face scan** | Scan QR, type name, pick team, selfie inside a face oval (like a banking app) | Lobby: everyone's 3D character appears with their face |
+| 0 | **Join + face scan** | Scan QR, type name, selfie inside a face oval (like a banking app) | Lobby: everyone's 3D character appears with their face; when the host presses Start, the server splits players into two teams **at random** (balanced sizes) |
 | 1 | **Launch** | Shake the phone to fuel the rocket | Two rockets, fuel bars, first to orbit wins |
 | 2 | **Flight / ship** | Walk your character around the ship map, fix the faults the mission director throws in ("fuel leak in engine room") | Ship map, characters, fault alarms |
 | 3 | **Asteroid field** | Tilt to aim, tap to fire | Shared asteroid field, real near-Earth asteroids of the day (NASA NeoWs) as names/sizes |
@@ -58,7 +59,7 @@ All infra from Terraform (`infra/`). Services log in to each other with managed 
 | **cleanup** | Clock | Timer (nightly 03:00) | Deletes selfies older than 24 h (privacy) | Next night catches what was missed |
 
 ## 5. Live messages (contract so front end and back end can be built in parallel)
-Phone → server: `join {name, team}`, `shake {power}`, `move {x, y}`, `fix {faultId}`, `aim {angle}`, `fire {}`, `vote {siteId}`, `build {moduleId, x, y}`
+Phone → server: `join {name}` (team is assigned by the server: `team {playerId, team}`), `shake {power}`, `move {x, y}`, `fix {faultId}`, `aim {angle}`, `fire {}`, `vote {siteId}`, `build {moduleId, x, y}`
 Server → all: `state {stage, players[], teams{}}` 10x per second, `fault {faultId, room}`, `asteroids [...]`, `stage {n}`, `avatar {playerId, url}`, `result {...}`
 Changes to this list: edit this file first, in the same PR.
 
@@ -68,13 +69,15 @@ Changes to this list: edit this file first, in the same PR.
 Both: Q&A drill (both must explain every part, no AI in the questions), slides, backup recording.
 
 ## 7. Tasks
-### For Monday 30 Nov (demo)
+### For Monday 30 Nov (demo): the full game
 - [ ] T1 Tal: phone join page + face-oval selfie screen
 - [ ] T2 Tal: big screen lobby with 3D characters wearing the face
 - [ ] T3 Tal: ship map (original art), characters walking
 - [ ] T4 Tal: Launch stage visuals (two rockets, fuel bars)
 - [ ] T5 Tal: Asteroid stage visuals (tilt aim, fire)
-- [ ] Y1 Yasen: game-server: WebSocket, join, teams, stage machine, messages in §5
+- [ ] T6 Tal: Landing stage (planet map, live votes)
+- [ ] T7 Tal: Base stage (walk on planet map, build modules) + final score / debrief screen
+- [ ] Y1 Yasen: game-server: WebSocket, join, random balanced teams, stage machine 0–5, messages in §5
 - [ ] Y2 Yasen: Dockerfile + ACR + Container Apps
 - [ ] Y3 Yasen: avatar function (Blob trigger) + Blob Storage
 - [ ] Y4 Yasen: director function (timer) + queue → faults in stage 2
@@ -83,8 +86,7 @@ Both: Q&A drill (both must explain every part, no AI in the questions), slides, 
 - [ ] Y7 Yasen: simulated phones load test (real number for "what saturates first")
 - [ ] B1 Both: 8-min talk (problem, diagram, one decision we defend, one we'd change, monthly cost) + backup recording
 - [ ] B2 Both: Q&A drill
-### By 14 Dec (repo + report)
-- [ ] Stage 4 Landing + stage 5 Base
+### 30 Nov → 14 Dec: back-end refinement + report
 - [ ] X-ray mode: big screen flips to the live architecture diagram with messages flowing
 - [ ] Kill a game-server replica mid-game, game survives (state in Cosmos)
 - [ ] Real NASA asteroid data in stage 3
@@ -101,4 +103,3 @@ Both: Q&A drill (both must explain every part, no AI in the questions), slides, 
 ## 9. Open
 - Which Azure for Students account hosts it (proposed: Yasen's).
 - Group of 2 vs the handout's 4–6: ask the professor.
-- Monday scope above = stages 0, 1, 2, 3; confirm.
