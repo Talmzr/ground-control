@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:,">
+<title>Ground Control: minimalist cartoon references</title>
+<style>
+  body { margin: 0; padding: 18px 14px 50px; background: #101218; color: #eef0f5;
+         font: 15px/1.45 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 900px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  h2 { margin: 0 0 2px; font-size: 18px; }
+  p { margin: 0 0 6px; color: #b4bccd; }
+  a { color: #8ec5ff; }
+  section { margin-top: 30px; }
+  img { display: block; width: 100%; height: auto; border-radius: 10px; margin-top: 8px; background: #07080b; min-height: 120px; }
+  .source { font-size: 13px; }
+  .missing { margin-top: 8px; padding: 40px 10px; text-align: center; background: #07080b; color: #ff9d9d; border-radius: 10px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Minimalist 2D cartoon: 6 references</h1>
+  <p>Pictures load from each creator's own page. Pick the number (or numbers) closest to what you want.</p>
+  <div id="list"></div>
+</main>
+<script>
+const kenney = "https://kenney.nl/media/pages/assets/";
+const steam = "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/252110/";
+const itch = "https://img.itch.zone/";
+const REFERENCES = [
+  { title: "Top-down Shooter (Kenney)", borrow: "Flat rooms, thick walls, simple furniture and round little characters, seen from above like our ship.",
+    use: "CC0: free to use", page: "https://kenney.nl/assets/top-down-shooter",
+    pictures: [kenney + "top-down-shooter/7922719534-1677694680/sample.png"] },
+  { title: "Lovers in a Dangerous Spacetime (Asteroid Base)", borrow: "Bright cartoon spaceship with crew inside. Seen from the side, not from above.",
+    use: "Commercial game: look only", page: "https://store.steampowered.com/app/252110/",
+    pictures: [steam + "ss_9258e46d97c5cc9a0a64228fe3aebce583bf6015.1920x1080.jpg", steam + "ss_7fbd1470b31ebbc61a3780963e34495cdfa2fcf4.1920x1080.jpg"] },
+  { title: "Scribble Dungeons (Kenney)", borrow: "The most stripped-back: pen-line floor plan with coloured dot characters.",
+    use: "CC0: free to use", page: "https://kenney.nl/assets/scribble-dungeons",
+    pictures: [kenney + "scribble-dungeons/5b084d9272-1674932853/sample.png"] },
+  { title: "rymdkapsel (grapefrukt)", borrow: "A space base made of plain flat blocks, one colour per room type.",
+    use: "Commercial game: look only", page: "https://grapefrukt.itch.io/rymdkapsel",
+    pictures: [itch + "aW1hZ2UvMTMxNzYxNy83NjYyMTE4LnBuZw==/original/Yo9WdZ.png"] },
+  { title: "Shape Characters (Kenney)", borrow: "For the players: soft simple shapes with expressive faces.",
+    use: "CC0: free to use", page: "https://kenney.nl/assets/shape-characters",
+    pictures: [kenney + "shape-characters/f7aa93d6d0-1698339460/sample.png"] },
+  { title: "Space Shooter Remastered (Kenney)", borrow: "For rockets and asteroids in the other stages: crisp flat shapes.",
+    use: "CC0: free to use", page: "https://kenney.nl/assets/space-shooter-redux",
+    pictures: [kenney + "space-shooter-remastered/3a292e0d18-1677669436/sample.png"] },
+];
+
+REFERENCES.forEach((ref, i) => {
+  const section = document.createElement("section");
+  section.id = `r${i + 1}`;
+  section.innerHTML = `<h2></h2><p></p><p class="source"><span></span> · <a target="_blank" rel="noreferrer">Open the page</a></p>`;
+  section.querySelector("h2").textContent = `${i + 1}. ${ref.title}`;
+  section.querySelector("p").textContent = ref.borrow;
+  section.querySelector("span").textContent = ref.use;
+  section.querySelector("a").href = ref.page;
+  for (const src of ref.pictures) {
+    const picture = document.createElement("img");
+    picture.alt = ref.title;
+    picture.addEventListener("error", () => {
+      const note = document.createElement("div");
+      note.className = "missing";
+      note.textContent = "Picture did not load: open the page above";
+      picture.replaceWith(note);
+    });
+    picture.src = src;
+    section.append(picture);
+  }
+  document.getElementById("list").append(section);
+});
+</script>
+</body>
+</html>

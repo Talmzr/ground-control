@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:,">
+<title>Ground Control: muted, semi-abstract references</title>
+<style>
+  body { margin: 0; padding: 18px 14px 50px; background: #101218; color: #eef0f5;
+         font: 15px/1.45 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  h2 { margin: 0 0 2px; font-size: 18px; }
+  p { margin: 0 0 6px; color: #b4bccd; }
+  a { color: #8ec5ff; }
+  .scale { display: flex; justify-content: space-between; margin-top: 12px; padding-bottom: 4px;
+           border-bottom: 3px solid; border-image: linear-gradient(90deg, #7fd8c0, #d9b46a) 1; font-size: 13px; }
+  section { margin-top: 28px; }
+  .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 8px; }
+  img { display: block; width: 100%; height: 310px; object-fit: contain; border-radius: 8px; background: #05060a; }
+  .missing { display: grid; place-items: center; height: 310px; background: #05060a; color: #ff9d9d; border-radius: 8px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Muted and semi-abstract</h1>
+  <p>Six styles with calmer colour, in order. Pick the closest, or say between which two yours sits.</p>
+  <div class="scale"><span>1 · most abstract</span><span>most detailed · 6</span></div>
+  <div id="list"></div>
+</main>
+<script>
+const steam = (app, shot) => `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${app}/ss_${shot}.1920x1080.jpg`;
+const itch = (id) => `https://img.itch.zone/${id}`;
+const REFERENCES = [
+  { title: "In Other Waters", about: "Two or three flat colours, only shapes and thin lines.", page: "https://store.steampowered.com/app/890720/",
+    use: "Commercial game: look only",
+    pictures: [steam(890720, "56ac5fbdc110728334815853f14cbc5d8892eb58"), steam(890720, "cb8e86ac88c335045aa93a1918fcbf79bd189682")] },
+  { title: "Duskers", about: "A dark ship schematic: outlines, blocks and faint glow.", page: "https://store.steampowered.com/app/254320/",
+    use: "Commercial game: look only",
+    pictures: [steam(254320, "a3372b4d0db1b23b05977dc3f391f8776913afa9"), steam(254320, "fd7b606082fc64b9ac575635204a7ee5307cac72")] },
+  { title: "Flat deck plans (Lazarus)", about: "One colour on dark. Rooms and furniture as simple solid shapes.", page: "https://gm-lazarus.itch.io/ship-catalog",
+    use: "No license stated: look only",
+    pictures: [itch("aW1hZ2UvODQ3NjE2LzE1NzE1OTQ2LnBuZw==/original/5EsZuO.png"), itch("aW1hZ2UvODQ3NjE2LzE0ODAwMjkwLnBuZw==/original/SjEm8f.png")] },
+  { title: "FTL: Faster Than Light", about: "Pale flat rooms on a tile grid, small icons, colour only where it matters.", page: "https://store.steampowered.com/app/212680/",
+    use: "Commercial game: look only",
+    pictures: [steam(212680, "779ba1fda143fc42a8eb1212830ad855422e84ad"), steam(212680, "052d698926073e8d407a864f0e63a486af24ec0d")] },
+  { title: "Heat Signature", about: "Chunky flat shapes with light shading, a few colours per scene.", page: "https://store.steampowered.com/app/268130/",
+    use: "Commercial game: look only",
+    pictures: [steam(268130, "d9b2da2bfc6f7c1ca7b72ebbfbaea3c74423a33b"), steam(268130, "e33b87b6ad40870378169086b28923ddae2e33ee")] },
+  { title: "Door Kickers", about: "Muted top-down rooms with furniture and shadows. Not a spaceship.", page: "https://store.steampowered.com/app/248610/",
+    use: "Commercial game: look only",
+    pictures: [steam(248610, "f04f558ff07359b15638db238a9e642421ea13f5"), steam(248610, "7dc9becbb070fe26b7e9b13742ea25f79737b7bd")] },
+];
+
+REFERENCES.forEach((ref, i) => {
+  const section = document.createElement("section");
+  section.id = `r${i + 1}`;
+  section.innerHTML = `<h2></h2><p><span></span> <small></small> · <a target="_blank" rel="noreferrer">Open the page</a></p><div class="pair"></div>`;
+  section.querySelector("h2").textContent = `${i + 1}. ${ref.title}`;
+  section.querySelector("span").textContent = ref.about;
+  section.querySelector("small").textContent = ref.use;
+  section.querySelector("a").href = ref.page;
+  for (const src of ref.pictures) {
+    const link = document.createElement("a");
+    link.href = src;
+    link.target = "_blank";
+    link.rel = "noreferrer";
+    const picture = document.createElement("img");
+    picture.alt = ref.title;
+    picture.addEventListener("error", () => {
+      const note = document.createElement("div");
+      note.className = "missing";
+      note.textContent = "Picture did not load: open the page above";
+      link.replaceWith(note);
+    });
+    picture.src = src;
+    link.append(picture);
+    section.querySelector(".pair").append(link);
+  }
+  document.getElementById("list").append(section);
+});
+</script>
+</body>
+</html>

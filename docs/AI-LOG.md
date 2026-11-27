@@ -5,3 +5,4 @@ GenAI is allowed in this project with acknowledgement (handout, Rules). Every AI
 | Date | Who | Tool | Used for |
 |--|--|--|--|
 | 2026-11-27 | Yasen | Claude Code (Claude Opus 5.5) | Repo skeleton, docs/PLAN.md |
+| 2026-11-27 | Tal | Claude Code (Claude Sonnet 5.5) | Ship map data from the team's blueprint, walking logic, canvas renderer and demo page in src/game-server/public/ship/; web search for design references and art style boards (docs/design/) |

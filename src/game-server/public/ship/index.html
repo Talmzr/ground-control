@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ground Control: ship</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #10477a; font-family: monospace; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  #hud, #buttons { position: fixed; color: #fff; }
+  #hud { top: 10px; left: 10px; padding: 6px 10px; border: 1px solid #a9cdee; background: rgba(16, 71, 122, .85); }
+  #buttons { right: 10px; bottom: 10px; display: flex; gap: 6px; }
+  button { font: inherit; color: #fff; background: #1c5c95; border: 1px solid #fff; padding: 6px 10px; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="screen" aria-label="Ship map"></canvas>
+<div id="hud">Loading…</div>
+<div id="buttons">
+  <button id="view" type="button">Switch view (V)</button>
+  <button id="debug" type="button">Debug (G)</button>
+</div>
+<script type="module">
+import { createShip } from "./ship-map.js";
+import { drawBackground, drawShip, drawDebug, drawPlayer } from "./ship-render.js";
+
+const SPEED = 120; // world units per second
+const canvas = document.getElementById("screen");
+const ctx = canvas.getContext("2d");
+const hud = document.getElementById("hud");
+
+const response = await fetch("./ship-map.json");
+if (!response.ok) {
+  hud.textContent = `Could not load the map (${response.status})`;
+  throw new Error(hud.textContent);
+}
+const ship = createShip(await response.json());
+const player = { ...ship.spawnPoint(0), color: "#ff6b57", name: "You" };
+
+let phoneView = Math.min(innerWidth, innerHeight) < 600;
+let debug = false;
+const keys = new Set();
+let drag = null; // touch or mouse joystick
+
+const toggleView = () => { phoneView = !phoneView; };
+const toggleDebug = () => { debug = !debug; };
+document.getElementById("view").addEventListener("click", toggleView);
+document.getElementById("debug").addEventListener("click", toggleDebug);
+
+addEventListener("keydown", (e) => {
+  if (e.code.startsWith("Arrow")) e.preventDefault();
+  if (e.code === "KeyV" && !e.repeat) toggleView();
+  if (e.code === "KeyG" && !e.repeat) toggleDebug();
+  keys.add(e.code);
+});
+addEventListener("keyup", (e) => keys.delete(e.code));
+addEventListener("blur", () => { keys.clear(); drag = null; });
+
+canvas.addEventListener("pointerdown", (e) => {
+  canvas.setPointerCapture(e.pointerId);
+  drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY };
+});
+canvas.addEventListener("pointermove", (e) => {
+  if (drag?.id === e.pointerId) Object.assign(drag, { x: e.clientX, y: e.clientY });
+});
+for (const type of ["pointerup", "pointercancel"]) {
+  canvas.addEventListener(type, (e) => { if (drag?.id === e.pointerId) drag = null; });
+}
+
+/** Direction the player is pushing, with length 0 to 1. */
+function input() {
+  const held = (...codes) => (codes.some((c) => keys.has(c)) ? 1 : 0);
+  let x = held("ArrowRight", "KeyD") - held("ArrowLeft", "KeyA");
+  let y = held("ArrowDown", "KeyS") - held("ArrowUp", "KeyW");
+  if (!x && !y && drag) {
+    x = (drag.x - drag.x0) / 50;
+    y = (drag.y - drag.y0) / 50;
+  }
+  const length = Math.max(1, Math.hypot(x, y));
+  return [x / length, y / length];
+}
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min((now - last) / 1000, 0.05);
+  last = now;
+  const [ix, iy] = input();
+  Object.assign(player, ship.move(player, ix * SPEED * dt, iy * SPEED * dt));
+
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+  const ratio = devicePixelRatio || 1;
+  if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) {
+    canvas.width = Math.round(w * ratio);
+    canvas.height = Math.round(h * ratio);
+  }
+  const { width, height } = ship.data.size;
+  // Phone: camera follows the player. Big screen: the whole ship.
+  const scale = phoneView ? Math.min(w, h) / 240 : Math.min(w / width, h / height);
+  const cx = phoneView ? player.x : width / 2;
+  const cy = phoneView ? player.y : height / 2;
+  const visible = { left: cx - w / scale / 2, top: cy - h / scale / 2, width: w / scale, height: h / scale };
+
+  ctx.setTransform(ratio * scale, 0, 0, ratio * scale, -visible.left * ratio * scale, -visible.top * ratio * scale);
+  drawBackground(ctx, visible);
+  drawShip(ctx, ship.data);
+  if (debug) drawDebug(ctx, ship.data);
+  drawPlayer(ctx, player, ship.data.playerRadius);
+
+  const room = ship.data.rooms.find((r) => r.id === ship.roomAt(player.x, player.y));
+  const station = ship.stationAt(player.x, player.y);
+  const text = `${room?.name ?? "CORRIDOR"}${station ? ` · ${station.name}` : ""}` +
+    (debug ? ` · x ${Math.round(player.x)} y ${Math.round(player.y)}` : "");
+  if (hud.textContent !== text) hud.textContent = text;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+window.ship = ship; // handy in the browser console
+window.player = player;
+</script>
+</body>
+</html>

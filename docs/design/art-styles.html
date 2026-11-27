@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:,">
+<title>Ground Control: art style references</title>
+<style>
+  body { margin: 0; padding: 18px 14px 50px; background: #101218; color: #eef0f5;
+         font: 15px/1.45 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  h2 { margin: 0; font-size: 19px; }
+  p { margin: 2px 0 0; color: #aab2c4; }
+  nav { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  nav a { color: #fff; text-decoration: none; border: 1px solid #4b5368; border-radius: 6px; padding: 4px 10px; }
+  section { margin-top: 34px; scroll-margin-top: 10px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; margin-top: 10px; }
+  figure { margin: 0; background: #1a1e29; border-radius: 10px; overflow: hidden; }
+  figure img { display: block; width: 100%; height: 270px; object-fit: contain; background: #07080b; }
+  figcaption { padding: 8px 10px; font-size: 13px; color: #aab2c4; }
+  figcaption a { color: #8ec5ff; }
+  .missing { display: grid; place-items: center; height: 270px; background: #07080b; color: #ff9d9d; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Art styles to choose from</h1>
+  <p>Pictures load from each creator's own page, for reference only. Click one to see it full size. Pick a letter; we then design our own art in that direction, on our blueprint layout.</p>
+  <nav></nav>
+  <div id="styles"></div>
+</main>
+<script>
+const img = (id) => `https://img.itch.zone/${id}`;
+const STYLES = [
+  { letter: "A", name: "Pixel art", about: "Small square pixels, retro game feel. Light, clean rooms or grey metal.", pictures: [
+    [img("aW1hZ2UvNTA1MjEzOC8zMDI1MDgyOC5naWY=/original/TaqPGx.gif"), "Starship Interiors, bubbabba", "https://bubbabba.itch.io/starship-interiors-tileset", "Own terms, paid, AI-assisted"],
+    [img("aW1hZ2UvNTA1MjEzOC8zMDI1MDgzMS5naWY=/original/jqmu8B.gif"), "Starship Interiors, bubbabba", "https://bubbabba.itch.io/starship-interiors-tileset", "Own terms, paid, AI-assisted"],
+    [img("aW1hZ2UvNTA5OTc5MC8zMDUyOTU0MS5wbmc=/original/V6mEsD.png"), "Cozy Space Interiors, Spaceyyy", "https://hiimspaceyyy.itch.io/cozy-space-interiors", "Own terms, pay what you want"],
+    [img("aW1hZ2UvNTI4NjQ5OS8zMTcyNDc2NS5wbmc=/original/EUi7BN.png"), "Space Station Interior, multiplierx", "https://multiplierx.itch.io/sci-fi-space-station-interior-asset-pack", "CC0, paid, AI-assisted"],
+  ] },
+  { letter: "B", name: "Detailed 3D-look rooms", about: "Dark metal rooms with depth, shadows and glowing equipment.", pictures: [
+    [img("aW1nLzI5Mzg3OTY0LnBuZw==/original/pfvBQj.png"), "Spaceship & Station Pack, nacl1234", "https://nacl1234.itch.io/top-down-sci-fi-spaceship-station-2d-mega-pack", "Own terms, AI-assisted"],
+    [img("aW1hZ2UvNDkxNDg5NS8yOTU0MDU3MS5wbmc=/original/2oQlST.png"), "Spaceship & Station Pack, nacl1234", "https://nacl1234.itch.io/top-down-sci-fi-spaceship-station-2d-mega-pack", "Own terms, AI-assisted"],
+    [img("aW1hZ2UvNDkxNDg5NS8yOTU0MDU2OC5wbmc=/original/16gI40.png"), "Spaceship & Station Pack, nacl1234", "https://nacl1234.itch.io/top-down-sci-fi-spaceship-station-2d-mega-pack", "Own terms, AI-assisted"],
+  ] },
+  { letter: "C", name: "Painted illustration", about: "Hand-painted board-game map, gritty and atmospheric.", pictures: [
+    ["https://2minutetabletop.com/wp-content/uploads/2022/08/Diver-Class-Scout-Ship-starship-map-Preview-A.jpg", "Diver-Class Scout Ship, 2-Minute Tabletop", "https://2minutetabletop.com/diver-scout-ship-map/", "License not stated on page"],
+    ["https://2minutetabletop.com/wp-content/uploads/2022/08/Diver-Class-Scout-Ship-starship-map-Banner-Small.jpg", "Diver-Class Scout Ship, 2-Minute Tabletop", "https://2minutetabletop.com/diver-scout-ship-map/", "License not stated on page"],
+  ] },
+  { letter: "D", name: "Flat deck plan", about: "One bright colour on dark, with a grid. The closest to our blueprint.", pictures: [
+    [img("aW1hZ2UvODQ3NjE2LzE1NzE1OTQ2LnBuZw==/original/5EsZuO.png"), "Ship Catalog, Lazarus", "https://gm-lazarus.itch.io/ship-catalog", "No license stated: look only"],
+    [img("aW1hZ2UvODQ3NjE2LzE0ODAwMjkwLnBuZw==/original/SjEm8f.png"), "Ship Catalog, Lazarus", "https://gm-lazarus.itch.io/ship-catalog", "No license stated: look only"],
+    [img("aW1hZ2UvODQ3NjE2LzE1NjY4NTU0LnBuZw==/original/fWoDW9.png"), "Ship Catalog, Lazarus", "https://gm-lazarus.itch.io/ship-catalog", "No license stated: look only"],
+    [img("aW1hZ2UvODQ3NjE2LzI1NDY5Njc3LnBuZw==/original/JVfSf%2F.png"), "Ship Catalog, Lazarus", "https://gm-lazarus.itch.io/ship-catalog", "No license stated: look only"],
+  ] },
+  { letter: "E", name: "Simple bright vector", about: "Flat, cheerful shapes that read from far away. Shown: a planet base set.", pictures: [
+    ["https://kenney.nl/media/pages/assets/sci-fi-rts/f4e82fcedc-1677693646/sample.png", "Sci-Fi RTS, Kenney", "https://kenney.nl/assets/sci-fi-rts", "CC0, free"],
+    ["https://kenney.nl/media/pages/assets/sci-fi-rts/588b737b28-1677693644/preview.png", "Sci-Fi RTS, Kenney", "https://kenney.nl/assets/sci-fi-rts", "CC0, free"],
+  ] },
+  { letter: "F", name: "Vintage NASA drawing", about: "Real 1970s spacecraft cutaways and ink line drawings.", pictures: [
+    ["https://www.nasa.gov/wp-content/uploads/static/history/diagrams/sk001.jpg", "Skylab drawings, NASA", "https://www.nasa.gov/history/diagrams/skylab.html", "No statement on page"],
+    ["https://www.nasa.gov/wp-content/uploads/static/history/diagrams/sk003.gif", "Skylab drawings, NASA", "https://www.nasa.gov/history/diagrams/skylab.html", "No statement on page"],
+    ["https://www.nasa.gov/wp-content/uploads/static/history/diagrams/sk006.gif", "Skylab drawings, NASA", "https://www.nasa.gov/history/diagrams/skylab.html", "No statement on page"],
+  ] },
+];
+
+const nav = document.querySelector("nav");
+const root = document.getElementById("styles");
+for (const style of STYLES) {
+  const link = document.createElement("a");
+  link.href = `#${style.letter}`;
+  link.textContent = `${style.letter}. ${style.name}`;
+  nav.append(link);
+
+  const section = document.createElement("section");
+  section.id = style.letter;
+  section.innerHTML = `<h2></h2><p></p><div class="grid"></div>`;
+  section.querySelector("h2").textContent = `${style.letter}. ${style.name}`;
+  section.querySelector("p").textContent = style.about;
+  for (const [src, title, page, license] of style.pictures) {
+    const figure = document.createElement("figure");
+    figure.innerHTML = `<a target="_blank" rel="noreferrer"><img alt=""></a><figcaption><a target="_blank" rel="noreferrer"></a><br><span></span></figcaption>`;
+    const [full, source] = figure.querySelectorAll("a");
+    const picture = figure.querySelector("img");
+    full.href = src;
+    picture.alt = `${style.name}: ${title}`;
+    picture.addEventListener("error", () => {
+      const note = document.createElement("div");
+      note.className = "missing";
+      note.textContent = "Picture did not load: open the page below";
+      full.replaceWith(note);
+    });
+    picture.src = src;
+    source.href = page;
+    source.textContent = title;
+    figure.querySelector("span").textContent = license;
+    section.querySelector(".grid").append(figure);
+  }
+  root.append(section);
+}
+</script>
+</body>
+</html>
