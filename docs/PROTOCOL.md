@@ -1,0 +1,61 @@
+# Wire protocol (phones, big screen, host ↔ game server)
+
+One WebSocket per page at `/ws`, JSON messages, each with a `type`. Rules live in `src/game-server/game.js`; this file is the contract the pages are built against. Change it here first, in the same PR.
+
+## Connecting
+Page → server, first message:
+```json
+{"type": "hello", "role": "player" | "screen" | "host", "name": "Ana", "token": "<saved token or omit>", "key": "<host key, host only>"}
+```
+Server → page: `{"type":"welcome","role":"player","playerId":"p7","token":"…"}`. A phone saves the token (localStorage) and sends it again after a reload: it gets the same player back. `{"type":"error","message":"…"}` on a wrong host key or a full game.
+
+## Phone → server (only counted when the player's team is in the right stage)
+| Message | Stage | Notes |
+|--|--|--|
+| `{"type":"shake","power":0..1}` | launch | at most one counted per 0.08 s |
+| `{"type":"aim","x":0..1,"y":0..1}` | flight, gunner | lane units: x left→right, y 0 = top of the lane, 1 = the ship |
+| `{"type":"fire"}` | flight, gunner | hits the nearest asteroid within 0.09 of the aim; 0.25 s between shots |
+| `{"type":"move","x":…,"y":…}` | flight engineer, base | world units, 960 × 1680; the server rejects moves that are too far or through a wall. Send about 10 a second |
+| `{"type":"hold","targetId":"<room>-station"}` | flight, engineer | stand at the station of a faulted room for 2 s |
+| `{"type":"hold","targetId":<module id>}` | base | lift a module within 50 units |
+| `{"type":"release"}` | flight, base | stop fixing / put the module down (on a free plot within 60 units it is placed) |
+| `{"type":"vote","siteId":"ice"|"plain"|"ridge"}` | landing, vote | |
+| `{"type":"brake"}` | landing, brake | once; the server reads the bar itself |
+| `{"type":"sabotage"}` | any of the 4 | moles only, 20 s recharge |
+| `{"type":"suspect","playerId":"p3"|null}` | any | mark or clear your suspect (a teammate) |
+
+## Host → server
+`{"type":"host","action":"start"}` · `{"type":"host","action":"addBots","n":10}` · `{"type":"host","action":"reset"}`
+
+## Server → every page, 10 times a second
+```json
+{"type":"state","phase":"lobby|running|over","clock":12.3,"total":300,
+ "teams":[{"id":"red","stage":"lobby|draw|launch|flight|landing|base|done","stageTime":3.1,"progress":2.41,
+   "fuel":0..100,"distance":0..100,"hull":20..100,"faults":["sick-bay"],
+   "asteroids":[{"id":"a9","x":0.4,"y":0.7}],
+   "site":null|"ice"|"plain"|"ridge","landing":"vote|brake|touchdown","landingAt":10.0,"votes":[ice,plain,ridge],"braked":4,"shifted":false,
+   "modules":[{"id":0,"kind":"habitat|solar|greenhouse|antenna|garage","x":…,"y":…,"carrier":null|"p3","placed":false}],
+   "plots":[{"id":0,"x":…,"y":…,"module":null|0}],"need":5,"finish":null|187.2,"boosted":false}],
+ "players":[{"id":"p7","name":"Ana","team":"red","role":"gunner|engineer|null","x":…,"y":…,"aim":{"x":0.5,"y":0.5},
+   "carrying":null|2,"holding":null|"sick-bay-station","frozen":false,"avatar":null|"/avatar/p7?v=…","connected":true,"bot":false}],
+ "events":[…]}
+```
+- `progress` = stage number (draw 0, launch 1, flight 2, landing 3, base 4, done 5) + how far through it: use it for the race strip.
+- Brake bar: position = triangle wave of `stageTime - landingAt` with period 1.6 s (`barPosition` in game.js); green zone centred on 0.5. While `shifted` is true, phones draw the green zone in the wrong place (a mole's false reading).
+- The state never says who the moles are.
+
+`events` since the last state, for sounds and animations: `started`, `team {playerId, team}`, `stage {team, stage}`, `fault {team, room}`, `fixed {team, room, playerId}`, `impact {team, asteroid}`, `hit {team, asteroid, playerId}`, `swap {team}`, `site {team, site}`, `touchdown {team, soft, accuracy}`, `placed {team, module, playerId}`, `sabotaged {team, stage}`, `verdict {team, playerId, right}`, `finished {team, time, place}`, `over {result}`.
+`over.result` = `{podium:[{team, place, finish, progress}], moles:[{playerId, name, team, forTeam, sabotages, caught, caughtBy, won}], awards:{shaker, gunner, mechanic, builder}}`.
+
+## Server → one phone
+`{"type":"secret","role":"crew"|"mole","forTeam":null|"blue","off":false}` after the team draw, on a late join, and after a verdict (`off` = the mole was caught and can no longer sabotage).
+
+## Selfie
+`POST /selfie` with headers `content-type: image/jpeg`, `x-token: <token>`, body = a JPEG up to 300 KB → `204`. The player's `avatar` in the state then points at the picture. (For now the server keeps it in memory; it moves to Blob Storage + the avatar function.)
+
+## Try it
+```bash
+cd src/game-server && npm install && npm start     # http://localhost:8080
+npm test                                           # rules, moles, a full 30-bot game
+```
+Connect as host, `addBots` 30, `start`: the bots play a whole game, which is enough to build and test any page.

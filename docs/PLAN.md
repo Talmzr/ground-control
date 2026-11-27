@@ -95,8 +95,9 @@ Changes: edit this list first, in the same PR.
 Both: talk, backup recording, Q&A drill (no AI allowed in the questions).
 
 ## 8. Tasks for Monday (build order: if time runs out, the top of the list still demos)
-- [ ] Y1 game-server: join, 3 random balanced teams, per-team stage machine with caps, race order, host page, test bots
-- [ ] Y1b moles: secret roles, sabotage with cooldown, suspect marks, verdicts, reveal
+- [x] Y1 game-server: join, 3 random balanced teams, per-team stage machine with caps, race order, test bots, WebSocket server ([PROTOCOL.md](PROTOCOL.md)) · host page still to do
+- [x] Y1b moles: secret roles, sabotage with cooldown, suspect marks, verdicts, reveal data (rules + tests)
+- [ ] T0 ship art: move Tal's Ship design V1 onto our floor plan (`public/ship`), then use its tools and palette for every scene
 - [ ] T1 phone join + face-oval selfie + CLASSIFIED card · T2 big screen: lobby, 3-team draw, 3 lanes, race strip (pixel art)
 - [ ] Y2 Dockerfile, registry, Container Apps, Terraform, budget + alerts
 - [ ] Y3 avatar function (selfie → head texture) + Blob Storage
@@ -119,6 +120,8 @@ Back-end refinement (cleanup + asteroid-feed functions, kill-a-replica test, X-r
 6. **Group:** the two of us.
 
 7. **v3 (Yasen, 27 Nov night):** three teams, three lanes, a race to the base, one secret mole per team, pixel art, extra fun ideas (★ in GAME.md).
+
+8. **Art (27 Nov night):** the game's pixel-art style is Tal's Ship design V1; the plan and stages stay as they are.
 
 ## 10. Rules we follow
 - Maps and art are our own; anything not ours is cited.
