@@ -56,12 +56,13 @@ All infra from Terraform (`infra/`). Services log in to each other with managed 
 | **avatar** | Player uploads selfie to Blob `selfies/{playerId}.jpg` | Blob created | Crop to the face oval, resize, make the face texture, save URL in Cosmos, tell game-server | Retried 5x, then the blob is logged as poison; player falls back to a default face |
 | **director** | Clock | Timer (every 10 s) | If a mission is live, picks the next fault/asteroid wave (harder if the room is winning) and puts it on queue `director-events` | Missed tick = no event that tick; game continues |
 | **debrief** | game-server posts `{missionId}` to queue `mission-ended` | Queue message | Computes scores + MVPs, writes mission + hall of fame to Cosmos, writes the debrief text | Retried 5x, then `mission-ended-poison` queue; mission can be re-scored by hand |
+| **asteroid-feed** | Clock | Timer (daily 06:00) | Fetches this week's near-Earth asteroids from NASA NeoWs, saves names + sizes to Cosmos for stage 3 | Keeps yesterday's list; game falls back to a built-in list |
 | **cleanup** | Clock | Timer (nightly 03:00) | Deletes selfies older than 24 h (privacy) | Next night catches what was missed |
 
 ## 5. Live messages (contract so front end and back end can be built in parallel)
 Phone → server: `join {name}` (team is assigned by the server: `team {playerId, team}`), `shake {power}`, `move {x, y}`, `fix {faultId}`, `aim {angle}`, `fire {}`, `vote {siteId}`, `build {moduleId, x, y}`
 Server → all: `state {stage, players[], teams{}}` 10x per second, `fault {faultId, room}`, `asteroids [...]`, `stage {n}`, `avatar {playerId, url}`, `result {...}`
-Changes to this list: edit this file first, in the same PR.
+Full controls per stage: [GAME.md](GAME.md). New messages from it: `hold {stationId}`, `release {}`, `carry {moduleId}`, `brake {t}`, `host {start|skip|pause|addBots n}`. Changes to this list: edit this file first, in the same PR.
 
 ## 6. Lanes
 **Tal: front end.** Big screen + phone pages, original ship + planet maps, 3D characters with face texture, face-oval selfie screen, stages 1–5 visuals.

@@ -4,7 +4,7 @@ A whole room flies one space mission on their phones: selfie → your face on a 
 
 Cloud Computing group project (IE, Segovia): Tal Mizrahi, Yasen Dzhenkov.
 
-**Start here: [docs/CONTEXT.md](docs/CONTEXT.md)** (decisions so far), then [docs/PLAN.md](docs/PLAN.md) (stages, architecture, event-driven parts, message contract, tasks). Handout: [docs/HANDOUT.md](docs/HANDOUT.md).
+**Start here: [docs/CONTEXT.md](docs/CONTEXT.md)** (decisions so far), then [docs/GAME.md](docs/GAME.md) (how the game plays) and [docs/PLAN.md](docs/PLAN.md) (stages, architecture, event-driven parts, message contract, tasks). Handout: [docs/HANDOUT.md](docs/HANDOUT.md).
 
 Layout (from the handout): `infra/` Terraform · `src/<component>/` one folder per component · `docs/` diagram, evidence, plan.
 
