@@ -46,7 +46,22 @@
   ],
   "obstacles": [
     {"id": "table-1", "x": 405, "y": 790, "rx": 34, "ry": 26},
-    {"id": "table-2", "x": 555, "y": 790, "rx": 34, "ry": 26}
+    {"id": "table-2", "x": 555, "y": 790, "rx": 34, "ry": 26},
+    {"id": "commons-galley", "x": 417, "y": 672, "rx": 31, "ry": 9},
+    {"id": "lookout-sofa", "x": 358, "y": 281, "rx": 28, "ry": 8},
+    {"id": "chart-room-holo-table", "x": 565, "y": 318, "rx": 14, "ry": 14},
+    {"id": "sick-bay-pod-a", "x": 221, "y": 566, "rx": 15, "ry": 26},
+    {"id": "sick-bay-pod-b", "x": 405, "y": 620, "rx": 25, "ry": 14},
+    {"id": "cargo-hold-crates", "x": 389, "y": 978, "rx": 37, "ry": 12},
+    {"id": "cargo-hold-crates-b", "x": 231, "y": 1110, "rx": 26, "ry": 15},
+    {"id": "cargo-hold-barrels", "x": 404, "y": 1100, "rx": 24, "ry": 24},
+    {"id": "power-bay-generator", "x": 412, "y": 1300, "rx": 16, "ry": 10},
+    {"id": "signal-deck-dish", "x": 742, "y": 1300, "rx": 14, "ry": 14},
+    {"id": "fusion-core-reactor", "x": 410, "y": 1398, "rx": 35, "ry": 35},
+    {"id": "port-thruster-engine-a", "x": 217, "y": 1421, "rx": 20, "ry": 33},
+    {"id": "port-thruster-engine-b", "x": 307, "y": 1393, "rx": 20, "ry": 21},
+    {"id": "starboard-thruster-engine-a", "x": 743, "y": 1421, "rx": 20, "ry": 33},
+    {"id": "starboard-thruster-engine-b", "x": 653, "y": 1393, "rx": 20, "ry": 21}
   ],
   "stations": [
     {"id": "bridge-station", "room": "bridge", "name": "Helm", "x": 480, "y": 105},

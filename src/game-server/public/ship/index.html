@@ -3,59 +3,113 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
 <title>Ground Control: ship</title>
 <style>
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #10477a; font-family: monospace; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #090a11;
+               font: bold 13px/1.2 monospace; text-transform: uppercase; letter-spacing: .06em; }
   canvas { display: block; width: 100%; height: 100%; touch-action: none; }
-  #hud, #buttons { position: fixed; color: #fff; }
-  #hud { top: 10px; left: 10px; padding: 6px 10px; border: 1px solid #a9cdee; background: rgba(16, 71, 122, .85); }
-  #buttons { right: 10px; bottom: 10px; display: flex; gap: 6px; }
-  button { font: inherit; color: #fff; background: #1c5c95; border: 1px solid #fff; padding: 6px 10px; cursor: pointer; }
+  #hud, button { color: #1b1b21; background: #d9d4ca; border: 2px solid #fff; border-radius: 3px;
+                 box-shadow: 0 0 0 2px #15141b; }
+  #hud { position: fixed; top: 10px; left: 10px; padding: 7px 11px; }
+  #buttons { position: fixed; right: 10px; bottom: 10px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+  button { font: inherit; text-transform: inherit; letter-spacing: inherit; padding: 7px 11px; cursor: pointer; }
+  button[aria-pressed="true"] { background: #ffd57d; }
+  .shot #hud, .shot #buttons { display: none; }
 </style>
 </head>
 <body>
 <canvas id="screen" aria-label="Ship map"></canvas>
-<div id="hud">Loading…</div>
+<div id="hud">Painting the ship…</div>
 <div id="buttons">
-  <button id="view" type="button">Switch view (V)</button>
-  <button id="debug" type="button">Debug (G)</button>
+  <button id="view" type="button">View (V)</button>
+  <button id="alarm" type="button" aria-pressed="false">Alarm (F)</button>
+  <button id="names" type="button" aria-pressed="true">Names (N)</button>
+  <button id="debug" type="button" aria-pressed="false">Debug (G)</button>
 </div>
 <script type="module">
+// Walk-around demo of the ship, drawn in Ship design V1 (Tal) on our rocket floor plan.
+// The crew and the two rooms in alarm are samples.
 import { createShip } from "./ship-map.js";
-import { drawBackground, drawShip, drawDebug, drawPlayer } from "./ship-render.js";
+import { drawDebug } from "./ship-render.js";
+import { createShipArt } from "./art/renderer.js";
+import { testFace } from "../common/head.js";
 
 const SPEED = 120; // world units per second
+const ALARM_ROOMS = ["fusion-core", "sick-bay"];
+// Fixed views for saving pictures: ?shot=ship, alarm, nose, middle or tail ([x, y, width, height] in world units).
+const SHOTS = {
+  ship: [-40, -10, 1040, 1800],
+  alarm: [-40, -10, 1040, 1800],
+  nose: [170, 20, 620, 640],
+  middle: [170, 620, 620, 720],
+  tail: [150, 1120, 660, 640],
+};
+
 const canvas = document.getElementById("screen");
 const ctx = canvas.getContext("2d");
 const hud = document.getElementById("hud");
+const params = new URLSearchParams(location.search);
+const shotName = params.get("shot");
+const shot = SHOTS[shotName];
+document.body.classList.toggle("shot", Boolean(shot) || params.has("follow"));
 
 const response = await fetch("./ship-map.json");
 if (!response.ok) {
   hud.textContent = `Could not load the map (${response.status})`;
   throw new Error(hud.textContent);
 }
-const ship = createShip(await response.json());
-const player = { ...ship.spawnPoint(0), color: "#ff6b57", name: "You" };
+const data = await response.json();
+const art = createShipArt(data);
+const ship = createShip(data);
 
-let phoneView = Math.min(innerWidth, innerHeight) < 600;
+const player = { ...ship.spawnPoint(0), color: "#e8604c", name: "YOU", self: true };
+const crew = [
+  { name: "MIRA", color: "#4f9fe0", x: 262, y: 1405 },
+  { name: "NOAH", color: "#68b552", x: 300, y: 520 },
+  { name: "IVY", color: "#e8b53e", path: [[480, 300], [480, 600]], x: 480, y: 300 },
+  { name: "ZOE", color: "#e57fa8", path: [[360, 860], [430, 860]], x: 430, y: 860 },
+  { name: "LEO", color: "#a97bd8", x: 452, y: 160 },
+  { name: "MAX", color: "#42b9ad", x: 262, y: 1030 },
+  { name: "ADA", color: "#d9d9d2", x: 470, y: 1420 },
+];
+
+// ?faces gives everyone a made-up selfie on a 3D head; ?follow puts the phone's follow camera on.
+if (params.has("faces")) {
+  const looks = [["#e2b08c", "#3b2a20"], ["#8d5a3b", "#15110f"], ["#f3d2b8", "#d9a43c"], ["#c68f6a", "#6b3b22"]];
+  [...crew, player].forEach((p, i) => {
+    const [skin, hair] = looks[i % looks.length];
+    Object.assign(p, { face: testFace({ skin, hair, shirt: p.color }), id: p.name });
+  });
+}
+
+let phoneView = params.has("follow") || (!shot && Math.min(innerWidth, innerHeight) < 600);
+let alarmOn = shotName === "alarm" || params.has("alarm");
+let names = true;
 let debug = false;
 const keys = new Set();
 let drag = null; // touch or mouse joystick
 
-const toggleView = () => { phoneView = !phoneView; };
-const toggleDebug = () => { debug = !debug; };
-document.getElementById("view").addEventListener("click", toggleView);
-document.getElementById("debug").addEventListener("click", toggleDebug);
-
+function press(id) {
+  if (id === "view") phoneView = !phoneView;
+  if (id === "alarm") alarmOn = !alarmOn;
+  if (id === "names") names = !names;
+  if (id === "debug") debug = !debug;
+  for (const [button, on] of [["alarm", alarmOn], ["names", names], ["debug", debug]]) {
+    document.getElementById(button).setAttribute("aria-pressed", on);
+  }
+}
+for (const button of document.querySelectorAll("button")) {
+  button.addEventListener("click", () => { press(button.id); button.blur(); });
+}
 addEventListener("keydown", (e) => {
   if (e.code.startsWith("Arrow")) e.preventDefault();
-  if (e.code === "KeyV" && !e.repeat) toggleView();
-  if (e.code === "KeyG" && !e.repeat) toggleDebug();
+  const action = { KeyV: "view", KeyF: "alarm", KeyN: "names", KeyG: "debug" }[e.code];
+  if (action && !e.repeat) press(action);
   keys.add(e.code);
 });
 addEventListener("keyup", (e) => keys.delete(e.code));
 addEventListener("blur", () => { keys.clear(); drag = null; });
-
 canvas.addEventListener("pointerdown", (e) => {
   canvas.setPointerCapture(e.pointerId);
   drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY };
@@ -80,13 +134,20 @@ function input() {
   return [x / length, y / length];
 }
 
-let last = performance.now();
-function frame(now) {
-  const dt = Math.min((now - last) / 1000, 0.05);
-  last = now;
-  const [ix, iy] = input();
-  Object.assign(player, ship.move(player, ix * SPEED * dt, iy * SPEED * dt));
+function patrol(mate, time, dt) {
+  if (!mate.path) return;
+  // Walk to one end, rest a moment, walk back.
+  const [tx, ty] = mate.path[Math.floor(time / 4) % 2 ? 0 : 1];
+  const distance = Math.hypot(tx - mate.x, ty - mate.y);
+  const step = Math.min(distance, 38 * dt);
+  mate.moving = distance > 1;
+  if (mate.moving) {
+    mate.x += ((tx - mate.x) / distance) * step;
+    mate.y += ((ty - mate.y) / distance) * step;
+  }
+}
 
+function render(time) {
   const w = canvas.clientWidth;
   const h = canvas.clientHeight;
   const ratio = devicePixelRatio || 1;
@@ -94,30 +155,58 @@ function frame(now) {
     canvas.width = Math.round(w * ratio);
     canvas.height = Math.round(h * ratio);
   }
-  const { width, height } = ship.data.size;
   // Phone: camera follows the player. Big screen: the whole ship.
-  const scale = phoneView ? Math.min(w, h) / 240 : Math.min(w / width, h / height);
-  const cx = phoneView ? player.x : width / 2;
-  const cy = phoneView ? player.y : height / 2;
-  const visible = { left: cx - w / scale / 2, top: cy - h / scale / 2, width: w / scale, height: h / scale };
+  let [x, y, width, height] = shot ?? SHOTS.ship;
+  let scale = Math.min(w / width, h / height);
+  let cx = x + width / 2;
+  let cy = y + height / 2;
+  if (!shot && phoneView) {
+    scale = Math.min(w, h) / 240;
+    cx = player.x;
+    cy = player.y;
+  }
+  const device = ratio * scale;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = "#090a11";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.setTransform(device, 0, 0, device, Math.round(canvas.width / 2 - cx * device), Math.round(canvas.height / 2 - cy * device));
+  art.draw(ctx, {
+    scale: device,
+    time,
+    players: [...crew, player],
+    alarm: new Set(alarmOn ? ALARM_ROOMS : []),
+    names,
+  });
+  if (debug) drawDebug(ctx, data);
+}
 
-  ctx.setTransform(ratio * scale, 0, 0, ratio * scale, -visible.left * ratio * scale, -visible.top * ratio * scale);
-  drawBackground(ctx, visible);
-  drawShip(ctx, ship.data);
-  if (debug) drawDebug(ctx, ship.data);
-  drawPlayer(ctx, player, ship.data.playerRadius);
+if (shot) {
+  render(2.35);
+} else {
+  let last = performance.now();
+  const frame = (now) => {
+    // The first frame can be stamped before `last`, so never step backwards.
+    const dt = Math.max(0, Math.min((now - last) / 1000, 0.05));
+    last = now;
+    const [ix, iy] = input();
+    const next = ship.move(player, ix * SPEED * dt, iy * SPEED * dt);
+    player.moving = Math.hypot(next.x - player.x, next.y - player.y) > 0.05;
+    Object.assign(player, next);
+    for (const mate of crew) patrol(mate, now / 1000, dt);
+    render(now / 1000);
 
-  const room = ship.data.rooms.find((r) => r.id === ship.roomAt(player.x, player.y));
-  const station = ship.stationAt(player.x, player.y);
-  const text = `${room?.name ?? "CORRIDOR"}${station ? ` · ${station.name}` : ""}` +
-    (debug ? ` · x ${Math.round(player.x)} y ${Math.round(player.y)}` : "");
-  if (hud.textContent !== text) hud.textContent = text;
+    const room = data.rooms.find((r) => r.id === ship.roomAt(player.x, player.y));
+    const station = ship.stationAt(player.x, player.y);
+    const text = `${room?.name ?? "CORRIDOR"}${station ? ` · ${station.name}` : ""}` +
+      (debug ? ` · x ${Math.round(player.x)} y ${Math.round(player.y)}` : "");
+    if (hud.textContent !== text) hud.textContent = text;
+    requestAnimationFrame(frame);
+  };
   requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);
 
-window.ship = ship; // handy in the browser console
-window.player = player;
+Object.assign(window, { ship, art, player, crew }); // handy in the browser console
+document.body.dataset.ready = "1";
 </script>
 </body>
 </html>
