@@ -1,53 +1,93 @@
-# Ground Control: game design v2 (4 stages, 5 minutes)
+# Ground Control: game design v3 (3 teams, a race, moles, pixel art)
 
-Clock, cloud side, budget and open choices: [PLAN.md](PLAN.md). Choices: PLAN §9.
+Cloud side, budget, tasks: [PLAN.md](PLAN.md).
+**New in v3 (Yasen, 27 Nov):** three teams · the big screen split in three lanes · pixel art · it is a race: first team to finish its base wins · one secret mole per team · extra ideas to make it more fun (marked ★).
+
+## The race
+Three teams, three lanes on the big screen, one per team. Every team goes through the same 4 stages **at its own speed**: finish a stage's goal and you move on at once, while the others are still stuck. A strip along the top shows the three ships on the route Earth → planet, so the room always sees who is ahead. **First team to finish its base wins.** Time is the only score: every mistake costs seconds.
+
+Each stage has a time cap so the game always ends in 5 minutes. A team that hits the cap moves on anyway, with a handicap in the next stage.
+
+| Part | Goal | Cap |
+|--|--|--|
+| Team draw + secret role | — | 15 s |
+| 1 Launch | Fuel to 100 % | 45 s |
+| 2 Flight | Fly the distance to the planet | 90 s |
+| 3 Landing | Touch down | 45 s |
+| 4 Base | Place 5 modules | 90 s |
+| Finish + mole reveal | — | 15 s |
 
 ## Before the clock: join and face scan
-- **Big screen:** QR code + link, then a lobby where each new character drops in with their face and name.
-- **Phone:** name (max 12 characters, filtered) → **face scan**: front camera with an oval, "fit your face in the oval", snap, see it on your character; Retake or Skip (skip = helmet with a visor) → **Arm sensors**, the one tap iPhones need before they share shake and tilt. Phones without sensors get tap and drag instead.
+- Phone: name → selfie in the oval → **★ your face comes back as pixel art** (a small 8-bit portrait made in the cloud by the avatar function) → "Arm sensors".
+- Big screen: the lobby; each new pixel face materialises pixel by pixel with a blip.
 
-## 0:00 Team draw (15 s)
-The host presses **Start** once everyone is in. The big screen shuffles all the faces and deals them into **2 teams at random**, sizes differing by at most 1. Each phone turns its team colour: "YOU ARE TEAM ___". Late joiners go to the smaller team. Nobody picks a team.
+## Team draw and secret role (15 s)
+- Host presses Start. The big screen deals all the faces into **3 random teams**, sizes differing by at most 1.
+- Every phone shows a "CLASSIFIED" card: hold to reveal. Most say **CREW**. One per team says **MOLE: you secretly work for Team ___**. Everyone has to hold to read, so nobody can spot the mole by watching phones.
 
-## 0:15 Stage 1: Launch (45 s)
-- 5-second countdown, then **shake**.
-- Team fuel = the **average** shake per player, so a team of 14 is not punished against 15.
-- Both rockets rise as they fuel; first to orbit wins, the timer ends it anyway.
-- Score: winner +100, other +60.
+## The moles
+- **Who:** one random player per team. Moles form a ring: the mole in Red works for Blue, the mole in Blue for Green, the mole in Green for Red.
+- **What they want:** their secret team must finish ahead of the team they sit in. They play normally and sabotage when nobody is looking.
+- **How:** the mole's phone looks like everyone else's, plus a hidden gesture (press and hold the team badge) that fires one sabotage. It recharges for 20 s.
 
-## 1:00 Stage 2: Flight (90 s)
-Each team's ship flies through **one shared asteroid field**. The server splits every team in half:
-- **Gunners:** tilt to move your crosshair (it shows your face), tap to fire. Small asteroid = 1 hit.
-- **Engineers:** inside the ship, seen from above. An asteroid that gets through hits a room: it flashes red and the hull drains. Walk there with the joystick and **hold FIX for 2 s**.
-- **At 0:45 the roles swap**, so everyone shoots and everyone fixes.
-- The mission director (timer function) sends the waves, and bigger ones to the team in the lead.
-- Score: +5 per asteroid, +10 per fix, hull left at the end.
+| Stage | Sabotage |
+|--|--|
+| Launch | **Vent fuel:** the team's fuel drops |
+| Flight | **Cut a wire:** a fault starts in the room the mole is standing in, or their guns jam the crosshairs near them |
+| Landing | **False reading:** the green zone shifts on teammates' phones for 3 s |
+| Base | **Loose bolts:** one placed module pops back to the lander |
 
-## 2:30 Stage 3: Landing (45 s)
-- **Vote (15 s):** 3 landing sites on the planet; the team's majority decides, ties at random.
-- **Brake (20 s):** a bar slides on every phone; tap **BRAKE** in the green zone. The team's average accuracy decides how soft the landing is.
-- **Touchdown (10 s):** both landers come down on the big screen.
-- Score: up to +100.
+- **The clue:** the lane flashes "SABOTAGE!" the moment it happens. The team knows when and where, not who.
+- **Catching the mole:** every phone has the team roster. Tap a face to mark a suspect, any time, without stopping play. When more than half of a team marks the same person, the verdict fires:
+  - right: the mole's sabotage is switched off for the rest of the game and the team gets a 5-second boost;
+  - wrong: the innocent player is frozen for 5 s and the mole's sabotage recharges at once. One verdict per team per stage.
+- **Nobody sits out:** a caught mole keeps playing as crew.
+- **★ The reveal:** at the end the big screen unmasks the three moles one by one. Awards: **best mole** (most damage, never caught), **best detective** (first to mark the real mole).
+- Teams with fewer than 4 players get no mole.
 
-## 3:15 Stage 4: Base (90 s)
-- Each team on its site. Modules wait by the lander: habitat, solar panel, greenhouse, antenna, rover garage.
-- Walk to a module, **hold** to lift it, walk it to a free plot, release.
-- The director sends a dust storm now and then: walking slows for a few seconds.
-- Score: +40 per module, +100 for a complete base.
+## Stage 1: Launch
+Shake to fuel. Team fuel = average shake per player (fair for uneven teams). At 100 % the rocket lifts off and the team's lane scrolls up into space.
+★ **Rhythm bonus:** a beat pulses on the phones; shakes on the beat count double, so a team that finds the rhythm together launches first.
 
-## 4:45 Debrief (15 s)
-Big screen: score per stage and the **winning team**. Phone: your card (face, team, what you did). The debrief function saves the mission to the database.
+## Stage 2: Flight
+The team's ship flies up its lane through asteroids. Half the team are **gunners** (tilt to aim, tap to fire), half are **engineers** (walk inside the ship, hold FIX 2 s on the room that was hit). Roles swap at half time. Distance covered per second depends on the hull: a damaged ship flies slower.
+★ **Ricochet:** an asteroid you shoot splits, and the pieces drift into the next lane. Good shooting is also an attack.
+★ **Whole-room events** from the mission director, same for all three teams: **SOLAR FLARE** (put your phone face down for 3 s or your ship takes damage: the whole room slams phones on desks), **SILENT RUNNING** (hold the phone perfectly still for 3 s).
 
-## Always
-- **Fair teams:** every team score is an average or capped, so sizes do not decide the winner.
-- **Disconnects:** the character goes grey; reopening the link brings the same player back.
-- **Phones:** portrait, big buttons, nothing to read mid-action. Sound on the big screen, vibration on phones.
-- **Test bots:** the host can add bot players, for testing, the load test, and to fill a small team.
-- **Nobody sits out:** no knock-outs anywhere.
+## Stage 3: Landing
+Vote one of 3 sites (10 s), then every phone gets a sliding bar: tap BRAKE in the green zone. The team's average decides: soft landing = straight to the base; hard landing = a crater and a few seconds digging out (everyone taps).
+★ Each site changes the base stage: **Ice crater** (4 modules instead of 5), **Flat plain** (walk faster), **Ridge** (the lander is closer to the plots).
 
-## After Monday
-2-person faults, a giant asteroid for the whole team, real NASA asteroid names, site perks, modules that need several carriers, awards and a hall of fame, a Commander link for the professor.
+## Stage 4: Base
+Carry modules from the lander to the plots: walk to one, hold to lift, walk, release. Big modules need two carriers. Fifth module placed = flag planted = **finish**.
+★ **Dust devil:** the director sends one across the lane; anyone it touches drops what they carry.
+★ **Finished teams** do not just wait: their taps send fireworks over their base, and they can watch the others struggle.
 
-## Look
-Flat 2D seen from above, in the direction of Tal's FTL board: pale tiled floors, thick dark outlines, orange door bars, red striped rooms in alarm, one accent colour per team, near-black stars. Drawn by our own code, no copied art. Characters: a **3D head** with the player's selfie wrapped on it, in every stage, on a simple body in team colour.
-The ship is our own layout: a rocket standing on its tail, 13 rooms along a central spine.
+## Finish (15 s)
+Podium 1-2-3 with finish times, then the mole reveal, then awards. ★ Each phone gets a **hero card** with a title earned in the game ("Trigger happy", "Butterfingers", "The Mechanic", "Human metronome").
+★ **Mission poster:** a pixel-art team photo of all the faces standing at their base, saved in the cloud, with a link to keep it.
+
+## Also ★
+- **Chiptune soundtrack** made by code on the big screen: each team has its own instrument, and a team's layer joins the music as it reaches each stage, so the room hears the race.
+- **Mission Control button** for the professor: once per game he can send a meteor shower at the team in the lead.
+
+## What to design, stage by stage (pixel art, our own drawings)
+One palette for the whole game, plus one accent colour per team (red, blue, green). Big screen: 3 lanes, each a tall strip, with the race strip on top.
+
+| Part | Big-screen lane | Phone screen | Sprites and effects | Sound |
+|--|--|--|--|--|
+| Join + draw | Lobby wall of faces; the 3-team shuffle | Name, face oval, pixel-face reveal, "CLASSIFIED" card | Pixel face frame, team badges, crew body in 3 colours | Blip per face, drum roll, stamp |
+| 1 Launch | Launch pad, tower, sky turning to stars | Fuel gauge, beat pulse, big SHAKE | Rocket (3 colours), flame, smoke, countdown digits | Rumble, beat, lift-off |
+| 2 Flight | Ship cut-away (our 13-room rocket) flying through asteroids | Gunner: crosshair pad + FIRE. Engineer: joystick + FIX | Asteroids in 3 sizes + fragments, laser, explosion, room alarm stripes, sparks, repair icons per station | Laser, hit, alarm, fixed |
+| 3 Landing | Planet from orbit with 3 sites, then the descent | 3 site cards, brake bar | Lander, parachute, dust, crater | Wind, thrusters, thud |
+| 4 Base | Planet surface: lander, 5 plots | Joystick + LIFT | 5 modules (habitat, solar panel, greenhouse, antenna, rover garage), flag, dust devil | Clank, storm, fanfare |
+| Finish | Podium, mole reveal, awards | Hero card | Mask-off animation, fireworks, poster frame | Fanfare, sting |
+| Always | Race strip: Earth, route, planet, 3 ship icons | Roster with suspect marks, hidden mole gesture | "SABOTAGE!" flash, frozen and boost effects | Sabotage sting |
+
+The ship keeps Tal's rooms, stations and walking code; its drawing changes from blueprint lines to pixel tiles.
+
+## Build order (the top of the list always demos)
+1. Join, pixel faces, 3-team draw, 3 lanes, race strip, bots
+2. The 4 stages, plain versions, racing
+3. Moles: roles, sabotage, suspects, reveal
+4. ★ extras, in this order: whole-room events, ricochet, rhythm bonus, hero cards, soundtrack, poster, Mission Control button

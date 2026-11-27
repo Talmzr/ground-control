@@ -1,26 +1,29 @@
-# Ground Control: plan v2 (27 Nov, evening)
+# Ground Control: plan v3 (27 Nov, night)
 
 Cloud Computing group project, IE Segovia. Tal Mizrahi + Yasen Dzhenkov.
 **Demo: Mon 30 Nov (40 %). Repo + report: Mon 14 Dec 23:59 (60 %).**
 How each stage plays: [GAME.md](GAME.md). Why we chose this: [CONTEXT.md](CONTEXT.md). Handout: [HANDOUT.md](HANDOUT.md).
 
-**What changed in v2:** 4 stages instead of 6 · gameplay is 5 minutes · Azure spend capped at €80 · choices made by Yasen + Tal in §9.
+**What changed in v3:** 3 teams racing in 3 lanes · first base wins · one secret mole per team · pixel art · pixel faces made by the avatar function. Design: [GAME.md](GAME.md).
+**Kept from v2:** 4 stages instead of 6 · gameplay is 5 minutes · Azure spend capped at €80 · choices made by Yasen + Tal in §9.
 
 ## 1. The idea (no tech)
-Audiences at lectures and events sit passive. Ground Control turns a room into one live space mission played on the phones people already carry. Everyone takes a selfie and becomes a character with their own face. Two random teams launch from Earth, fly through an asteroid field, land on a foreign planet and build a base, competing on the big screen.
+Audiences at lectures and events sit passive. Ground Control turns a room into one live space mission played on the phones people already carry. Everyone takes a selfie and becomes a character with their own face. Three random teams race from Earth through an asteroid field to a foreign planet; the first to build its base wins, and each team hides one mole working for a rival.
 
 ## 2. The 5 minutes
 Joining happens before the clock starts (QR on screen while we introduce the project).
 
-| Clock | Part | Phone | Big screen |
+| Part | Phone | Big screen (3 lanes, one per team) | Cap |
 |--|--|--|--|
-| before | **Join + face scan** | QR → name → selfie in the oval | Lobby fills with characters |
-| 0:00–0:15 | **Team draw** | Phone turns its team colour | Everyone shuffled into **2 random teams**, equal sizes |
-| 0:15–1:00 | **1 Launch** | Shake | Two rockets fuel up and race to orbit |
-| 1:00–2:30 | **2 Flight** | Gunners tilt + tap; engineers walk + hold FIX; roles swap at half time | Both ships in one asteroid field; hits start faults inside the ship |
-| 2:30–3:15 | **3 Landing** | Vote a site, then tap BRAKE on time | Planet, votes, two landers coming down |
-| 3:15–4:45 | **4 Base** | Walk, hold to carry modules | Two bases growing |
-| 4:45–5:00 | **Debrief** | Your card | Scores, winning team |
+| **Join + face scan** (before the clock) | QR → name → selfie → your pixel face | Lobby fills with pixel faces | — |
+| **Team draw + secret role** | Team colour; hold to reveal CREW or MOLE | Everyone dealt into **3 random teams**, equal sizes | 15 s |
+| **1 Launch** | Shake | Three rockets fuelling; each lifts off when full | 45 s |
+| **2 Flight** | Gunners tilt + tap; engineers walk + hold FIX; swap at half time | Three ships flying through asteroids | 90 s |
+| **3 Landing** | Vote a site, tap BRAKE on time | Three landers coming down | 45 s |
+| **4 Base** | Walk, hold to carry modules | Three bases; the first finished wins | 90 s |
+| **Finish** | Hero card | Podium, mole reveal | 15 s |
+
+Teams move through the stages at their own speed; the caps keep the whole game at 5 minutes.
 
 All times sit in one config file.
 
@@ -55,9 +58,9 @@ Live game state stays in the game server's memory (fast); it is saved to Cosmos 
 ## 4. Event-driven parts (source, trigger, failed event)
 | Function | Event source | Trigger | What it does | Failed event |
 |--|--|--|--|--|
-| **avatar** | Selfie lands in Blob `selfies/{playerId}.jpg` | Blob created | Crops to the oval, resizes, saves the face texture, records it in Cosmos, tells game-server | Retried 5x, then poison; player gets the default face |
-| **director** | Clock | Timer, every 10 s | During a mission: picks the next asteroid wave / dust storm (harder for the leading team), puts it on queue `director-events` | A missed tick = no event that tick |
-| **debrief** | game-server posts `{missionId}` on queue `mission-ended` | Queue message | Final scores, winner, writes the mission to Cosmos | Retried 5x, then `mission-ended-poison`; can be re-run by hand |
+| **avatar** | Selfie lands in Blob `selfies/{playerId}.jpg` | Blob created | Crops to the oval and turns the selfie into a small pixel-art portrait (downscale + fixed palette), saves it, records it in Cosmos, tells game-server | Retried 5x, then poison; player gets the default face |
+| **director** | Clock | Timer, every 10 s | During a mission: picks the next asteroid wave, dust devil or whole-room event (harder for the leading team), puts it on queue `director-events` | A missed tick = no event that tick |
+| **debrief** | game-server posts `{missionId}` on queue `mission-ended` | Queue message | Podium, finish times, mole results and awards; writes the mission to Cosmos | Retried 5x, then `mission-ended-poison`; can be re-run by hand |
 
 After Monday: `cleanup` (nightly timer, deletes selfies older than 24 h; until then we delete them by script after each session) and `asteroid-feed` (daily timer, real asteroid names from NASA).
 
@@ -81,21 +84,22 @@ How we stay under €80:
 4. **Cost check** in Cost Management after every session, logged in `docs/COST-LOG.md` (the report needs "what we actually spent" anyway).
 
 ## 6. Live messages (contract between front end and back end)
-Phone → server: `join {name}`, `shake {power}`, `aim {x, y}`, `fire {}`, `move {x, y}`, `hold {targetId}`, `release {}`, `vote {siteId}`, `brake {t}`
+Phone → server: `join {name}`, `shake {power}`, `aim {x, y}`, `fire {}`, `move {x, y}`, `hold {targetId}`, `release {}`, `vote {siteId}`, `brake {t}`, `sabotage {}`, `suspect {playerId}`, `facedown {on}`
 Host → server: `host {start | skip | pause | addBots n}`
-Server → all: `state {stage, clock, players[], teams{}}` 10x per second, `team {playerId, team}`, `role {playerId, gunner|engineer}`, `wave [...]`, `fault {faultId, room}`, `stage {n}`, `avatar {playerId, url}`, `result {...}`
+Server → all: `state {clock, players[], teams{}}` (each team carries its own stage and progress) 10x per second, `team {playerId, team}`, `role {playerId, gunner|engineer}`, `secret {crew|mole, forTeam}` (to that one phone only), `sabotaged {team, stage}`, `verdict {team, playerId, right}`, `event {flare|silent}`, `wave [...]`, `fault {faultId, room}`, `stage {n}`, `avatar {playerId, url}`, `result {...}`
 Changes: edit this list first, in the same PR.
 
 ## 7. Lanes
-**Tal: front end.** Phone + big-screen pages, ship + planet art, 3D-headed characters with the players' faces, the 4 stages' visuals.
+**Tal: front end.** Phone + big-screen pages, pixel art for ship, planet and characters with the players' pixel faces, the 4 stages' visuals.
 **Yasen: cloud + back end.** game-server (WebSocket, teams, stage clock, scoring), 3 functions, Cosmos + Blob + queues, Terraform, registry, deploy, budget, load test, report.
 Both: talk, backup recording, Q&A drill (no AI allowed in the questions).
 
 ## 8. Tasks for Monday (build order: if time runs out, the top of the list still demos)
-- [ ] Y1 game-server: join, random balanced teams, 5-min stage clock, host page, test bots
-- [ ] T1 phone join + face-oval selfie · T2 big-screen lobby + team draw
+- [ ] Y1 game-server: join, 3 random balanced teams, per-team stage machine with caps, race order, host page, test bots
+- [ ] Y1b moles: secret roles, sabotage with cooldown, suspect marks, verdicts, reveal
+- [ ] T1 phone join + face-oval selfie + CLASSIFIED card · T2 big screen: lobby, 3-team draw, 3 lanes, race strip (pixel art)
 - [ ] Y2 Dockerfile, registry, Container Apps, Terraform, budget + alerts
-- [ ] Y3 avatar function + Blob Storage
+- [ ] Y3 avatar function (selfie → pixel face) + Blob Storage
 - [ ] T3 + Y4 Stage 1 Launch (visuals / shake scoring)
 - [ ] T4 + Y5 Stage 2 Flight (asteroid field, ship (our own layout, done), gunner/engineer swap) + director function
 - [ ] T5 + Y6 Stage 3 Landing (vote, brake)
@@ -109,10 +113,12 @@ Back-end refinement (cleanup + asteroid-feed functions, kill-a-replica test, X-r
 ## 9. Decided (Yasen + Tal, 27 Nov)
 1. **Flight stage:** gunners shoot, engineers fix, roles swap at half time.
 2. **5-minute game in the 8-minute slot:** stays 5 minutes; we have some leeway on time.
-3. **Faces: 3D everywhere.** Each character has a 3D head with the player's selfie wrapped on it, in every stage (not only the lobby).
+3. **Faces:** was 3D everywhere; with the move to pixel art (v3) the plan uses **pixel-art portraits** of the selfie instead. To confirm.
 4. **Ship layout:** replaced with our own design (a tail-sitter rocket, `src/game-server/public/ship`); drawing style kept for now.
 5. **Azure account:** Yasen's. The handout requires ONE member's subscription, so if the credit runs short we move everything to Tal's with `terraform apply` there; we do not split across two.
 6. **Group:** the two of us.
+
+7. **v3 (Yasen, 27 Nov night):** three teams, three lanes, a race to the base, one secret mole per team, pixel art, extra fun ideas (★ in GAME.md).
 
 ## 10. Rules we follow
 - Maps and art are our own; anything not ours is cited.
