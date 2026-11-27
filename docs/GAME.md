@@ -18,8 +18,8 @@ Each stage has a time cap so the game always ends in 5 minutes. A team that hits
 | Finish + mole reveal | — | 15 s |
 
 ## Before the clock: join and face scan
-- Phone: name → selfie in the oval → **★ your face comes back as pixel art** (a small 8-bit portrait made in the cloud by the avatar function) → "Arm sensors".
-- Big screen: the lobby; each new pixel face materialises pixel by pixel with a blip.
+- Phone: name → selfie in the oval → your photo comes back **wrapped around your character's round 3D head** (the avatar function in the cloud cuts the face out and makes the wrap) → "Arm sensors".
+- Big screen: the lobby; each new character drops in, its 3D head spinning once so everyone sees the face.
 
 ## Team draw and secret role (15 s)
 - Host presses Start. The big screen deals all the faces into **3 random teams**, sizes differing by at most 1.
@@ -71,12 +71,12 @@ Podium 1-2-3 with finish times, then the mole reveal, then awards. ★ Each phon
 - **Chiptune soundtrack** made by code on the big screen: each team has its own instrument, and a team's layer joins the music as it reaches each stage, so the room hears the race.
 - **Mission Control button** for the professor: once per game he can send a meteor shower at the team in the lead.
 
-## What to design, stage by stage (pixel art, our own drawings)
+## What to design, stage by stage (pixel art, our own drawings; heads are 3D with the selfie on them)
 One palette for the whole game, plus one accent colour per team (red, blue, green). Big screen: 3 lanes, each a tall strip, with the race strip on top.
 
 | Part | Big-screen lane | Phone screen | Sprites and effects | Sound |
 |--|--|--|--|--|
-| Join + draw | Lobby wall of faces; the 3-team shuffle | Name, face oval, pixel-face reveal, "CLASSIFIED" card | Pixel face frame, team badges, crew body in 3 colours | Blip per face, drum roll, stamp |
+| Join + draw | Lobby of characters; the 3-team shuffle | Name, face oval, 3D-head reveal, "CLASSIFIED" card | Round 3D head with the selfie wrapped on it, pixel body in 3 colours, team badges | Blip per face, drum roll, stamp |
 | 1 Launch | Launch pad, tower, sky turning to stars | Fuel gauge, beat pulse, big SHAKE | Rocket (3 colours), flame, smoke, countdown digits | Rumble, beat, lift-off |
 | 2 Flight | Ship cut-away (our 13-room rocket) flying through asteroids | Gunner: crosshair pad + FIRE. Engineer: joystick + FIX | Asteroids in 3 sizes + fragments, laser, explosion, room alarm stripes, sparks, repair icons per station | Laser, hit, alarm, fixed |
 | 3 Landing | Planet from orbit with 3 sites, then the descent | 3 site cards, brake bar | Lander, parachute, dust, crater | Wind, thrusters, thud |
@@ -87,7 +87,7 @@ One palette for the whole game, plus one accent colour per team (red, blue, gree
 The ship keeps Tal's rooms, stations and walking code; its drawing changes from blueprint lines to pixel tiles.
 
 ## Build order (the top of the list always demos)
-1. Join, pixel faces, 3-team draw, 3 lanes, race strip, bots
+1. Join, 3D heads with the selfie, 3-team draw, 3 lanes, race strip, bots
 2. The 4 stages, plain versions, racing
 3. Moles: roles, sabotage, suspects, reveal
 4. ★ extras, in this order: whole-room events, ricochet, rhythm bonus, hero cards, soundtrack, poster, Mission Control button

@@ -4,7 +4,7 @@ Cloud Computing group project, IE Segovia. Tal Mizrahi + Yasen Dzhenkov.
 **Demo: Mon 30 Nov (40 %). Repo + report: Mon 14 Dec 23:59 (60 %).**
 How each stage plays: [GAME.md](GAME.md). Why we chose this: [CONTEXT.md](CONTEXT.md). Handout: [HANDOUT.md](HANDOUT.md).
 
-**What changed in v3:** 3 teams racing in 3 lanes · first base wins · one secret mole per team · pixel art · pixel faces made by the avatar function. Design: [GAME.md](GAME.md).
+**What changed in v3:** 3 teams racing in 3 lanes · first base wins · one secret mole per team · pixel art · the selfie wrapped around a 3D round head. Design: [GAME.md](GAME.md).
 **Kept from v2:** 4 stages instead of 6 · gameplay is 5 minutes · Azure spend capped at €80 · choices made by Yasen + Tal in §9.
 
 ## 1. The idea (no tech)
@@ -15,7 +15,7 @@ Joining happens before the clock starts (QR on screen while we introduce the pro
 
 | Part | Phone | Big screen (3 lanes, one per team) | Cap |
 |--|--|--|--|
-| **Join + face scan** (before the clock) | QR → name → selfie → your pixel face | Lobby fills with pixel faces | — |
+| **Join + face scan** (before the clock) | QR → name → selfie → your face on a 3D head | Lobby fills with characters | — |
 | **Team draw + secret role** | Team colour; hold to reveal CREW or MOLE | Everyone dealt into **3 random teams**, equal sizes | 15 s |
 | **1 Launch** | Shake | Three rockets fuelling; each lifts off when full | 45 s |
 | **2 Flight** | Gunners tilt + tap; engineers walk + hold FIX; swap at half time | Three ships flying through asteroids | 90 s |
@@ -58,7 +58,7 @@ Live game state stays in the game server's memory (fast); it is saved to Cosmos 
 ## 4. Event-driven parts (source, trigger, failed event)
 | Function | Event source | Trigger | What it does | Failed event |
 |--|--|--|--|--|
-| **avatar** | Selfie lands in Blob `selfies/{playerId}.jpg` | Blob created | Crops to the oval and turns the selfie into a small pixel-art portrait (downscale + fixed palette), saves it, records it in Cosmos, tells game-server | Retried 5x, then poison; player gets the default face |
+| **avatar** | Selfie lands in Blob `selfies/{playerId}.jpg` | Blob created | Crops to the oval and makes the texture that wraps around the character's 3D head, saves it, records it in Cosmos, tells game-server | Retried 5x, then poison; player gets the default face |
 | **director** | Clock | Timer, every 10 s | During a mission: picks the next asteroid wave, dust devil or whole-room event (harder for the leading team), puts it on queue `director-events` | A missed tick = no event that tick |
 | **debrief** | game-server posts `{missionId}` on queue `mission-ended` | Queue message | Podium, finish times, mole results and awards; writes the mission to Cosmos | Retried 5x, then `mission-ended-poison`; can be re-run by hand |
 
@@ -90,7 +90,7 @@ Server → all: `state {clock, players[], teams{}}` (each team carries its own s
 Changes: edit this list first, in the same PR.
 
 ## 7. Lanes
-**Tal: front end.** Phone + big-screen pages, pixel art for ship, planet and characters with the players' pixel faces, the 4 stages' visuals.
+**Tal: front end.** Phone + big-screen pages, pixel art for ship, planet and bodies; round 3D heads with the players' selfies wrapped on them, the 4 stages' visuals.
 **Yasen: cloud + back end.** game-server (WebSocket, teams, stage clock, scoring), 3 functions, Cosmos + Blob + queues, Terraform, registry, deploy, budget, load test, report.
 Both: talk, backup recording, Q&A drill (no AI allowed in the questions).
 
@@ -99,7 +99,7 @@ Both: talk, backup recording, Q&A drill (no AI allowed in the questions).
 - [ ] Y1b moles: secret roles, sabotage with cooldown, suspect marks, verdicts, reveal
 - [ ] T1 phone join + face-oval selfie + CLASSIFIED card · T2 big screen: lobby, 3-team draw, 3 lanes, race strip (pixel art)
 - [ ] Y2 Dockerfile, registry, Container Apps, Terraform, budget + alerts
-- [ ] Y3 avatar function (selfie → pixel face) + Blob Storage
+- [ ] Y3 avatar function (selfie → head texture) + Blob Storage
 - [ ] T3 + Y4 Stage 1 Launch (visuals / shake scoring)
 - [ ] T4 + Y5 Stage 2 Flight (asteroid field, ship (our own layout, done), gunner/engineer swap) + director function
 - [ ] T5 + Y6 Stage 3 Landing (vote, brake)
@@ -113,7 +113,7 @@ Back-end refinement (cleanup + asteroid-feed functions, kill-a-replica test, X-r
 ## 9. Decided (Yasen + Tal, 27 Nov)
 1. **Flight stage:** gunners shoot, engineers fix, roles swap at half time.
 2. **5-minute game in the 8-minute slot:** stays 5 minutes; we have some leeway on time.
-3. **Faces:** was 3D everywhere; with the move to pixel art (v3) the plan uses **pixel-art portraits** of the selfie instead. To confirm.
+3. **Faces (confirmed 27 Nov night):** the 2D selfie wrapped around a round 3D head, in every stage, on a pixel-art body.
 4. **Ship layout:** replaced with our own design (a tail-sitter rocket, `src/game-server/public/ship`); drawing style kept for now.
 5. **Azure account:** Yasen's. The handout requires ONE member's subscription, so if the credit runs short we move everything to Tal's with `terraform apply` there; we do not split across two.
 6. **Group:** the two of us.

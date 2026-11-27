@@ -1,6 +1,6 @@
 # Ground Control
 
-A whole room flies one space mission on their phones: selfie → your face in pixel art → launch from Earth → asteroid field → land on a foreign planet → build a base. Three random teams race in three lanes on the big screen, each hiding one mole.
+A whole room flies one space mission on their phones: selfie → your face on a 3D head → launch from Earth → asteroid field → land on a foreign planet → build a base. Three random teams race in three lanes on the big screen, each hiding one mole.
 
 Cloud Computing group project (IE, Segovia): Tal Mizrahi, Yasen Dzhenkov.
 
