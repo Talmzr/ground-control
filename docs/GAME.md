@@ -17,6 +17,22 @@ How the game plays, stage by stage. Cloud side: [PLAN.md](PLAN.md). Decisions: [
 
 Class mode ≈ 2.5 min of play, so it fits the 8-minute talk. Full mode ≈ 5 min for practice and parties. All times live in one config file.
 
+## MVP for Monday 30 Nov: every stage, in its simplest playable form
+The whole mission is playable end to end; each stage ships its core and the extras come after.
+
+| Stage | In the MVP (Monday) | After Monday |
+|--|--|--|
+| 0 Join | Name, selfie in the oval (or skip), lobby, host Start, **random balanced teams**, arm-sensors tap | Commander link for the professor, background removal on selfies |
+| 1 Launch | Shake → team average fuel → rockets rise → first to orbit or timer | Voice countdown, lift-off vibration |
+| 2 Ship | Joystick walk, director starts faults, **hold FIX 2 s**, hull drains while unfixed | 2-person big faults, director favouring the losing team |
+| 3 Asteroids | Tilt to aim, tap to fire, small asteroids, shield | Giant asteroid, real NASA names (asteroid-feed function) |
+| 4 Landing | Vote 1 of 3 sites, majority wins | Brake timing bar, site perks |
+| 5 Base | Walk to a module, hold to place it on the grid (one carrier) | 2–3 carriers per module, dust storm |
+| 6 Debrief | Scores per stage + winning team, saved to the database by the debrief function | MVP awards, mission report line, hall of fame page |
+| All | Class-mode timings, test bots, late join to the smaller team, reconnect | Full-mode timings, sounds polish |
+
+Cloud parts in the MVP: game server in Container Apps from our registry, avatar function (selfie upload), director function (timer), debrief function (queue), Cosmos DB, Blob Storage, Terraform. Asteroid-feed and cleanup functions come after Monday.
+
 ## Stage 0: Join and face scan
 - **Big screen:** a QR code and the link, then a lobby where every new character drops in with their face and name.
 - **Phone:**
