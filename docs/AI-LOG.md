@@ -10,3 +10,4 @@ GenAI is allowed in this project with acknowledgement (handout, Rules). Every AI
 | 2026-11-27 | Tal | Claude Code (Claude Sonnet 5.5) | Ship design V1: code that draws the FTL-inspired look, and its pictures (src/game-server/public/ship-design-v1/, docs/design/ship-design-v1/) |
 | 2026-11-27 | Yasen | Claude Code (Claude Fable 5.2) | Game rules engine, bots, tests, WebSocket server, protocol doc |
 | 2026-11-27 | Yasen | Claude Code (Claude Opus 5.5 agent) | Tal's Ship design V1 moved onto our floor plan (public/ship/art), 3D heads (public/common/head.js) |
+| 2026-11-27 | Yasen | Claude Code (Claude Opus 5.5 agent) | Phone page (public/play): join, face scan, stage controls, roster, results |

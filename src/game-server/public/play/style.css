@@ -1,0 +1,221 @@
+/* Colours from the ship art palette (public/ship-design-v1/art/pixels.js). */
+:root {
+  --ink: #15141b;
+  --space: #090a11;
+  --hull: #c4beb3;
+  --hull-hi: #e4e0d6;
+  --hull-lo: #948e84;
+  --door: #ee9234;
+  --door-hi: #ffc473;
+  --door-lo: #a5561a;
+  --team: #ee9234;
+  --text: #e6ebec;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body {
+  background: var(--space);
+  color: var(--text);
+  font: 600 16px/1.35 ui-monospace, Menlo, Consolas, monospace;
+  text-transform: uppercase;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+[hidden] { display: none !important; }
+canvas, .px canvas { image-rendering: pixelated; }
+.px { display: inline-block; line-height: 0; }
+
+.screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  text-align: center;
+}
+.hint { margin: 0; color: #b8bec7; font-size: 15px; }
+.row { display: flex; gap: 12px; width: 100%; max-width: 420px; justify-content: center; }
+
+/* Chunky pixel buttons: ink outline, light top-left, shade bottom-right. */
+.big, .small, #roster-btn, input {
+  font: inherit;
+  color: var(--ink);
+  border: 4px solid var(--ink);
+  border-radius: 0;
+}
+.big {
+  flex: 1;
+  min-height: 76px;
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--door);
+  box-shadow: inset 5px 5px 0 var(--door-hi), inset -5px -5px 0 var(--door-lo);
+  touch-action: none;
+}
+.big:active, .big.down { box-shadow: inset 5px 5px 0 var(--door-lo), inset -5px -5px 0 var(--door-hi); }
+.big.grey { background: var(--hull); box-shadow: inset 5px 5px 0 var(--hull-hi), inset -5px -5px 0 var(--hull-lo); }
+.big:disabled { background: var(--hull-lo); box-shadow: none; }
+.small { background: transparent; color: #b8bec7; border: 0; padding: 12px 20px; text-decoration: underline; }
+input {
+  width: 100%;
+  max-width: 420px;
+  padding: 18px;
+  font-size: 26px;
+  text-align: center;
+  background: var(--hull-hi);
+  text-transform: uppercase;
+  user-select: text;
+  -webkit-user-select: text;
+}
+#join-form { display: flex; flex-direction: column; gap: 16px; width: 100%; align-items: center; margin-top: 24px; }
+
+/* Face scan: a banking-app style oval over the mirrored front camera. */
+#cam {
+  position: relative;
+  width: min(80vw, 340px);
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background: #1b1d26;
+  border: 4px solid var(--ink);
+}
+#video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+#oval, #still {
+  position: absolute;
+  left: 18%;
+  top: 12%;
+  width: 64%;
+  height: 66%;
+  border-radius: 50%;
+}
+#oval { box-shadow: 0 0 0 999px rgba(9, 10, 17, 0.72); border: 4px dashed var(--door); }
+#still { object-fit: cover; }
+
+#lobby-view { width: min(90vw, 380px); height: 46vh; }
+
+/* Team draw */
+#team-flash { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; background: var(--team); }
+#card {
+  width: min(86vw, 360px);
+  min-height: 52vh;
+  padding: 24px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-around;
+  background: var(--hull);
+  color: var(--ink);
+  border: 6px solid var(--ink);
+  box-shadow: inset 6px 6px 0 var(--hull-hi), inset -6px -6px 0 var(--hull-lo);
+  touch-action: none;
+}
+#card-hidden { padding: 28px 12px; border: 4px dashed var(--ink); }
+#card-secret p { font-size: 15px; margin: 16px 0 0; }
+
+/* Game screen: bar, stage view, controls */
+#game { padding: 0; gap: 0; justify-content: stretch; touch-action: none; }
+#bar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: max(8px, env(safe-area-inset-top)) 10px 8px;
+  background: var(--ink);
+  border-bottom: 4px solid var(--team);
+}
+#badge {
+  position: relative;
+  min-width: 84px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--team);
+  border: 3px solid #000;
+  box-shadow: inset 3px 3px 0 rgba(255, 255, 255, 0.35), inset -3px -3px 0 rgba(0, 0, 0, 0.3);
+  touch-action: none;
+}
+/* Every badge has this little lamp; only a mole's dims while sabotage recharges. */
+#badge-dot { position: absolute; right: 3px; top: 3px; width: 4px; height: 4px; background: #fff7c0; }
+#badge-dot.dim { opacity: 0.45; }
+#stage-label { flex: 1; display: flex; justify-content: center; }
+#roster-btn { height: 48px; padding: 0 12px; background: var(--hull); }
+#view { flex: 1; width: 100%; min-height: 0; display: block; touch-action: none; }
+#controls {
+  width: 100%;
+  min-height: 34vh;
+  display: flex;
+  gap: 12px;
+  align-items: stretch;
+  padding: 12px 12px max(12px, env(safe-area-inset-bottom));
+  background: var(--ink);
+  border-top: 4px solid var(--team);
+}
+#controls .big { max-width: none; min-height: 0; }
+#controls .col { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+#controls .note { flex: 1; display: flex; align-items: center; justify-content: center; color: #b8bec7; }
+.joy { position: relative; flex: 1.2; background: #22242e; border: 4px solid #393b42; touch-action: none; }
+.joy b { position: absolute; width: 56px; height: 56px; margin: -28px 0 0 -28px; background: var(--hull); border: 4px solid #000; pointer-events: none; }
+.joy span { position: absolute; inset: auto 0 8px; color: #6e727b; font-size: 13px; pointer-events: none; }
+.ring { position: relative; }
+.ring::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  background: conic-gradient(rgba(21, 20, 27, 0.45) calc(var(--p, 0) * 1turn), transparent 0);
+  pointer-events: none;
+}
+.site { flex-direction: column; gap: 8px; padding: 8px 4px; font-size: 12px; line-height: 1.2; }
+.site.picked { background: #6cc9c6; box-shadow: inset 5px 5px 0 #c3f3ec, inset -5px -5px 0 #2f7f86; }
+.site b { font-size: 22px; }
+
+/* Overlays */
+#roster {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: max(20px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  background: rgba(9, 10, 17, 0.96);
+}
+#roster-list { flex: 1; width: 100%; max-width: 420px; overflow-y: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; align-content: start; }
+.mate { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 2px; background: #22242e; border: 3px solid #393b42; color: var(--text); font: inherit; font-size: 13px; }
+.mate.marked { border-color: #e8483a; background: #3a1b1b; }
+.mate canvas { width: 64px; height: 64px; }
+#flash {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 16px;
+  pointer-events: none;
+  animation: flash 1.8s steps(6) forwards;
+}
+@keyframes flash { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+#frozen { position: fixed; inset: 0; z-index: 4; display: flex; align-items: center; justify-content: center; background: rgba(150, 210, 240, 0.45); pointer-events: none; }
+#conn { position: fixed; left: 0; right: 0; bottom: 0; z-index: 7; padding: 10px; text-align: center; background: #8a2926; }
+
+/* Result */
+#result { justify-content: flex-start; overflow-y: auto; touch-action: pan-y; }
+.podium { display: flex; align-items: flex-end; gap: 8px; width: 100%; max-width: 380px; height: 170px; }
+.podium div { flex: 1; display: flex; flex-direction: column; justify-content: flex-start; align-items: center; gap: 6px; padding-top: 8px; border: 4px solid var(--ink); color: var(--ink); font-size: 13px; }
+.moles { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 380px; }
+.moles div { display: flex; align-items: center; gap: 10px; padding: 6px; background: #22242e; border: 3px solid #393b42; text-align: left; font-size: 13px; }
+.moles canvas { width: 44px; height: 44px; }
+.hero { width: 100%; max-width: 380px; padding: 18px; display: flex; flex-direction: column; align-items: center; gap: 10px; background: var(--hull); color: var(--ink); border: 6px solid var(--ink); box-shadow: inset 6px 6px 0 var(--hull-hi), inset -6px -6px 0 var(--hull-lo); }
+.hero canvas.face { width: 96px; height: 96px; }

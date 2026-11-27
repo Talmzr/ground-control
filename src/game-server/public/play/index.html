@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#090a11">
+<title>Ground Control</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+
+<section id="join" class="screen">
+  <div class="px" data-px="GROUND" data-scale="6"></div>
+  <div class="px" data-px="CONTROL" data-scale="6"></div>
+  <form id="join-form">
+    <input id="name" maxlength="12" autocomplete="off" autocapitalize="characters" placeholder="YOUR NAME" aria-label="Your name" required>
+    <button class="big" aria-label="Join"><span class="px" data-px="JOIN" data-scale="4"></span></button>
+  </form>
+</section>
+
+<section id="scan" class="screen" hidden>
+  <div class="px" data-px="FACE SCAN" data-scale="4"></div>
+  <div id="cam">
+    <video id="video" playsinline muted autoplay></video>
+    <div id="oval"></div>
+    <img id="still" alt="Your face" hidden>
+  </div>
+  <p class="hint">Fit your face in the oval</p>
+  <div class="row">
+    <button id="snap" class="big" hidden aria-label="Snap"><span class="px" data-px="SNAP" data-scale="4"></span></button>
+    <button id="retake" class="big grey" hidden aria-label="Retake"><span class="px" data-px="RETAKE" data-scale="3"></span></button>
+    <button id="use" class="big" hidden aria-label="Use it"><span class="px" data-px="USE IT" data-scale="3"></span></button>
+    <label id="file-label" class="big" hidden><span class="px" data-px="TAKE SELFIE" data-scale="3"></span><input id="file" type="file" accept="image/*" capture="user" hidden></label>
+  </div>
+  <button id="skip" class="small">Skip</button>
+</section>
+
+<section id="arm" class="screen" hidden>
+  <div class="px" data-px="ARM SENSORS" data-scale="4"></div>
+  <p class="hint">You will shake and tilt your phone.</p>
+  <button id="arm-btn" class="big" aria-label="Arm sensors"><span class="px" data-px="ARM" data-scale="5"></span></button>
+  <button id="arm-skip" class="small">Play by touch</button>
+</section>
+
+<section id="lobby" class="screen" hidden>
+  <canvas id="lobby-view"></canvas>
+  <div class="px" data-px="STAND BY" data-scale="4"></div>
+  <p class="hint" id="lobby-count"></p>
+</section>
+
+<section id="draw" class="screen" hidden>
+  <div id="team-flash"><div class="px" data-px="YOU ARE" data-scale="4"></div><div id="team-name"></div></div>
+  <div id="card">
+    <div class="px" data-px="CLASSIFIED" data-scale="4"></div>
+    <div id="card-hidden"><span class="px" data-px="HOLD TO READ" data-scale="3"></span></div>
+    <div id="card-secret" hidden><div id="secret-title"></div><p id="secret-text"></p></div>
+  </div>
+</section>
+
+<section id="game" class="screen" hidden>
+  <header id="bar">
+    <div id="badge" aria-label="Team badge"><span id="badge-name"></span><i id="badge-dot"></i></div>
+    <div id="stage-label"></div>
+    <button id="roster-btn" aria-label="Crew roster"><span class="px" data-px="CREW" data-scale="2"></span></button>
+  </header>
+  <canvas id="view"></canvas>
+  <div id="controls"></div>
+</section>
+
+<section id="result" class="screen" hidden></section>
+
+<div id="roster" hidden>
+  <div class="px" data-px="WHO IS THE MOLE" data-scale="3"></div>
+  <p class="hint">Tap a face to mark your suspect. Tap again to clear.</p>
+  <div id="roster-list"></div>
+  <button id="roster-close" class="big grey" aria-label="Close"><span class="px" data-px="BACK" data-scale="3"></span></button>
+</div>
+<div id="flash" hidden></div>
+<div id="frozen" hidden><span class="px" data-px="FROZEN" data-scale="6"></span></div>
+<div id="conn" hidden>Reconnecting…</div>
+
+<script type="module" src="play.js"></script>
+</body>
+</html>
