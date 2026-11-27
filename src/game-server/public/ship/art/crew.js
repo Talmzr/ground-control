@@ -1,5 +1,5 @@
 // Tiny crew sprites in team colours, with the player's face in place of the drawn one:
-// given a face, the drawn head is left off and a round 3D head (common/head.js) sits on the body.
+// given a face, the drawn head is left off and a round head with the selfie (common/head.js, flat 2D) sits on the body.
 
 import { C, Pix, textWidth, writeText } from "./pixels.js";
 import { createHeads } from "../../common/head.js";
@@ -60,7 +60,7 @@ function nameTag(name, self) {
 
 /**
  * (x, y) is the centre of the collision circle; the feet stand just below it.
- * `face` is an image (the selfie), wrapped round a 3D head turned by `yaw` radians; `id` keys its cache.
+ * `face` is an image (the selfie), drawn flat on a round head (`yaw` is ignored); `id` keys its cache.
  */
 export function drawCrew(ctx, { x, y, color, name = "", face = null, yaw = 0, id, moving = false, self = false }, time) {
   const left = Math.round(x) - 8;

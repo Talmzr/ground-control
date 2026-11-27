@@ -106,7 +106,7 @@ export function bar(ctx, x, y, w, h, value, color, label) {
 
 // ---------- Faces and characters ----------
 
-let heads = null; // the 3D heads, once /common/head.js exists
+let heads = null; // the round selfie heads, once /common/head.js has loaded
 import("/common/head.js").then((m) => (heads = m.createHeads())).catch(() => {});
 
 const images = new Map();
@@ -136,7 +136,7 @@ function defaultFace(id) {
   });
 }
 
-/** The round head with the player's face; the 3D one when /common/head.js is there. */
+/** The round head with the player's face (flat, 2D). `yaw` is no longer used. */
 export function drawHead(ctx, player, x, y, r, yaw = 0, ring = C.ink) {
   const image = avatarImage(player.avatar) ?? defaultFace(player.id);
   if (heads) {

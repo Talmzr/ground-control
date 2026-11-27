@@ -17,5 +17,6 @@
 
 10. **Plan v2 (27 Nov evening):** 4 stages (Launch, Flight, Landing, Base), 5 minutes of play, Azure spend capped at €80.
 11. **Flight:** gunners and engineers, swapping at half time. **Faces:** 3D heads in every stage. **Ship:** our own layout, drawing style kept for now. **Azure:** Yasen's subscription (one subscription only, per the handout). **Group:** the two of us.
-12. **Plan v3 (27 Nov night):** three random teams in three lanes; a race, first base wins; one secret mole per team working for a rival team (ring); pixel art, with the selfie wrapped around a round 3D head; ★ extras listed in GAME.md. This replaces "two teams" (4).
+12. **Plan v3 (27 Nov night):** three random teams in three lanes; a race, first base wins; one secret mole per team working for a rival team (ring); pixel art, with the selfie as a flat 2D face on a round head; ★ extras listed in GAME.md. This replaces "two teams" (4).
 13. **Art:** Tal's Ship design V1 (FTL-inspired pixel art, all drawn by our code) is the style for the whole game. It still sits on the first-draft floor plan and is being moved onto our own.
+14. **Faces are 2D (27 Nov, late):** the selfie is drawn flat on a round head; the 3D-head version was built and dropped.

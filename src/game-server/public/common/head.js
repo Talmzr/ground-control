@@ -1,27 +1,21 @@
-// Round 3D heads with the player's selfie wrapped around the front, for every scene.
-// No dependencies. Each head is ray-cast once per (player, size, turn) into a small
-// pixel sprite with a dark outline, so drawing many heads per frame is only drawImage.
+// Round heads with the player's selfie on the front, flat (2D), for every scene.
+// No dependencies. Each head is painted once per (player, size) into a small pixel
+// sprite with a dark outline, so drawing many heads per frame is only drawImage.
 //
 //   import { createHeads } from "/common/head.js";
 //   const heads = createHeads();
-//   heads.draw(ctx, { image, x, y, radius, yaw, key });
+//   heads.draw(ctx, { image, x, y, radius, key });
 //
 // image   HTMLImageElement, ImageBitmap or canvas with the face (an oval crop is fine),
 //         or null for a drawn default face.
 // x, y    head centre, radius: in the context's current units (its transform is honoured,
 //         so a head drawn inside a scaled world is still sharp).
-// yaw     radians, 0 faces the viewer; positive turns the face to the viewer's right.
 // key     optional cache id (player id). Without it the image object itself is the key.
+// A `yaw` is accepted and ignored: heads were 3D once and callers may still pass it.
 
 const INK = [21, 20, 27]; // the ship art's outline colour (#15141b)
-const ART_MAX = 28; // largest sphere radius in art pixels; bigger heads are these pixels scaled up
-const PIXEL_BUDGET = 6e6; // cached sprite pixels kept before the oldest are dropped (about 24 MB)
-const LIGHT = normalize([-0.45, -0.55, 0.7]); // from the upper left, in front
-
-function normalize([x, y, z]) {
-  const l = Math.hypot(x, y, z);
-  return [x / l, y / l, z / l];
-}
+const ART_MAX = 28; // largest head radius in art pixels; bigger heads are these pixels scaled up
+const HAIR = [91, 58, 41]; // shown where the photo is transparent
 
 const canvasOf = (w, h) => {
   if (typeof OffscreenCanvas !== "undefined") return new OffscreenCanvas(w, h);
@@ -59,99 +53,36 @@ function drawnFace() {
   return c;
 }
 
-/** The face as pixels at `size` x `size`, plus colours for the back of the head. */
-function texture(image, size) {
-  const c = canvasOf(size, size);
-  const g = c.getContext("2d", { willReadFrequently: true });
-  g.imageSmoothingEnabled = true;
-  g.imageSmoothingQuality = "high";
-  g.drawImage(image, 0, 0, size, size);
-  const { data } = g.getImageData(0, 0, size, size);
-  // Average the colours just inside the oval: the top is hair, the lower sides are cheeks or hair.
-  const ring = (from, to) => {
-    const sum = [0, 0, 0];
-    let n = 0;
-    for (let a = from; a <= to; a += 0.05) {
-      const x = Math.floor(size / 2 + Math.cos(a) * size * 0.42);
-      const y = Math.floor(size / 2 + Math.sin(a) * size * 0.42);
-      const i = (y * size + x) * 4;
-      if (data[i + 3] < 128) continue;
-      for (let k = 0; k < 3; k++) sum[k] += data[i + k];
-      n++;
-    }
-    return n ? sum.map((v) => v / n) : null;
-  };
-  const hair = ring(-Math.PI * 0.85, -Math.PI * 0.15) ?? [91, 58, 41];
-  const sides = ring(Math.PI * 0.1, Math.PI * 0.35) ?? hair;
-  return { data, size, hair, sides };
-}
+/** One flat head: the photo's oval stretched over a disc of radius r art pixels, outlined. */
+function paint(image, r) {
+  const ts = Math.max(16, r * 3);
+  const t = canvasOf(ts, ts).getContext("2d", { willReadFrequently: true });
+  t.imageSmoothingQuality = "high";
+  t.drawImage(image, 0, 0, ts, ts);
+  const { data } = t.getImageData(0, 0, ts, ts);
 
-/** Steady noise from 0 to 1 for a cell, so the back of the head has strands that turn with it. */
-const noise = (a, b) => {
-  const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
-  return v - Math.floor(v);
-};
-
-/** Ray-cast one head: an orthographic sphere of radius r art pixels, turned by yaw. */
-function paint(tex, r, yaw) {
   const size = r * 2 + 3; // one pixel each side for the outline, one spare
   const c = canvasOf(size, size);
   const g = c.getContext("2d");
   const out = g.createImageData(size, size);
   const px = out.data;
   const centre = size / 2;
-  const cos = Math.cos(yaw);
-  const sin = Math.sin(yaw);
-  const { data, size: ts, hair, sides } = tex;
-  const levels = r < 8 ? 3 : 5; // fewer light steps on tiny heads keep them clean
-
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       const nx = (x + 0.5 - centre) / r;
       const ny = (y + 0.5 - centre) / r;
-      const d2 = nx * nx + ny * ny;
-      if (d2 > 1) continue;
-      const nz = Math.sqrt(1 - d2);
-      // The point in the head's own frame: turn the view back by the yaw.
-      const hx = nx * cos - nz * sin;
-      const hz = nx * sin + nz * cos;
-      let color;
-      if (hz > 0) {
-        // Front: the photo is projected from straight ahead, its oval stretched over the disc.
-        const u = Math.min(ts - 1, Math.max(0, Math.floor((0.5 + 0.47 * hx) * ts)));
-        const v = Math.min(ts - 1, Math.max(0, Math.floor((0.5 + 0.47 * ny) * ts)));
-        const i = (v * ts + u) * 4;
-        color = data[i + 3] < 128 ? hair : [data[i], data[i + 1], data[i + 2]];
-        // Fade into the back colour round the sides, where the photo would smear.
-        const edge = Math.min(1, hz / 0.28);
-        if (edge < 1) {
-          const back = ny > 0.45 ? sides : hair;
-          color = color.map((v, k) => v * edge + back[k] * (1 - edge));
-        }
-      } else {
-        // Back: hair from the photo's top edge, with strands fixed to the head.
-        const lon = Math.atan2(hx, hz);
-        const strand = 0.86 + 0.22 * noise(Math.floor(lon * 7), Math.floor(ny * 3));
-        const base = ny > 0.62 ? sides : hair;
-        color = base.map((v) => v * strand);
+      const d = Math.hypot(nx, ny);
+      const i = (y * size + x) * 4;
+      if (d > 1) {
+        // A dark ring round the disc, as on every sprite in the ship art.
+        if (d * r <= r + 1.15) [px[i], px[i + 1], px[i + 2], px[i + 3]] = [...INK, 255];
+        continue;
       }
-      const lambert = Math.max(0, nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2]);
-      const light = 0.5 + 0.62 * Math.round(lambert * levels) / levels;
-      const i = (y * size + x) * 4;
-      px[i] = Math.min(255, color[0] * light);
-      px[i + 1] = Math.min(255, color[1] * light);
-      px[i + 2] = Math.min(255, color[2] * light);
-      px[i + 3] = 255;
-    }
-  }
-  // A dark outline ring round the disc, as on every sprite in the ship art. Drawn as a ring,
-  // not by neighbours, so the top, bottom and sides do not get one-pixel spikes.
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const i = (y * size + x) * 4;
-      if (px[i + 3]) continue;
-      const d = Math.hypot(x + 0.5 - centre, y + 0.5 - centre);
-      if (d <= r + 1.15) [px[i], px[i + 1], px[i + 2], px[i + 3]] = [...INK, 255];
+      const u = Math.min(ts - 1, Math.floor((0.5 + 0.47 * nx) * ts));
+      const v = Math.min(ts - 1, Math.floor((0.5 + 0.47 * ny) * ts));
+      const j = (v * ts + u) * 4;
+      const color = data[j + 3] < 128 ? HAIR : [data[j], data[j + 1], data[j + 2]];
+      [px[i], px[i + 1], px[i + 2], px[i + 3]] = [...color, 255];
     }
   }
   g.putImageData(out, 0, 0);
@@ -159,40 +90,12 @@ function paint(tex, r, yaw) {
 }
 
 export function createHeads() {
-  const textures = new WeakMap(); // image -> Map(size -> texture)
-  const sprites = new Map(); // "key|r|step" -> canvas, oldest first
+  const sprites = new Map(); // "key|r" -> canvas
   const keyImage = new Map(); // key -> image last drawn with it
   const anonymous = new WeakMap(); // image -> generated key
-  let pixels = 0;
   let nextId = 0;
 
-  function textureFor(image, size) {
-    if (!textures.has(image)) textures.set(image, new Map());
-    const bySize = textures.get(image);
-    if (!bySize.has(size)) bySize.set(size, texture(image, size));
-    return bySize.get(size);
-  }
-
-  function remember(id, canvas) {
-    sprites.set(id, canvas);
-    pixels += canvas.width * canvas.height;
-    for (const [old, c] of sprites) {
-      if (pixels <= PIXEL_BUDGET) break;
-      sprites.delete(old);
-      pixels -= c.width * c.height;
-    }
-  }
-
-  function forget(key) {
-    for (const [id, c] of sprites) {
-      if (id.startsWith(`${key}|`)) {
-        sprites.delete(id);
-        pixels -= c.width * c.height;
-      }
-    }
-  }
-
-  function draw(ctx, { image = null, x, y, radius, yaw = 0, key }) {
+  function draw(ctx, { image = null, x, y, radius, key }) {
     if (!(radius > 0) || !Number.isFinite(x) || !Number.isFinite(y)) return;
     const face = ready(image) ? image : drawnFace();
     if (key === undefined || key === null) {
@@ -200,31 +103,22 @@ export function createHeads() {
       key = anonymous.get(face);
     }
     if (keyImage.get(key) !== face) {
-      forget(key); // a new selfie for the same player
+      // A new selfie for the same player: drop that player's old sprites.
+      for (const id of [...sprites.keys()]) if (id.startsWith(`${key}|`)) sprites.delete(id);
       keyImage.set(key, face);
     }
 
     // Size the sprite in real screen pixels, so it stays sharp under the context's scale.
     const m = ctx.getTransform();
-    const screen = Math.hypot(m.a, m.b) || 1;
-    const device = Math.max(2, Math.round(radius * screen));
-    const r = Math.min(device, ART_MAX);
-    // Enough turn steps that the face moves about two art pixels per step.
-    const steps = Math.max(16, Math.min(96, Math.round((Math.PI * 2 * r) / 2)));
-    const turn = ((yaw % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
-    const step = Math.round((turn / (Math.PI * 2)) * steps) % steps;
-    const id = `${key}|${r}|${steps}|${step}`;
+    const r = Math.min(Math.max(2, Math.round(radius * (Math.hypot(m.a, m.b) || 1))), ART_MAX);
+    const id = `${key}|${r}`;
     let sprite = sprites.get(id);
     if (!sprite) {
       try {
-        sprite = paint(textureFor(face, Math.max(16, r * 3)), r, (step / steps) * Math.PI * 2);
+        sprite = paint(face, r);
       } catch {
-        // A cross-origin image cannot be read: use the drawn face instead.
-        sprite = paint(textureFor(drawnFace(), Math.max(16, r * 3)), r, (step / steps) * Math.PI * 2);
+        sprite = paint(drawnFace(), r); // a cross-origin image cannot be read
       }
-      remember(id, sprite);
-    } else {
-      sprites.delete(id); // mark as recently used
       sprites.set(id, sprite);
     }
 
@@ -238,7 +132,6 @@ export function createHeads() {
   function clear() {
     sprites.clear();
     keyImage.clear();
-    pixels = 0;
   }
 
   return { draw, clear };

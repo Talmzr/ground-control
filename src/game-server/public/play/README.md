@@ -10,7 +10,7 @@ What each player opens on their phone. It follows the WebSocket contract in [doc
 | `view.js` | Canvas drawing: pixel text, sprites, faces, and one view per stage |
 | `style.css` | Pixel look in the ship art's palette |
 
-It reads these, read-only: `/ship-design-v1/art/pixels.js` (palette, pixel font), `/ship/ship-map.js` + `ship-map.json` (engineer walking, same collision code as the server), `/ship/ship-render.js` (blueprint fallback). Two pieces load only if present: `/ship/art/renderer.js` (pixel-art ship, via `loadShipArt` in `view.js`) and `/common/head.js` (3D heads, via `drawHead`); without them it falls back to the blueprint and flat round faces.
+It reads these, read-only: `/ship/art/pixels.js` (palette, pixel font), `/ship/ship-map.js` + `ship-map.json` (engineer walking, same collision code as the server), `/ship/ship-render.js` (blueprint fallback). Two pieces load only if present: `/ship/art/renderer.js` (pixel-art ship, via `loadShipArt` in `view.js`) and `/common/head.js` (3D heads, via `drawHead`); without them it falls back to the blueprint and flat round faces.
 
 ## Test it
 

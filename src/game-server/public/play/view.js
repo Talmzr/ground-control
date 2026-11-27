@@ -56,7 +56,7 @@ export function faceOf(player) {
   return img.complete && img.naturalWidth ? img : null;
 }
 
-// 3D heads come from /common/head.js when it exists; until then a flat face clipped to a circle.
+// Heads (the selfie on a round, flat face) come from /common/head.js; a plain clipped circle until it loads.
 let heads = null;
 import("/common/head.js").then((m) => (heads = m.createHeads())).catch(() => {});
 

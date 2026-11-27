@@ -26,7 +26,7 @@ For pictures: `?shot=ship`, `alarm`, `nose`, `middle` or `tail` draws one still 
 | `art/hull.js` | Hull plates, accent stripes, vents, hatches, guns, sensor booms, the three engine bells |
 | `art/interior.js` | Floors, walls, windows, room symbols and names (`SIGNS`, `WINDOWS` placed for this plan) |
 | `art/space.js` | Background: space, nebula, stars, planet |
-| `art/crew.js` | Crew sprites in team colours; with a face, a round 3D head ([`../common/head.js`](../common/head.js)) on the body |
+| `art/crew.js` | Crew sprites in team colours; with a face, a round head with the selfie drawn flat ([`../common/head.js`](../common/head.js)) on the body |
 | `art/pixels.js` | Pixel drawing, pixel font and colours |
 | `ship-render.js` | The older blueprint drawing (kept for `drawDebug` and for pages not yet on the art) |
 | `index.html` | Walk-around demo |
