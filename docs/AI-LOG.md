@@ -13,3 +13,4 @@ GenAI is allowed in this project with acknowledgement (handout, Rules). Every AI
 | 2026-11-27 | Yasen | Claude Code (Claude Opus 5.5 agent) | Phone page (public/play): join, face scan, stage controls, roster, results |
 | 2026-11-27 | Yasen | Claude Code (Claude Opus 5.5) | Cloud side: Terraform (infra/), the three functions (src/functions/), game-server Azure wiring (cloud.js), docs/COST.md from the Azure Retail Prices API and the Nov 2026 SLA document |
 | 2026-11-27 | Tal | Claude Code (Claude Sonnet 5.5) | Closer phone camera and solid furniture in the game's ship (public/ship, public/play/view.js, tools/) |
+| 2026-11-27 | Yasen | Claude Code (Claude Opus 5.5 agent; Claude Fable 5.2) | Big screen (public/screen), host page (public/host); real-browser checks (tools/phone-check.mjs) |

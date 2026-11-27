@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Ground Control: host</title>
+<style>
+  body { margin: 0; padding: 24px; background: #090a11; color: #e8e3db; font: bold 15px/1.4 monospace; text-transform: uppercase; }
+  h1 { margin: 0 0 16px; font-size: 26px; letter-spacing: .08em; }
+  .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 18px; }
+  button, input { font: inherit; padding: 10px 16px; border: 2px solid #fff; border-radius: 3px; box-shadow: 0 0 0 2px #15141b;
+                  background: #d9d4ca; color: #15141b; }
+  button { cursor: pointer; }
+  button:disabled { opacity: .4; cursor: default; }
+  #start { background: #a3d074; font-size: 20px; }
+  #reset.armed { background: #ee7b68; }
+  input { width: 70px; }
+  table { border-collapse: collapse; min-width: 420px; }
+  td, th { border: 2px solid #2a2c35; padding: 8px 14px; text-align: left; }
+  a { color: #ffd57d; text-transform: none; }
+  #status { color: #ffd57d; }
+</style>
+</head>
+<body>
+<h1>Ground Control: host</h1>
+<p id="status">Connecting…</p>
+<div class="row">
+  <button id="start" type="button">Start</button>
+  <label for="n">Bots</label><input id="n" type="number" min="1" max="120" value="30">
+  <button id="bots" type="button">Add bots</button>
+  <button id="reset" type="button">Reset</button>
+</div>
+<div class="row"><span id="count">0 players</span> · <span id="phase">-</span> · <span id="clock"></span></div>
+<table>
+  <thead><tr><th>Team</th><th>Players</th><th>Stage</th><th>Progress</th><th>Finish</th></tr></thead>
+  <tbody id="teams"></tbody>
+</table>
+<p class="row"><a href="/screen/" target="_blank">Big screen /screen/</a><a href="/play/" target="_blank">Phone /play/</a></p>
+<script type="module">
+// Host controls (docs/PROTOCOL.md, "Host -> server"). The host key, if the server has one, comes from ?key=.
+const $ = (id) => document.getElementById(id);
+const key = new URLSearchParams(location.search).get("key") ?? undefined;
+let ws;
+let armedUntil = 0;
+
+function connect() {
+  ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
+  ws.onopen = () => ws.send(JSON.stringify({ type: "hello", role: "host", key }));
+  ws.onmessage = (m) => {
+    const msg = JSON.parse(m.data);
+    if (msg.type === "welcome") $("status").textContent = "Connected";
+    if (msg.type === "error") $("status").textContent = msg.message;
+    if (msg.type === "state") show(msg);
+  };
+  ws.onclose = () => {
+    $("status").textContent = "Disconnected, retrying…";
+    setTimeout(connect, 1000);
+  };
+}
+connect();
+
+const send = (action, extra = {}) => ws.readyState === 1 && ws.send(JSON.stringify({ type: "host", action, ...extra }));
+const time = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
+$("start").onclick = () => send("start");
+$("bots").onclick = () => send("addBots", { n: Number($("n").value) || 0 });
+$("reset").onclick = () => {
+  if (Date.now() > armedUntil) {
+    armedUntil = Date.now() + 4000;
+    $("reset").textContent = "Sure? Click again";
+    $("reset").classList.add("armed");
+    setTimeout(() => { $("reset").textContent = "Reset"; $("reset").classList.remove("armed"); }, 4000);
+    return;
+  }
+  armedUntil = 0;
+  send("reset");
+  $("reset").textContent = "Reset";
+  $("reset").classList.remove("armed");
+};
+
+function show(s) {
+  $("count").textContent = `${s.players.length} players (${s.players.filter((p) => p.bot).length} bots)`;
+  $("phase").textContent = s.phase;
+  $("clock").textContent = s.phase === "running" ? `${time(Math.max(0, s.total - s.clock))} left` : "";
+  $("start").disabled = s.phase !== "lobby" || !s.players.length;
+  $("teams").innerHTML = s.teams.map((t) => `<tr><td>${t.id}</td><td>${s.players.filter((p) => p.team === t.id).length}</td>
+    <td>${t.stage}</td><td>${t.progress.toFixed(2)} / 5</td><td>${t.finish === null ? "" : time(t.finish)}</td></tr>`).join("");
+}
+</script>
+</body>
+</html>

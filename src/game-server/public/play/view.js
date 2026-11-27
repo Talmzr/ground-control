@@ -1,6 +1,6 @@
 // Canvas drawing for the phone: pixel text, sprites, faces and one view per stage.
 // Stage views draw in CSS pixels (the caller sets the device-pixel transform); world views take `dpr`.
-import { C, Pix, random, textWidth, writeText } from "/ship-design-v1/art/pixels.js";
+import { C, Pix, random, textWidth, writeText } from "/ship/art/pixels.js";
 import { drawBackground, drawPlayer, drawShip } from "/ship/ship-render.js";
 
 export const TEAM = { red: C.red, blue: C.blue, green: C.green };
