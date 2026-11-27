@@ -259,5 +259,5 @@ export function createShipArt(data) {
     for (const p of crew) drawCrew(ctx, p, time);
   }
 
-  return { draw, problems: fx.problems };
+  return { draw, problems: fx.problems, footprints: fx.footprints };
 }

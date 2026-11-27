@@ -126,7 +126,7 @@ const ROOMS = {
       t.screen(472, 85, 16, 9, "blue");
       t.anim({ type: "wave", x: 474, y: 87, w: 12, h: 5 });
     });
-    piece("pilot-seat", (t) => chair(t, 480, 130, 8, "blue"));
+    piece("pilot-seat", (t) => chair(t, 480, 146, 8, "blue"));
     piece("captain-seat", (t) => chair(t, 420, 196, 10, "red"));
     piece("port-desk", (t) => {
       t.box(386, 222, 46, 14, "metal");

@@ -83,7 +83,7 @@ if (params.has("faces")) {
   });
 }
 
-let phoneView = params.has("follow") || (!shot && Math.min(innerWidth, innerHeight) < 600);
+let phoneView = !shot; // follow the player; V shows the whole ship
 let alarmOn = shotName === "alarm" || params.has("alarm");
 let names = true;
 let debug = false;
@@ -161,7 +161,7 @@ function render(time) {
   let cx = x + width / 2;
   let cy = y + height / 2;
   if (!shot && phoneView) {
-    scale = Math.min(w, h) / 240;
+    scale = Math.min(w, h) / 220;
     cx = player.x;
     cy = player.y;
   }

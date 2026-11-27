@@ -377,7 +377,7 @@ function arrowTo(ctx, from, to, color, time) {
 }
 
 export function drawShipView(ctx, w, h, dpr, { art, pos, crew, team, target, time }) {
-  const k = follow(ctx, w, h, dpr, pos, 240);
+  const k = follow(ctx, w, h, dpr, pos, 220);
   art.draw(ctx, { scale: k, time, players: crew, alarm: new Set(team.faults), names: true });
   if (target) arrowTo(ctx, pos, target, "#e8483a", time);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

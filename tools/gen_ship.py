@@ -1,5 +1,6 @@
 # Generates the original "tail-sitter rocket" ship layout in Tal's ship-map.json format.
 import json, sys
+from pathlib import Path
 W, H = 960, 1680
 def mx(p): return [W - p[0], p[1]]
 def mirror(points): return [mx(p) for p in reversed(points)]
@@ -47,16 +48,10 @@ doors += [door("lookout","sick-bay",320,436,40,28), mdoor("chart-room","hydropon
           door("cargo-hold","power-bay",300,1126,40,28), mdoor("watch-room","signal-deck",300,1126,40,28),
           door("power-bay","port-thruster",245,1316,40,38), mdoor("signal-deck","starboard-thruster",245,1316,40,38),
           door("port-thruster","fusion-core",336,1425,28,40), mdoor("starboard-thruster","fusion-core",336,1425,28,40)]
-# Large furniture of the ship art (public/ship/art/furniture.js) that players walk around.
-obstacles = [{"id":i,"x":x,"y":y,"rx":rx,"ry":ry} for i,x,y,rx,ry in [
- ("table-1",405,790,34,26), ("table-2",555,790,34,26), ("commons-galley",417,672,31,9),
- ("lookout-sofa",358,281,28,8), ("chart-room-holo-table",565,318,14,14),
- ("sick-bay-pod-a",221,566,15,26), ("sick-bay-pod-b",405,620,25,14),
- ("cargo-hold-crates",389,978,37,12), ("cargo-hold-crates-b",231,1110,26,15), ("cargo-hold-barrels",404,1100,24,24),
- ("power-bay-generator",412,1300,16,10), ("signal-deck-dish",742,1300,14,14),
- ("fusion-core-reactor",410,1398,35,35),
- ("port-thruster-engine-a",217,1421,20,33), ("port-thruster-engine-b",307,1393,20,21),
- ("starboard-thruster-engine-a",743,1421,20,33), ("starboard-thruster-engine-b",653,1393,20,21)]]
+# The two tables, then every piece of furniture in the ship art (public/ship/art/furniture.js).
+# After moving furniture, replace furniture_obstacles.json with `JSON.stringify(art.footprints)` from the demo's console.
+obstacles = [{"id":i,"x":x,"y":y,"rx":rx,"ry":ry} for i,x,y,rx,ry in [("table-1",405,790,34,26), ("table-2",555,790,34,26)]]
+obstacles += json.loads(Path(__file__).with_name("furniture_obstacles.json").read_text())
 st = [("bridge","Helm",480,105),("lookout","Telescope",275,345),("chart-room","Star charts",685,345),
       ("sick-bay","Bio scanner",225,515),("hydroponics","Water pump",735,515),("commons","Air filter",480,685),
       ("cargo-hold","Cargo hatch",225,1005),("watch-room","Camera console",735,1005),("power-bay","Breaker panel",225,1175),
