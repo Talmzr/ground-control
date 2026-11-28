@@ -11,7 +11,7 @@ export const LW = 640;
 export const LH = 970;
 const TOP = 56;
 const X2 = 2; // screen pixels per design pixel for the backdrops and the big pieces
-const STAGE_NAME = { draw: "TEAM DRAW", launch: "LAUNCH", flight: "FLIGHT", landing: "LANDING", base: "BASE", done: "FINISHED" };
+const STAGE_NAME = { draw: "TEAM DRAW", launch: "LAUNCH", flight: "FLIGHT", voyage: "VOYAGE", landing: "LANDING", base: "BASE", done: "FINISHED" };
 const SITE_NAME = { ice: "ICE CRATER", plain: "FLAT PLAIN", ridge: "RIDGE" };
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
@@ -25,7 +25,7 @@ export function drawLane(g, shownStage) {
   ctx.rect(0, 0, LW, LH);
   ctx.clip();
   if (lane.shakeUntil > t) ctx.translate(Math.round(Math.sin(t * 90) * 6), Math.round(Math.cos(t * 70) * 4));
-  ({ launch, flight, landing, base, done: base }[shownStage] ?? (() => {}))(g);
+  ({ launch, flight, voyage, landing, base, done: base }[shownStage] ?? (() => {}))(g);
   effects(g);
   ctx.restore();
   header(g, shownStage);
@@ -140,6 +140,80 @@ function flight(g) {
 
   bar(ctx, 20, 70, 280, 22, team.hull / 100, team.hull > 50 ? C.green[0] : C.red[0], "HULL");
   bar(ctx, 340, 70, 280, 22, team.distance / 100, C.blue[0], "DIST");
+}
+
+// ---------- 2 Voyage: the team's ship from inside, its stations and points ----------
+
+const VOYAGE_CAP = 135; // game.js CONFIG.caps.voyage
+const VIEW = { x: 70, y: -5, w: 1555 }; // the part of the ship's world shown (ship-map.json, nose to the right)
+const VK = LW / VIEW.w; // screen pixels per world unit
+const VTOP = 250; // where the ship starts on the lane
+const toLane = (x, y) => ({ x: (x - VIEW.x) * VK, y: VTOP + (y - VIEW.y) * VK });
+const VPOINTS = { "commons": "+2", "bridge": "+15", "port-thruster": "+15", "starboard-thruster": "+15", "fusion-core": "+15", "lookout": "+5", "power-bay": "+10", "hydroponics": "+10", "signal-deck": "+5", "chart-room": "+10", "sick-bay": "+5", "cargo-hold": "+5", "watch-room": "+5" }; // game.js CONFIG.voyage.tasks
+
+function voyage(g) {
+  const { ctx, team, lane, t, crew, ship } = g;
+  ctx.drawImage(A.backdrop("flight"), 0, 0, LW, LH);
+  const v = team.voyage ?? { points: 0, stations: {}, rocks: [] };
+
+  // The ship as it is (not rotated), scaled to the lane's width.
+  if (ship.art) {
+    ctx.save();
+    ctx.translate(-VIEW.x * VK, VTOP - VIEW.y * VK);
+    ctx.scale(VK, VK);
+    // The renderer paints its own still space backdrop first; skip it so the lane's backdrop shows.
+    const drawImage = ctx.drawImage;
+    ctx.drawImage = function (img, ...a) {
+      if (ship.space && a.length === 4 && a[0] === ship.space.left && a[1] === ship.space.top) return;
+      return drawImage.call(this, img, ...a);
+    };
+    try {
+      ship.art.draw(ctx, { scale: VK * g.px, time: t, alarm: new Set(), names: false, players: [] });
+    } finally {
+      delete ctx.drawImage;
+    }
+    ctx.restore();
+  }
+
+  // Each station: its repair sign and points when free, dimmed with the seconds left while it cools.
+  for (const s of ship.data?.stations ?? []) {
+    const info = v.stations[s.room] ?? {};
+    const cooling = Array.isArray(info.cooling) ? (info.cooling.length >= 2 ? Math.min(...info.cooling) : null) : info.cooling;
+    const at = toLane(s.x, s.y);
+    ctx.globalAlpha = cooling ? 0.35 : 1;
+    put(ctx, A.badge(s.room), at.x, at.y, 1);
+    ctx.globalAlpha = 1;
+    if (cooling) text(ctx, Math.ceil(cooling), at.x, at.y, 3, "#ffffff");
+    else if (!info.taken) text(ctx, VPOINTS[s.room] ?? "", at.x, at.y - 24, 2, C.amber[1]);
+  }
+
+  // Teammates as heads on the map.
+  for (const c of crew) {
+    const at = toLane(c.x, c.y);
+    drawHead(ctx, c.p, at.x, at.y, 7, 0, TEAM[team.id].color);
+  }
+
+  // The score: the largest thing in the lane, with the rank and the time left.
+  panel(ctx, 20, 72, 600, 150, "#15141bdd");
+  text(ctx, v.points, 320, 140, 12, C.amber[1]);
+  text(ctx, "POINTS", 320, 196, 3, "#ffffff");
+  if (team.rank) text(ctx, ordinal(team.rank), 70, 140, 5, "#ffffff");
+  text(ctx, Math.max(0, Math.ceil(VOYAGE_CAP - team.stageTime)), 570, 140, 5, "#ffffff");
+
+  // The latest tasks done, newest first.
+  lane.feed = (lane.feed ?? []).filter((f) => t - f.t0 < 6).slice(-6);
+  lane.feed.slice().reverse().forEach((f, i) => {
+    ctx.globalAlpha = Math.max(0.3, 1 - (t - f.t0) / 6);
+    text(ctx, f.text, 30, VTOP + 400 + i * 40, 3, "#ffffff", "left");
+  });
+  ctx.globalAlpha = 1;
+
+  // "+15" rising from the room where a task was done.
+  lane.pops = (lane.pops ?? []).filter((f) => t - f.t0 < 1.2);
+  for (const f of lane.pops) {
+    const at = toLane(f.x, f.y);
+    text(ctx, f.text, at.x, at.y - 20 - (t - f.t0) * 50, 4, C.amber[1]);
+  }
 }
 
 // ---------- 3 Landing: vote a site, brake, touch down ----------

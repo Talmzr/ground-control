@@ -103,6 +103,14 @@ function onEvent(e, t, teams) {
       play("boom");
       break;
     }
+    case "taskDone": {
+      const who = nameOf(e.playerId);
+      const station = ship.data?.stations.find((s) => s.room === e.room);
+      lane.feed = [...(lane.feed ?? []), { text: `+${e.points} ${who}`, t0: t }];
+      if (station) lane.pops = [...(lane.pops ?? []), { text: `+${e.points}`, x: station.x, y: station.y, t0: t }];
+      play("fixed");
+      break;
+    }
     case "hit": {
       const r = lane.rocks.get(e.asteroid);
       if (!r) break;
@@ -293,7 +301,9 @@ function race(t) {
   }
   state.teams.forEach((team, i) => {
     const lane = lanes[team.id];
-    const view = { ...team, crewCount: crewOf[team.id].length, place: lane.place };
+    // Rank by voyage points, for the voyage lane (the score is all the voyage gives).
+    const rank = team.voyage ? 1 + state.teams.filter((o) => (o.voyage?.points ?? -1) > team.voyage.points).length : null;
+    const view = { ...team, crewCount: crewOf[team.id].length, place: lane.place, rank };
     const stage = team.stage === "flight" && lane.liftoff !== null && t - lane.liftoff < 2.6 ? "launch" : team.stage;
     ctx.save();
     ctx.translate(i * LW, STRIP);
