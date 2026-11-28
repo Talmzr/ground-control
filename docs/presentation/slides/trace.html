@@ -1,0 +1,33 @@
+<section id="trace" data-transition="fade">
+<img class="bleed" src="/_blob/da2d267413dd69507bf3f7dc298c2c76" alt="">
+<div class="veil veil-heavy"></div>
+<p class="eyebrow a" style="--i:0">Follow one selfie</p>
+<h2 class="a" style="--i:1">Your photo crosses five services in about three seconds.</h2>
+<div class="trace">
+<div class="step a" style="--i:2"><p class="step-n">1</p><p class="step-who">Phone</p><p class="step-what">takes the selfie and sends it to the game server</p></div>
+<div class="step a" style="--i:3"><p class="step-n">2</p><p class="step-who">Container Apps</p><p class="step-what">the game server checks it and saves it</p></div>
+<div class="step a" style="--i:4"><p class="step-n">3</p><p class="step-who">Blob Storage</p><p class="step-what">the raw photo lands in selfies/raw</p></div>
+<div class="step step-event a" style="--i:5"><p class="step-n">4</p><p class="step-who">Event Grid</p><p class="step-what">sees “blob created”, drops a message in a queue</p></div>
+<div class="step step-event a" style="--i:6"><p class="step-n">5</p><p class="step-who">Functions</p><p class="step-what">avatar wakes, crops it to a 256 px face</p></div>
+<div class="step step-event a" style="--i:7"><p class="step-n">6</p><p class="step-who">Queue</p><p class="step-what">“avatar ready” goes back to the server</p></div>
+<div class="step a" style="--i:8"><p class="step-n">7</p><p class="step-who">Every screen</p><p class="step-what">your face appears in the game; the photos are deleted</p></div>
+</div>
+<p class="body not a" style="--i:9">Amber steps run all game. Blue steps exist only for this one photo, then cost nothing.</p>
+<aside>Let me follow one thing through the whole system: your selfie.
+
+One. Your phone takes the photo and sends it to the game server.
+
+Two. The game server, our container, checks it and saves it.
+
+Three. It lands in Blob Storage.
+
+Four. Event Grid notices a new file and puts a message in a queue. Nobody calls anybody.
+
+Five. That message wakes the avatar function. It cuts your face out at 256 pixels.
+
+Six. It sends “ready” back through another queue.
+
+Seven. Your face is in the game, on every screen. And both photos are deleted.
+
+On Azure we measured about three seconds for this. The blue part only runs for your photo. The rest of the time it costs nothing.</aside>
+</section>

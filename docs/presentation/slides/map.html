@@ -29,7 +29,7 @@
 <div class="node node-plain a" style="--i:3; left:610px; top:0; width:300px; height:110px"><p class="node-title">Registry</p><p class="node-sub">our Docker image</p></div>
 <div class="node node-plain a" style="--i:3; left:1290px; top:0; width:374px; height:110px"><p class="node-title">Blob Storage</p><p class="node-sub">selfies · game results</p></div>
 <div class="node node-event a" style="--i:4; left:1290px; top:180px; width:374px; height:110px"><p class="node-title">avatar · function</p><p class="node-sub">new photo → game face</p></div>
-<div class="node node-event a" style="--i:4; left:1290px; top:340px; width:374px; height:110px"><p class="node-title">director · function</p><p class="node-sub">game tick → next event</p></div>
+<div class="node node-event a" style="--i:4; left:1290px; top:340px; width:374px; height:110px"><p class="node-title">director · function</p><p class="node-sub">every 10 s → which room breaks</p></div>
 <div class="node node-event a" style="--i:4; left:1290px; top:500px; width:374px; height:110px"><p class="node-title">debrief · function</p><p class="node-sub">game over → saves result</p></div>
 <div class="node node-plain a" style="--i:5; left:0; top:500px; width:960px; height:110px"><p class="node-title">Terraform builds all of it from the repository</p><p class="node-sub">Amber: on while we play. Blue: wakes on an event. No keys, only identities.</p></div>
 <p class="pill a" style="--i:6; left:318px; top:232px">live, 10×/s</p>
@@ -45,7 +45,7 @@ In the middle: the game server. One container, on Azure Container Apps. This is 
 
 Above it: our own registry, with our own Docker image.
 
-On the right: three small functions. They sleep until something happens. A new selfie lands in Blob Storage, Event Grid notices, and the avatar function makes your game face. During a game, the director decides what happens next. When a game ends, debrief saves the result as a file.
+On the right: three small functions. They sleep until something happens. A new selfie lands in Blob Storage, Event Grid notices, and the avatar function makes your game face. During a game, the director decides which room on which ship breaks down. When a game ends, debrief saves the result as a file.
 
 They talk through queues. Nothing here waits for a person.
 

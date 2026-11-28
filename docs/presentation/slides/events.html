@@ -1,0 +1,20 @@
+<section id="events" data-transition="fade">
+<img class="bleed" src="/_blob/da2d267413dd69507bf3f7dc298c2c76" alt="">
+<div class="veil veil-heavy"></div>
+<p class="eyebrow a" style="--i:0">Events · Functions + Queues + Event Grid</p>
+<h2 class="a" style="--i:1">Three functions that sleep until something happens.</h2>
+<table class="proof-table a" style="--i:2">
+<tr><th style="width:22%">Function</th><th style="width:30%">Woken by</th><th>Its job</th></tr>
+<tr><td class="ask">avatar</td><td>a new photo (Event Grid → queue)</td><td>turns the selfie into a game face</td></tr>
+<tr><td class="ask">director</td><td>a game summary, every 10 s</td><td>chooses which room on a ship breaks; the team in the lead gets more</td></tr>
+<tr><td class="ask">debrief</td><td>“game over” message</td><td>saves the result as one file in Blob Storage</td></tr>
+</table>
+<p class="body not a" style="--i:3"><b>Why queues:</b> the game never waits for a function. A failed message is retried 5 times, then kept in a side queue. <b>Why Event Grid:</b> Blob Storage tells us about a new photo; nothing has to keep checking.</p>
+<aside>Events. Three small functions on Azure Functions. They sleep until something happens.
+
+Avatar wakes on a new photo. The director wakes every ten seconds, when the game sends it a summary. It decides which room on which ship breaks down, and the team in the lead gets more trouble. Debrief wakes when the game ends and saves the result.
+
+Why queues between them? The game never waits for a function. If a function fails, the message is tried five times, then kept aside. The game goes on.
+
+Why Event Grid? Storage tells us a photo arrived. Nothing has to keep asking.</aside>
+</section>

@@ -1,0 +1,18 @@
+<section id="security" data-transition="fade">
+<img class="bleed" src="/_blob/da2d267413dd69507bf3f7dc298c2c76" alt="">
+<div class="veil veil-heavy"></div>
+<p class="eyebrow a" style="--i:0">Security · Managed identities</p>
+<h2 class="a" style="--i:1">No keys anywhere. Each part may do only its own job.</h2>
+<div class="svc">
+<div class="card a" style="--i:2"><p class="card-tag">4 identities</p><p class="card-text">One for the game server, one for each function. Azure signs them in; there is no password to store or leak.</p></div>
+<div class="card a" style="--i:3"><p class="card-tag">16 narrow grants</p><p class="card-text">Each grant is one role on one queue or folder. The avatar function cannot read results; debrief cannot touch selfies.</p></div>
+<div class="card card-plain a" style="--i:4"><p class="card-tag">One secret</p><p class="card-text">The host key that starts a game. It lives in the container’s settings, set at deploy time, never in the repository.</p></div>
+</div>
+<aside>Security. There are no keys in our code, and none in Azure either.
+
+Every part has its own managed identity: the game server and each of the three functions. Azure signs them in.
+
+Each identity gets only what it needs. Sixteen grants, each one role on one queue or one folder. The avatar function cannot read the results. Debrief cannot touch your selfie.
+
+The one secret we have is the host key, the password to start a game. It is set when we deploy, never written in the repository.</aside>
+</section>
