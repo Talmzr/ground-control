@@ -1,22 +1,42 @@
 #!/usr/bin/env bash
-# Fresh clone -> running game. Needs az (logged in), terraform, node + npm, zip. README.md explains each step.
+# Fresh clone -> running game. Needs az (logged in), terraform and Docker (engine running). README.md explains each step.
+# Works the same on Linux, macOS and Windows (Git Bash), on Intel or ARM: the image is always built for linux/amd64.
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${TF_VAR_host_key:?first run: export TF_VAR_host_key='<a host password you choose>'}"
-TAG="${TAG:-v1}"
+TAG="${TAG:-$(date -u +%Y%m%d-%H%M%S)}" # a new tag per build, so every deploy is a new revision
+export MSYS_NO_PATHCONV=1                # Git Bash: pass the paths below to Docker unchanged
+here() { (cd "$1" && (pwd -W 2>/dev/null || pwd)); } # a folder path Docker understands on every OS
 
+docker info >/dev/null 2>&1 || { echo "Start Docker first (Docker Desktop on Windows/macOS)."; exit 1; }
 terraform init -input=false
-# 1. The registry first: the container app cannot start before its image exists.
-terraform apply -target=azurerm_container_registry.acr -var "image_tag=$TAG"
-# 2. Build the game-server image inside Azure (no local Docker) and push it to our registry.
-az acr build --registry "$(terraform output -raw acr_name)" --image "game-server:$TAG" ../src/game-server
+
+# 1. The registry, and the right for you to push to it: the container app cannot start before its image exists.
+terraform apply -var "image_tag=$TAG" -target=azurerm_container_registry.acr -target=azurerm_role_assignment.deployer_push
+ACR="$(terraform output -raw acr_name)"
+IMAGE="$ACR.azurecr.io/game-server:$TAG"
+
+# 2. Build the game-server image here (ACR Tasks are paused on free-credit subscriptions) and push it.
+#    The push is retried because a new role assignment can take a minute or two to take effect.
+for try in 1 2 3 4 5; do
+  az acr login --name "$ACR" &&
+    docker buildx build --platform linux/amd64 --tag "$IMAGE" --push ../src/game-server && break
+  [ "$try" = 5 ] && { echo "Image push failed 5 times."; exit 1; }
+  echo "Push refused (role not active yet?), retrying in 30 s..."; sleep 30
+done
+echo "$TAG" > .image-tag # git-ignored; the tag of the image now in the registry
+
 # 3. Everything else.
 terraform apply -var "image_tag=$TAG"
 RG="$(terraform output -raw resource_group)"
-# 4. The three functions: pure-JS dependencies, so a zip built here runs on the Linux host.
-(cd ../src/functions && npm ci --omit=dev && rm -f ../../infra/functions.zip &&
-  zip -qr ../../infra/functions.zip . -x '*.test.js' 'local.settings*')
+
+# 4. The three functions, packaged inside a Linux container so the zip is the same from any laptop.
+rm -f functions.zip
+docker run --rm -v "$(here ../src/functions):/src:ro" -v "$(here .):/out" node:24-alpine sh -euc '
+  apk add --no-cache zip >/dev/null
+  cp -r /src /tmp/fn && cd /tmp/fn && rm -rf node_modules
+  npm ci --omit=dev --no-audit --no-fund
+  zip -qr /out/functions.zip . -x "*.test.js" "local.settings*"'
 az functionapp deployment source config-zip -g "$RG" -n "$(terraform output -raw function_app)" --src functions.zip
-# 5. Session affinity (not in the azurerm provider). Only matters once max replicas > 1.
-az containerapp ingress sticky-sessions set -g "$RG" -n "$(terraform output -raw container_app)" --affinity sticky -o none
+
 echo "Ground Control: $(terraform output -raw game_url)"

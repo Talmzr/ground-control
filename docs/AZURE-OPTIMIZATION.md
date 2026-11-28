@@ -5,6 +5,29 @@
 
 **Top priority of the project right now: optimise the Azure architecture.** The game itself (art, extra features) comes second.
 
+## Status, 28 Nov (branch `azure/optimise`, not deployed yet)
+
+Tal approved removing Cosmos DB and "fix and optimise everything"; deployment is tested later. **Yasen has not
+reviewed this yet** (cloud and back end are his lane): merge only after he agrees.
+
+| Item | Status |
+|--|--|
+| C1 image build | **Done in code.** `up.sh` builds with `docker buildx --platform linux/amd64` and pushes; Terraform gives the deployer AcrPush. Functions are packaged in a `node:24-alpine` container, so the deployer needs only az, Terraform and Docker. Unique image tag per build. Sticky-sessions step removed (does nothing with one replica). |
+| C3 remove Cosmos DB | **Done.** Account, database, containers, 5 role assignments, provider, SDK and setting removed. `debrief` writes `results/<missionId>.json` (new Blob container `results`); `avatar` writes no record. |
+| C4 queue-triggered director | **Done.** The server sends a summary on queue `game-tick` every 10 s while a game runs (60 s TTL); `director` is queue-triggered (+ `game-tick-poison`). No idle runs. Whole-room events (flare, silence) are still announced but not shown: **open** (front end). |
+| C6 polling | **Done:** `maxPollingInterval` 2 s. Correction: it does not block the demo in the old design, and the bigger delay on Flex is a function scaling from zero, which polling does not fix. Measure in Azure. |
+| C9 (a) docs | **Done** (PLAN §3, CONTEXT 6 → 15). (b) checkpoints: not started, decide after the demo. |
+| C10 privacy, security | **Done:** unguessable photo addresses (`/avatar/<uuid>`, new per picture); max 10 screens + hosts; sockets without `hello` closed after 10 s; host key compared in constant time; photos deleted from Blob once the face is in memory, the rest at the next game (lifecycle rule = backstop). **Not done:** host-key attempt limit (accepted: a lock-out would also lock out the real host, whose page reconnects every second; use a long key), expiry of results (they hold names; say so in the report). |
+| C11 lost results | **Done:** the result send is retried 3 times. Redundancy reasoning in COST.md. |
+| C14 documents | **Done** for PLAN, COST, PROTOCOL, CONTEXT, infra/README (App Runner → ECS Fargate, Cosmos, timer, persistence, "no Docker", avatar trigger and crop). The 11-section README: after the demo. |
+| C2 deploy, C5 compression, C7 Content Safety, C8 hall of fame, C12 evidence, C13 write-up | **Not started.** C5 waits for a load test in Azure (classroom size ≈ 2.3 MB/s total is not a problem). |
+
+**Corrections to this brief found on 28 Nov:**
+- Microsoft lists **Azure for Students as not supported by Cost Management** ("Understand Cost Management data", updated 2 Jun 2026). The budget may be refused on the first apply (now optional: `budget_enabled`), and "actual spend" may have to come from the remaining-credit figure instead.
+- C6 is not P0 (see table). C5 before the demo is riskier than stated: it changes every page's hot path.
+- New cost estimate after C3 + C4: ≈ €17.2 a month without free grants, ≈ €4.6 with them (was €21.7 / €5.8). Composite SLA: director 99.70 %, debrief 99.70 %, avatar 99.44 %, all from published figures now.
+- Verified: ACR Tasks pause notice (page updated 23 Nov 2026), App Runner closed to new customers (the AWS page gives no date), Content Safety image checks in Switzerland North but not Germany West Central, 5,000 free images a month with a hard stop, queue polling default 1 minute, Flex scales each queue function on its own instances.
+
 ---
 
 ## 0. How to use this brief

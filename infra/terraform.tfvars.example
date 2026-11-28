@@ -4,3 +4,4 @@ subscription_id = "00000000-0000-0000-0000-000000000000" # az account show --que
 budget_email    = "you@example.com"
 # location     = "germanywestcentral"  # must be in your subscription's allowed list (README)
 # min_replicas = 1                     # 1 only for rehearsals and the demo
+# budget_enabled = false              # only if the subscription refuses the budget (README "Check spend")

@@ -10,7 +10,7 @@
 3. **Face scan:** a goofy selfie inside a face oval (like banking-app sign-up), wrapped onto the 3D character. MVP first; AI background removal is a stretch.
 4. **Teams:** two teams, assigned **at random** by the server.
 5. **Maps:** spaceship + foreign-planet vibe, **our own art** (not copied from an existing game: copyright, and the handout asks us to cite what we didn't make).
-6. **Data:** live game state in the game server's memory (fast); saved to Cosmos DB at each stage/mission end so the managed-store rule is met and a restart loses nothing.
+6. **Data:** live game state in the game server's memory (fast); saved to Cosmos DB at each stage/mission end so the managed-store rule is met and a restart loses nothing. *(Never built that way, and replaced on 28 Nov: see 15.)*
 7. **Scope:** the full game is playable on Monday 30 Nov; until 14 Dec we refine the back end and write the report.
 8. **Lanes:** Tal = front end (screens, maps, characters, stage visuals). Yasen = cloud + back end (game server, functions, data, Terraform, cost, report). Both = talk, backup recording, Q&A drill.
 9. **Pitch framing:** "Audiences at lectures and events sit passive; Ground Control turns any room into a live shared experience on the phones they already carry."
@@ -20,3 +20,4 @@
 12. **Plan v3 (27 Nov night):** three random teams in three lanes; a race, first base wins; one secret mole per team working for a rival team (ring); pixel art, with the selfie as a flat 2D face on a round head; ★ extras listed in GAME.md. This replaces "two teams" (4).
 13. **Art:** Tal's Ship design V1 (FTL-inspired pixel art, all drawn by our code) is the style for the whole game. It still sits on the first-draft floor plan and is being moved onto our own.
 14. **Faces are 2D (27 Nov, late):** the selfie is drawn flat on a round head; the 3D-head version was built and dropped.
+15. **Azure, 28 Nov (branch `azure/optimise`, see AZURE-OPTIMIZATION.md):** Cosmos DB removed (its data had one reader); the director is triggered by a queue message from the game server instead of a 10-second timer; each game's result is one JSON file in Blob Storage. A restart still loses the running game: only finished games are kept. The image is built on the deployer's machine for linux/amd64 (ACR Tasks are paused on free credit).

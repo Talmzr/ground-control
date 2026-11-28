@@ -6,6 +6,7 @@
   },
   "extensions": {
     "queues": {
+      "maxPollingInterval": "00:00:02",
       "maxDequeueCount": 5,
       "messageEncoding": "none",
       "batchSize": 8

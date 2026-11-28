@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import jpeg from "jpeg-js";
 import { makeFace, parseUpload, SIZE } from "./face.js";
 import { decide } from "./director.js";
-import { buildRecords } from "./debrief.js";
+import { buildResult } from "./debrief.js";
 import { parseMessage } from "./message.js";
 
 function photo(width, height) {
@@ -57,13 +57,14 @@ test("director: the clear leader gets the biggest wave; only teams in flight get
 test("director: nothing when no game runs or the summary is stale; room events only late and spaced", () => {
   assert.equal(decide(null), null);
   assert.equal(decide(summary({ phase: "over" }), 1_000_500), null);
-  assert.equal(decide(summary(), 1_000_000 + 31_000), null);
+  assert.equal(decide(summary(), 1_000_000 + 31_000), null); // waited in the queue too long
+  assert.equal(decide(parseMessage(JSON.stringify(summary())), 1_000_500, () => 0.9).waves.red, 4); // as the queue delivers it
   assert.equal(decide(summary({ clock: 100 }), 1_000_500, () => 0).room, null); // too early
   assert.equal(decide(summary({ clock: 150 }), 1_000_500, () => 0).room, "flare");
   assert.equal(decide(summary({ clock: 150, lastRoomAt: 120 }), 1_000_500, () => 0).room, null); // too soon after the last
 });
 
-test("debrief: one mission document and one per player, ids from missionId (a replay overwrites, never duplicates)", () => {
+test("debrief: one results file per mission, named by missionId (a replay overwrites, never duplicates)", () => {
   const msg = {
     missionId: "m1", endedAt: "2026-11-30T10:00:00Z",
     result: {
@@ -73,12 +74,15 @@ test("debrief: one mission document and one per player, ids from missionId (a re
     },
     players: [{ id: "p1", name: "Ana", team: "blue", stats: { shakes: 9 }, face: true }, { id: "p2", name: "Bo", team: "red", stats: {} }],
   };
-  const a = buildRecords(msg);
-  assert.deepEqual(buildRecords(structuredClone(msg)), a);
-  assert.equal(a.mission.id, "m1");
-  assert.deepEqual(a.players.map((p) => [p.id, p.place, p.awards, p.face, !!p.mole]), [
-    ["m1.p1", 1, ["shaker", "gunner"], "face/m1.p1.jpg", false],
-    ["m1.p2", 2, ["builder"], null, true],
+  const a = buildResult(msg);
+  assert.deepEqual(buildResult(structuredClone(msg)), a);
+  assert.equal(a.id, "m1");
+  assert.equal(a.playerCount, 2);
+  assert.deepEqual(a.players.map((p) => [p.playerId, p.place, p.awards, !!p.mole]), [
+    ["p1", 1, ["shaker", "gunner"], false],
+    ["p2", 2, ["builder"], true],
   ]);
-  assert.throws(() => buildRecords({ missionId: "m1" }), /bad mission-ended/);
+  assert.doesNotMatch(JSON.stringify(a), /face/, "no photo references are kept with the results");
+  assert.throws(() => buildResult({ missionId: "m1" }), /bad mission-ended/);
+  assert.throws(() => buildResult({ ...msg, missionId: "../m1" }), /bad mission-ended/, "missionId becomes a file name");
 });

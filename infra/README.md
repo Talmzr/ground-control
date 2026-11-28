@@ -8,19 +8,20 @@ Everything in Azure comes from `infra/*.tf` (Terraform, azurerm 4.81). Two scrip
 | Resource | What it does |
 |--|--|
 | Resource group `ground-control-rg` | Holds all of it and nothing else; never touches other groups in the subscription |
-| Budget (80, mails at 25/50/75 %) | Warns; it does not stop anything |
-| Container Registry, Basic | The game-server image (`az acr build`, no local Docker) |
+| Budget (80, mails at 25/50/75 %) | Warns; it does not stop anything. Optional (`budget_enabled`), see "Check spend" |
+| Container Registry, Basic | The game-server image, built on the deployer's machine and pushed |
 | Container Apps environment (Consumption only) + app `game-server` | The game: pages + WebSocket, 1 vCPU / 2 GiB, 0–1 replica |
-| Storage `gcdata…` | Blob container `selfies` (deleted after 1 day) + queues `director-events`, `mission-ended`, `selfie-uploaded`, `avatar-ready`, two `*-poison` |
+| Storage `gcdata…` | Blob containers `selfies` (photos, deleted as soon as the game server has them in memory) and `results` (one JSON file per game) + queues `game-tick`, `director-events`, `mission-ended`, `selfie-uploaded`, `avatar-ready`, three `*-poison` |
 | Event Grid system topic | "Blob created" in `selfies/raw/` → queue `selfie-uploaded` |
-| Cosmos DB serverless, database `groundcontrol` | Containers `missions` (and the `live` summary) and `players` |
-| Function app, Flex Consumption + storage `gcfn…` | `avatar`, `director`, `debrief` (`src/functions`) |
+| Function app, Flex Consumption + storage `gcfn…` | `avatar`, `director`, `debrief` (`src/functions`), all queue-triggered |
 | Log Analytics (0.1 GB/day cap) + Application Insights | Logs of the container and the functions |
 | 4 managed identities | game, avatar, director, debrief: each with only its own roles (below) |
 
 ## Before the first deploy (once)
 
-Tools: Azure CLI, Terraform ≥ 1.9, Node 22+ with npm, `zip`. No Docker.
+Tools: **Azure CLI, Terraform ≥ 1.9, Docker** (engine running; Docker Desktop on Windows/macOS). Node and `zip`
+are not needed on your machine: the image and the functions package are both built inside Linux containers.
+The scripts are bash: on Windows run them from Git Bash.
 
 ```bash
 az login
@@ -38,12 +39,12 @@ Ours (27 Nov 2026): `austriaeast switzerlandnorth denmarkeast belgiumcentral ger
 **germanywestcentral** (the default in `variables.tf`): it is in the list, and Flex Consumption with Node is offered
 there (`az functionapp list-flexconsumption-runtimes --location germanywestcentral --runtime node -o table`).
 
-**Resource providers.** `Microsoft.App`, `Microsoft.DocumentDB`, `Microsoft.OperationalInsights`,
-`Microsoft.EventGrid` and `Microsoft.Insights` were *NotRegistered* on our subscription. Terraform registers the
-list in `versions.tf` on the first apply. To do it by hand instead (takes a few minutes):
+**Resource providers.** `Microsoft.App`, `Microsoft.OperationalInsights`, `Microsoft.EventGrid` and
+`Microsoft.Insights` were *NotRegistered* on our subscription. Terraform registers the list in `versions.tf` on the
+first apply. To do it by hand instead (takes a few minutes):
 
 ```bash
-for p in Microsoft.App Microsoft.DocumentDB Microsoft.OperationalInsights Microsoft.EventGrid Microsoft.Insights; do
+for p in Microsoft.App Microsoft.OperationalInsights Microsoft.EventGrid Microsoft.Insights; do
   az provider register --namespace $p; done
 az provider show -n Microsoft.App --query registrationState -o tsv       # repeat until "Registered"
 ```
@@ -53,7 +54,7 @@ az provider show -n Microsoft.App --query registrationState -o tsv       # repea
 ```bash
 cd infra
 cp terraform.tfvars.example terraform.tfvars    # put in your subscription id and the budget e-mail
-export TF_VAR_host_key='<a host password you choose>'   # the host page's key; never written to a file
+export TF_VAR_host_key='<a long host password you choose>'   # the host page's key; never written to a file
 ```
 
 ## Deploy
@@ -65,19 +66,24 @@ export TF_VAR_host_key='<a host password you choose>'   # the host page's key; n
 It runs, in order (each `terraform apply` shows the plan and waits for `yes`):
 
 1. `terraform init`
-2. `terraform apply -target=azurerm_container_registry.acr` — the registry first, because the container app cannot start before its image exists
-3. `az acr build --registry <acr> --image game-server:v1 ../src/game-server` — builds the Dockerfile inside Azure and pushes it
-4. `terraform apply` — everything else
-5. `npm ci --omit=dev` in `src/functions`, zip it, `az functionapp deployment source config-zip` — the three functions
-6. `az containerapp ingress sticky-sessions set --affinity sticky` — session affinity (not in the azurerm provider; matters only once there is more than one replica)
+2. `terraform apply -target=…acr -target=…deployer_push` — the registry first (the container app cannot start
+   before its image exists), and the **AcrPush** role for you, so you can push to it
+3. `az acr login`, then `docker buildx build --platform linux/amd64 --push` — builds `src/game-server/Dockerfile` on
+   your machine, always for x86-64 Linux (the Container Apps hosts), also from an ARM laptop, and pushes it with a
+   new tag (date and time). Retried for up to ~2 minutes while the new role takes effect. **Why not `az acr build`:**
+   Microsoft has paused ACR Tasks runs on subscriptions funded by free credits (ACR Tasks overview, updated 23 Nov 2026)
+4. `terraform apply` — everything else, pointing the app at that tag
+5. Packages `src/functions` inside a `node:24-alpine` container (`npm ci --omit=dev`, zip without tests), then
+   `az functionapp deployment source config-zip` — the three functions
 
-It ends by printing the game URL. Open it on the big screen; the host page needs the host key.
+It ends by printing the game URL. Open it on the big screen; the host page needs the host key (`/host/?key=…`).
 
-**Demo day / rehearsal** (no cold start): add `min_replicas = 1` to `terraform.tfvars`, `terraform apply`. Set it
-back to 0 (or run `./down.sh`) afterwards: one idle replica bills all the time.
+**Demo day / rehearsal** (no cold start): add `min_replicas = 1` to `terraform.tfvars` and run `./up.sh` again.
+Set it back to 0 (or run `./down.sh`) afterwards: one idle replica bills all the time.
 
-**New game-server code:** `TAG=v2 ./up.sh` (a new tag makes a new revision), or just steps 3–4 with `-var image_tag=v2`.
-**New function code:** step 5 only.
+**Any change** (code or settings): run `./up.sh` again. Docker reuses its cache, so a rebuild takes seconds, and the
+new tag makes a new revision. `image_tag` has no default on purpose: a bare `terraform apply` refuses to run instead
+of pointing the app at an image that does not exist (the tag in use is in `infra/.image-tag`).
 
 ## Tear down
 
@@ -85,22 +91,26 @@ back to 0 (or run `./down.sh`) afterwards: one idle replica bills all the time.
 ./down.sh
 ```
 
-`terraform destroy` deletes the resource group with everything in it: selfies, Cosmos data, registry, budget.
+`terraform destroy` deletes the resource group with everything in it: photos, results, registry, budget.
 Do it after every work session (PLAN.md §5). `up.sh` brings it back in ~15 minutes (an estimate: not yet timed).
 
 ## Check spend
 
 Portal → **Cost Management → Cost analysis**, scope = resource group `ground-control-rg`, group by *Service name*,
-daily. Costs show up with a delay of up to a day. The budget is under **Cost Management → Budgets**. Write what you
-see into `docs/COST.md` ("What we actually spent"). Check the day after the first deploy that no
-*Container Apps Environment Management* line appears (docs/COST.md explains why).
+daily. Costs show up with a delay of up to a day. Write what you see into `docs/COST.md` ("What we actually spent").
+Check the day after the first deploy that no *Container Apps Environment Management* line appears.
+
+**Caveat:** Microsoft's "Understand Cost Management data" page (updated 2 Jun 2026) lists **Azure for Students
+(MS-AZR-0170P) as not supported**. So cost analysis may be empty and the budget may be refused on the first apply.
+If it is refused, set `budget_enabled = false` in `terraform.tfvars` and run `./up.sh` again; then read the remaining
+credit in the Azure for Students page of the portal before and after the work and record the difference.
 
 ## Who needs which role
 
 | Who | Role | Scope | Why |
 |--|--|--|--|
-| The host (runs `up.sh`) | **Owner** (a student subscription's owner has it) | subscription | registers providers, creates the resource group, and creates role assignments for the identities (needs `Microsoft.Authorization/roleAssignments/write`, which Contributor lacks) |
-| Teammates | **Contributor** | the resource group | redeploy function code, `az acr build`, look at logs and data; they cannot run the full `terraform apply` (role assignments) |
+| The host (runs `up.sh`) | **Owner** (a student subscription's owner has it) | subscription | registers providers, creates the resource group, and creates role assignments for the identities (needs `Microsoft.Authorization/roleAssignments/write`, which Contributor lacks); Terraform also gives the host **AcrPush** on the registry |
+| Teammates | **Contributor** | the resource group | redeploy function code, look at logs and data; they cannot run the full `terraform apply` (role assignments) |
 
 Add a teammate by **object ID** (student accounts cannot look each other up by e-mail). The teammate runs
 `az ad signed-in-user show --query id -o tsv` and sends the ID; the host runs:
@@ -114,33 +124,33 @@ The resource group is recreated by each `up.sh`, so this is repeated after every
 
 ## Identities and roles (least privilege; no keys anywhere)
 
-Both storage accounts refuse keys (`shared_access_key_enabled = false`), Cosmos refuses keys
-(`local_authentication_enabled = false`), the registry has no admin user, Application Insights accepts only
-Entra ID. The only secret is the host key: a Terraform variable marked sensitive, stored as a Container App secret.
+Both storage accounts refuse keys (`shared_access_key_enabled = false`), the registry has no admin user,
+Application Insights accepts only Entra ID. The only secret is the host key: a Terraform variable marked sensitive,
+stored as a Container App secret (and in the local, git-ignored Terraform state).
 
 | Identity | Role | Scope |
 |--|--|--|
 | game (container) | AcrPull | registry |
-| | Storage Blob Data Contributor | container `selfies` (write raw/, read face/) |
+| | Storage Blob Data Contributor | container `selfies` (write raw/, read face/, delete both) |
+| | Storage Queue Data Message Sender | queues `game-tick`, `mission-ended` |
 | | Storage Queue Data Message Processor | queues `director-events`, `avatar-ready` |
-| | Storage Queue Data Message Sender | queue `mission-ended` |
-| | Cosmos DB Built-in Data Contributor | container `missions` (the live summary) |
 | avatar | Storage Blob Data Contributor | container `selfies` |
 | | Storage Queue Data Contributor | queues `selfie-uploaded`, `selfie-uploaded-poison` |
 | | Storage Queue Data Message Sender | queue `avatar-ready` |
-| | Cosmos DB Built-in Data Contributor | container `players` |
-| director | Storage Queue Data Message Sender | queue `director-events` |
-| | Cosmos DB Built-in Data **Reader** | container `missions` |
+| director | Storage Queue Data Contributor | queues `game-tick`, `game-tick-poison` |
+| | Storage Queue Data Message Sender | queue `director-events` |
 | debrief | Storage Queue Data Contributor | queues `mission-ended`, `mission-ended-poison` |
-| | Cosmos DB Built-in Data Contributor | containers `missions`, `players` |
+| | Storage Blob Data Contributor | container `results` |
 | function host (system identity) | Storage Blob Data Owner, Storage Queue Data Contributor | its own storage account `gcfn…` only |
 | | Monitoring Metrics Publisher | Application Insights |
 | Event Grid topic (system identity) | Storage Queue Data Message Sender | queue `selfie-uploaded` |
+| the deployer (you) | AcrPush | registry |
 
 One function app hosts three functions, yet each function has its own identity: every binding uses its own
 connection prefix (`Avatar__…`, `Director__…`, `Debrief__…`) with `__clientId` pointing at that function's
-user-assigned identity. Queue triggers get *Contributor* on their queue and its poison queue (not just *Processor*)
-because the runtime creates and writes the poison queue itself.
+user-assigned identity, and the code's blob client (`src/functions/lib/blob.js`) signs in with the same one.
+Queue triggers get *Contributor* on their queue and its poison queue (not just *Processor*) because the runtime
+creates and writes the poison queue itself.
 
 ## Decisions (and why)
 
@@ -148,37 +158,49 @@ because the runtime creates and writes the poison queue itself.
 (checked with `az functionapp list-flexconsumption-runtimes`, 27 Nov), Microsoft calls it "the recommended serverless
 hosting plan for Azure Functions" (learn.microsoft.com/azure/azure-functions/flex-consumption-plan), and it runs
 entirely on managed identities (host storage, deployment package, telemetry). The classic Consumption plan needs a
-storage-account connection string for its content file share (`WEBSITE_CONTENTAZUREFILECONNECTIONSTRING`, which does not accept an identity: Functions app-settings docs, not re-read 27 Nov), i.e. a key in the app settings, which would break
-"no keys where an identity works". Student subscriptions get a Flex quota of 15 cores per region (same page); we
-cap the app at 10 × 512 MB = 2.5 cores.
+storage-account connection string for its content file share, i.e. a key in the app settings. Flex scales each
+queue-triggered function on its own instances, from zero (Flex docs, "per-function scaling"), so an idle function
+costs nothing; the price is a cold start on the first message after a quiet spell.
+
+**Every function is queue-triggered.** One pattern to explain, one failure story (retry 5 times, then the poison
+queue), and nothing runs when nobody plays. `host.json` sets `maxPollingInterval` to 2 s: by default a warm
+instance waits up to 1 minute between polls of an empty queue (queue trigger docs).
 
 **Avatar trigger: Blob created → Event Grid → queue → function.** Flex has no polling blob trigger; its blob
 trigger needs an Event Grid webhook carrying a function system key that exists only after the code is deployed
-(a second apply, and a key in Terraform state). Delivering the Event Grid event to a storage queue needs no key,
-is created in the same apply, and gives the same retry → poison behaviour as our other queues.
+(a second apply, and a key in Terraform state). Delivering the event to a storage queue needs no key, is created in
+the same apply, and gives the same retry → poison behaviour as our other queues.
 
 **Avatar → game server: queue `avatar-ready`.** The function writes `selfies/face/<mission>.<player>.jpg` and a
-small message; the game server, which already reads `director-events`, reads this queue too, downloads the 256 px
-face once and serves it from memory at the same `/avatar/<player>` URL. No callback secret, nothing for the
-function to reach on the public internet, and a message waits if the server is restarting.
+small message; the game server downloads the face once, serves it from memory, and deletes both blobs. No callback
+secret, nothing for the function to reach on the public internet, and a message waits if the server is restarting.
 
-**Director's input: a Cosmos document `missions/live`.** The game server upserts it every 5 s while a game runs
-(~60 small writes per game); the director does one 1-RU point read every 10 s through a Cosmos input binding, so
-the function needs no SDK and only a read role. It costs cents (docs/COST.md) and Cosmos was already needed for
-debrief. If the summary is older than 30 s (no game, or the server asleep at zero replicas) the director does nothing.
+**Director's input: queue `game-tick`.** While a game runs, the game server sends a 300-byte summary every 10 s
+(60 s time-to-live: an unread one is useless). The director decides and answers on `director-events`; it ignores
+summaries older than 30 s and the server ignores events older than 20 s or from another game. Before 28 Nov this was
+a Cosmos DB document read by a 10-second timer: 259,200 runs a month whether or not anyone played, and a database
+whose only job was to hold one document. Why the director is a function at all: it is the game's "dungeon master",
+decoupled from the game loop, and can be changed and redeployed without restarting a running game.
+
+**Results: one file per game, `results/<missionId>.json`, in Blob Storage.** Nothing queries across games, so a
+database adds a service, roles and an SLA figure for no query. Blob Storage is the managed store (requirement 4).
+If we ever add a cross-game leaderboard, that query is the reason to bring in a table or document database.
+
+**Photos leave Blob Storage within seconds.** The server keeps each photo in memory (it serves it to the pages),
+so once the face is back it deletes the raw and face blobs; a new game deletes whatever is left. The 1-day lifecycle
+rule is only the backstop for a server that stopped mid-game (Azure runs it about once a day, so up to ~2 days).
 
 **Image library: jpeg-js** (pure JavaScript, no native code), plus a 20-line centre-crop and box-filter resize in
-`src/functions/lib/face.js`. `sharp` would be faster but ships native binaries per OS, so a zip built on a Mac
-would not run on the Linux host without a remote build.
+`src/functions/lib/face.js`.
 
 ## Scale (the handout's "scaling answer")
 
 `max_replicas = 1` on purpose: the live game is in the game server's memory, so a second replica would run a
 second, separate game and split the room. The first thing to saturate is that one replica's broadcast: the state
 grows with players and goes to every page 10 times a second (measured: 120 players ≈ 24 KB × 10/s × 121 pages ≈
-30 MB/s; docs/COST.md "Scale"). Next steps, in order: compress and thin the messages, then move game state out of
-process (Azure Web PubSub or Redis), then raise max replicas, where session affinity (step 6) keeps each phone on
-its replica.
+30 MB/s; docs/COST.md "Scale"). Screens are capped at 10 connections. Next steps, in order: compress and round the
+state once per tick; then move the connections and fan-out to Azure Web PubSub, the step that lets the game scale
+beyond one process.
 
 ## Re-running a failed debrief
 
@@ -194,21 +216,21 @@ az storage message put --queue-name mission-ended --account-name $ACC --auth-mod
 
 (`get` hides the message for 30 s; delete it from the poison queue with `az storage message delete` once debrief ran.)
 
-## Not verified (nothing was deployed when this was written, 27 Nov 2026)
+## Not verified (nothing has been deployed yet, 28 Nov 2026)
 
-Checked: `terraform validate` and `terraform fmt -check` pass with azurerm 4.81.0; unit tests of the three
-functions and of the game-server changes pass; the allowed regions, Flex availability and Node versions, and the
-provider registration states were read from the subscription with read-only `az` commands. Everything else is
-untested against Azure, in particular:
+Checked on 28 Nov: `terraform validate` and `terraform fmt -check` pass (azurerm 4.81.0, Terraform 1.17); unit tests
+of the game server (11) and functions (6) pass in `node:24-alpine`; the `linux/amd64` image builds on an ARM laptop
+and passes a smoke test (pages, host key, screen cap, selfie upload, unguessable photo addresses, reset and rejoin).
+Everything else is untested against Azure, in particular:
 
-- `terraform plan` / `apply` were never run: names, quotas (e.g. Cosmos serverless capacity in germanywestcentral), provider registration timing and role-propagation delays are unproven. If the first apply fails on a role or an image pull right after creating identities, wait a minute and run `terraform apply` again.
-- `storage_use_azuread = true` with key-less storage accounts: that the deploying user (Owner, no data roles) can create the containers and queues through ARM without data-plane errors.
-- The flex app settings: that `AzureWebJobsStorage__accountName` + system identity is accepted alongside the provider's own deployment-storage settings, and that one connection prefix per function (`<Prefix>__credential`, `__clientId`, `__queueServiceUri`, `__accountEndpoint`) is read by both the queue and the Cosmos extensions.
+- `terraform plan` / `apply`: names, quotas, provider registration timing, role-propagation delays. If an apply fails on a role or an image pull right after creating identities, wait a minute and run `./up.sh` again.
+- Whether the budget is accepted on Azure for Students (see "Check spend").
+- `storage_use_azuread = true` with key-less storage accounts: that the deployer (Owner, no data roles) can create the containers and queues through ARM without data-plane errors.
+- The Flex app settings: `AzureWebJobsStorage__accountName` + system identity alongside the provider's own deployment-storage settings, and one connection prefix per function read by the queue extension.
 - Event Grid → storage queue with a system-assigned delivery identity, and whether Event Grid Base64-encodes the queue message (the code accepts both).
-- The Cosmos input binding returning nothing (not an error) when `missions/live` does not exist yet.
-- `az functionapp deployment source config-zip` on Flex with a zip that already contains `node_modules`.
-- The game server's `cloud.js` against real Blob, queues and Cosmos (it was only started with fake settings: it starts and keeps serving, warnings only).
-- Image pull by the user-assigned identity on the first revision; WebSockets through Container Apps ingress; scale from zero on a WebSocket connection.
-- `az containerapp ingress sticky-sessions set`, and whether a later `terraform apply` resets it.
-- The 1-day lifecycle rule and the budget mails.
+- `config-zip` on Flex with a zip that already contains `node_modules`.
+- The game server's `cloud.js` against real Blob and queues.
+- Image pull by the user-assigned identity on the first revision; WebSockets through Container Apps ingress; scale from zero on a WebSocket connection; whether an open WebSocket keeps a replica from scaling to zero (the scale docs do not say; irrelevant with `min_replicas = 1`).
+- How long the first message waits when a function has scaled to zero (cold start + scale controller): to be measured.
+- The lifecycle rule and the budget mails.
 - The time `up.sh` takes.

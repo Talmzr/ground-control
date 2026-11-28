@@ -1,55 +1,56 @@
-// The game server's Azure wiring. Off unless STORAGE_ACCOUNT_NAME / COSMOS_ENDPOINT are set (Terraform sets
-// them in the container), so a local `npm start` and the tests run exactly as without it.
+// The game server's Azure wiring. Off unless STORAGE_ACCOUNT_NAME is set (Terraform sets it in the container),
+// so a local `npm start` and the tests run exactly as without it.
 // Identity: DefaultAzureCredential = the container's managed identity (AZURE_CLIENT_ID); `az login` locally.
 // Messages: docs/PROTOCOL.md "Cloud messages". Every call here is best-effort: the game never waits on Azure.
 
 const POLL_MS = 2000;
-const SUMMARY_MS = 5000;
+export const TICK_MS = 10_000; // how often the director hears about a running game
+const TICK_TTL_S = 60; // an unread summary is useless after a minute: let the queue drop it
+const SEND_TRIES = 3;
 
 /** What the director reads: no names, no moles, just where each team is. */
 export function summary(game, missionId, lastRoomAt) {
   return {
-    id: "live", missionId, phase: game.phase, clock: game.clock, updatedAt: Date.now(), lastRoomAt,
+    missionId, phase: game.phase, clock: game.clock, updatedAt: Date.now(), lastRoomAt,
     teams: game.snapshot().teams.map((t) => ({ id: t.id, stage: t.stage, progress: t.progress, hull: t.hull })),
   };
 }
 
 /** What debrief stores: the result plus each player's stats. */
-export function missionEnded(game, missionId, result, faces) {
+export function missionEnded(game, missionId, result) {
   return {
     missionId, endedAt: new Date().toISOString(), result,
-    players: [...game.players.values()].map((p) => ({
-      id: p.id, name: p.name, team: p.team, bot: p.bot, stats: p.stats, face: faces.has(p.id),
-    })),
+    players: [...game.players.values()].map((p) => ({ id: p.id, name: p.name, team: p.team, bot: p.bot, stats: p.stats })),
   };
+}
+
+/** Retries a failing call a few times, waiting longer each time (1 s, 2 s, ...). */
+export async function retry(fn, tries = SEND_TRIES, waitMs = 1000) {
+  for (let i = 1; ; i++) {
+    try {
+      return await fn();
+    } catch (e) {
+      if (i >= tries) throw e;
+      await new Promise((r) => setTimeout(r, waitMs * i));
+    }
+  }
 }
 
 export async function createCloud({ env = process.env, log = console } = {}) {
   const account = env.STORAGE_ACCOUNT_NAME;
-  if (!account && !env.COSMOS_ENDPOINT) return null;
+  if (!account) return null;
   const { DefaultAzureCredential } = await import("@azure/identity");
+  const { BlobServiceClient } = await import("@azure/storage-blob");
+  const { QueueServiceClient } = await import("@azure/storage-queue");
   const credential = new DefaultAzureCredential();
   const warn = (what) => (e) => log.warn(`cloud: ${what} failed: ${e.message}`);
-
-  let selfies, queue;
-  if (account) {
-    const { BlobServiceClient } = await import("@azure/storage-blob");
-    const { QueueServiceClient } = await import("@azure/storage-queue");
-    selfies = new BlobServiceClient(`https://${account}.blob.core.windows.net`, credential).getContainerClient("selfies");
-    const queues = new QueueServiceClient(`https://${account}.queue.core.windows.net`, credential);
-    queue = (name) => queues.getQueueClient(name);
-  }
-  let missions;
-  if (env.COSMOS_ENDPOINT) {
-    const { CosmosClient } = await import("@azure/cosmos");
-    missions = new CosmosClient({ endpoint: env.COSMOS_ENDPOINT, aadCredentials: credential })
-      .database("groundcontrol").container("missions");
-  }
-  log.log(`cloud: on (${[account && "storage", missions && "cosmos"].filter(Boolean).join(", ")})`);
+  const selfies = new BlobServiceClient(`https://${account}.blob.core.windows.net`, credential).getContainerClient("selfies");
+  const queues = new QueueServiceClient(`https://${account}.queue.core.windows.net`, credential);
+  const queue = (name) => queues.getQueueClient(name);
+  log.log("cloud: on (blob, queues)");
 
   /** Read a queue forever; a message is deleted once handled, dropped after 5 failed tries. */
   function consume(name, handle) {
-    if (!queue) return;
     const q = queue(name);
     const loop = async () => {
       try {
@@ -71,22 +72,28 @@ export async function createCloud({ env = process.env, log = console } = {}) {
     loop();
   }
 
-  let lastSummary = 0;
+  let lastTick = 0;
   return {
     /** selfies/raw/<missionId>.<playerId>.jpg; Event Grid then wakes the avatar function. */
     saveSelfie: (missionId, playerId, jpeg) =>
-      selfies?.getBlockBlobClient(`raw/${missionId}.${playerId}.jpg`)
+      selfies.getBlockBlobClient(`raw/${missionId}.${playerId}.jpg`)
         .uploadData(jpeg, { blobHTTPHeaders: { blobContentType: "image/jpeg" } }).catch(warn("selfie upload")),
     /** The face texture the avatar function wrote. */
     loadFace: (blob) => selfies.getBlockBlobClient(blob).downloadToBuffer(),
-    /** Called every tick; writes the live summary at most every 5 s while a game runs, and once when it ends. */
-    saveSummary(game, missionId, lastRoomAt, force = false) {
-      if (!missions || (!force && (game.phase !== "running" || Date.now() - lastSummary < SUMMARY_MS))) return;
-      lastSummary = Date.now();
-      missions.items.upsert(summary(game, missionId, lastRoomAt)).catch(warn("summary"));
+    /** Deletes a game's photos from Blob Storage (the 1-day lifecycle rule is only the backstop). */
+    deletePhotos: (missionId, playerIds) =>
+      Promise.all(playerIds.flatMap((p) => ["raw", "face"].map((dir) =>
+        selfies.getBlockBlobClient(`${dir}/${missionId}.${p}.jpg`).deleteIfExists().catch(warn("photo delete"))))),
+    /** Called every game tick; tells the director about a running game at most every TICK_MS. */
+    tick(game, missionId, lastRoomAt) {
+      if (game.phase !== "running" || Date.now() - lastTick < TICK_MS) return;
+      lastTick = Date.now();
+      queue("game-tick").sendMessage(JSON.stringify(summary(game, missionId, lastRoomAt)), { messageTimeToLive: TICK_TTL_S })
+        .catch(warn("game-tick"));
     },
+    /** The result is sent once per game, so a failed send is retried before it is given up (and logged). */
     missionEnded: (payload) =>
-      queue?.("mission-ended").sendMessage(JSON.stringify(payload)).catch(warn("mission-ended")),
+      retry(() => queue("mission-ended").sendMessage(JSON.stringify(payload))).catch(warn("mission-ended")),
     onDirector: (handle) => consume("director-events", handle),
     onAvatar: (handle) => consume("avatar-ready", handle),
   };

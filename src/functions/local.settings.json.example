@@ -5,10 +5,8 @@
     "AzureWebJobsStorage": "UseDevelopmentStorage=true",
     "Avatar__queueServiceUri": "https://<data-account>.queue.core.windows.net/",
     "Avatar__blobServiceUri": "https://<data-account>.blob.core.windows.net/",
-    "Avatar__accountEndpoint": "https://<cosmos-account>.documents.azure.com:443/",
     "Director__queueServiceUri": "https://<data-account>.queue.core.windows.net/",
-    "Director__accountEndpoint": "https://<cosmos-account>.documents.azure.com:443/",
     "Debrief__queueServiceUri": "https://<data-account>.queue.core.windows.net/",
-    "Debrief__accountEndpoint": "https://<cosmos-account>.documents.azure.com:443/"
+    "Debrief__blobServiceUri": "https://<data-account>.blob.core.windows.net/"
   }
 }

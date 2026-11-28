@@ -1,17 +1,18 @@
-// director: every 10 s, read the live summary (Cosmos missions/"live", written by the game server) and put
-// the next event on queue director-events. A missed or failed tick is simply no event that tick.
-import { app, input, output } from "@azure/functions";
+// director: while a game runs, the game server puts a summary on queue game-tick about every 10 s. This reads it
+// and puts the next event on queue director-events. No game = no messages = no runs (nothing bills while idle).
+// A failed or late tick is simply no event that tick: decide() ignores summaries older than 30 s.
+import { app, output } from "@azure/functions";
 import { decide } from "../lib/director.js";
+import { parseMessage } from "../lib/message.js";
 
-const live = input.cosmosDB({ databaseName: "groundcontrol", containerName: "missions", id: "live", partitionKey: "live", connection: "Director" });
 const events = output.storageQueue({ queueName: "director-events", connection: "Director" });
 
-app.timer("director", {
-  schedule: "*/10 * * * * *",
-  extraInputs: [live],
+app.storageQueue("director", {
+  queueName: "game-tick",
+  connection: "Director",
   extraOutputs: [events],
-  handler: async (_timer, context) => {
-    const event = decide(context.extraInputs.get(live));
+  handler: async (item, context) => {
+    const event = decide(parseMessage(item));
     if (event) context.extraOutputs.set(events, JSON.stringify(event));
   },
 });

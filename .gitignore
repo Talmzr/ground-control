@@ -17,3 +17,4 @@ selfies/
 *.tfplan
 crash.log
 infra/functions.zip
+infra/.image-tag

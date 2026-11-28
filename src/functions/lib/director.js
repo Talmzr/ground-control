@@ -1,5 +1,5 @@
-// The mission director: reads the live summary the game server writes, decides what happens next.
-export const STALE_MS = 30_000; // no fresh summary = no game running (or the server is asleep): do nothing
+// The mission director: reads the summary the game server sends on queue game-tick, decides what happens next.
+export const STALE_MS = 30_000; // a summary that waited in the queue this long is out of date: do nothing
 export const ROOM_AFTER = 120; // whole-room events only in the second half of the mission
 export const ROOM_GAP = 60; // at most one whole-room event a minute
 

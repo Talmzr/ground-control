@@ -3,7 +3,7 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { readFileSync } from "node:fs";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { WebSocketServer } from "ws";
@@ -16,6 +16,8 @@ const PORT = Number(process.env.PORT ?? 8080);
 const HOST_KEY = process.env.HOST_KEY ?? ""; // set in the container's settings, never in the repo; empty = open (local)
 const TICK = 0.1;
 const MAX_PLAYERS = 120;
+const MAX_SCREENS = 10; // big screens + host pages; each one receives the full state 10 times a second
+const HELLO_MS = 10_000; // a socket that has not said who it is by then is closed
 const MAX_SELFIE = 300 * 1024;
 const PUBLIC = fileURLToPath(new URL("./public/", import.meta.url));
 const TYPES = {
@@ -26,33 +28,48 @@ const TYPES = {
 const ship = createShip(JSON.parse(readFileSync(join(PUBLIC, "ship/ship-map.json"))));
 let game, bots, missionId, lastRoomAt;
 const cloud = await createCloud(); // null unless the Azure settings are present (local runs, tests)
-const faces = new Set(); // players whose face texture came back from the avatar function
 const tokens = new Map(); // token -> playerId, so a phone that reconnects is the same player
 // Selfies are served from memory: the raw photo at once, replaced by the face texture when the avatar
-// function is done (cloud only). Blob Storage holds the copies the functions work on.
-const selfies = new Map();
+// function is done (cloud only). Blob Storage holds the copies only while the avatar function works on them.
+// Each picture gets a fresh unguessable address (/avatar/<uuid>), so nobody can walk through p1, p2, ...
+const selfies = new Map(); // playerId -> JPEG
+const photoKeys = new Map(); // address key -> playerId
 const sockets = new Set();
 
 function newGame() {
+  if (game) cloud?.deletePhotos(missionId, [...selfies.keys()]);
   game = createGame({ ship });
   bots = createBots(game, ship);
   missionId = randomUUID();
   lastRoomAt = null;
   tokens.clear();
   selfies.clear();
-  faces.clear();
+  photoKeys.clear();
   for (const ws of sockets) ws.playerId = null;
 }
 newGame();
 
 const send = (ws, msg) => ws.readyState === 1 && ws.send(JSON.stringify(msg));
 
+/** Stores a player's picture and gives it a new address (the old one stops working). */
+function setPhoto(playerId, jpeg) {
+  for (const [key, id] of photoKeys) if (id === playerId) photoKeys.delete(key);
+  const key = randomUUID();
+  photoKeys.set(key, playerId);
+  selfies.set(playerId, jpeg);
+  game.players.get(playerId).avatar = `/avatar/${key}`;
+}
+
+const digest = (s) => createHash("sha256").update(String(s ?? "")).digest();
+// Compared as hashes in constant time, so the answer time does not leak how much of the key was right.
+const hostKeyOk = (key) => !HOST_KEY || timingSafeEqual(digest(key), digest(HOST_KEY));
+
 async function onRequest(req, res) {
   const url = new URL(req.url, "http://x");
-  const avatar = url.pathname.match(/^\/avatar\/(p\d+)$/);
-  if (req.method === "GET" && avatar && selfies.has(avatar[1])) {
-    res.writeHead(200, { "content-type": "image/jpeg", "cache-control": "no-store" });
-    return res.end(selfies.get(avatar[1]));
+  const avatar = url.pathname.match(/^\/avatar\/([0-9a-f-]{36})$/);
+  if (req.method === "GET" && avatar && photoKeys.has(avatar[1])) {
+    res.writeHead(200, { "content-type": "image/jpeg", "cache-control": "private, max-age=3600" });
+    return res.end(selfies.get(photoKeys.get(avatar[1])));
   }
   if (req.method === "POST" && url.pathname === "/selfie") {
     const playerId = tokens.get(req.headers["x-token"]);
@@ -67,8 +84,7 @@ async function onRequest(req, res) {
     }
     const body = Buffer.concat(chunks);
     if (body[0] !== 0xff || body[1] !== 0xd8) return res.writeHead(400).end(); // not a JPEG
-    selfies.set(playerId, body);
-    player.avatar = `/avatar/${playerId}?v=${Date.now()}`;
+    setPhoto(playerId, body);
     cloud?.saveSelfie(missionId, playerId, body);
     return res.writeHead(204).end();
   }
@@ -95,12 +111,22 @@ function onMessage(ws, raw) {
   if (!msg || typeof msg.type !== "string") return;
 
   if (msg.type === "hello") {
-    ws.role = ["player", "screen", "host"].includes(msg.role) ? msg.role : "screen";
-    if (ws.role === "host" && HOST_KEY && msg.key !== HOST_KEY) {
-      ws.role = "screen";
-      return send(ws, { type: "error", message: "Wrong host key" });
+    ws.greeted = true;
+    const role = ["player", "screen", "host"].includes(msg.role) ? msg.role : "screen";
+    // A phone says hello again on the same socket after a reset; a socket never changes what it is.
+    if (ws.role && ws.role !== role) return;
+    if (role === "host" && !hostKeyOk(msg.key)) return send(ws, { type: "error", message: "Wrong host key" }); // gets nothing
+    if (role !== "player") {
+      if (ws.role) return send(ws, { type: "welcome", role });
+      const watching = [...sockets].filter((s) => s.role === "screen" || s.role === "host").length;
+      if (watching >= MAX_SCREENS) {
+        send(ws, { type: "error", message: "Too many screens connected" });
+        return ws.close();
+      }
+      ws.role = role;
+      return send(ws, { type: "welcome", role });
     }
-    if (ws.role !== "player") return send(ws, { type: "welcome", role: ws.role });
+    ws.role = role;
     let playerId = tokens.get(msg.token);
     let token = msg.token;
     if (!game.players.has(playerId)) {
@@ -128,6 +154,7 @@ const server = createServer((req, res) => onRequest(req, res).catch(() => res.wr
 const wss = new WebSocketServer({ server, path: "/ws", maxPayload: 4096 });
 wss.on("connection", (ws) => {
   sockets.add(ws);
+  setTimeout(() => !ws.greeted && ws.close(), HELLO_MS);
   ws.on("message", (raw) => onMessage(ws, raw));
   ws.on("close", () => {
     sockets.delete(ws);
@@ -143,10 +170,9 @@ cloud?.onDirector((ev) => {
 cloud?.onAvatar(async ({ missionId: mission, playerId }) => {
   if (mission !== missionId || !game.players.has(playerId)) return;
   const face = await cloud.loadFace(`face/${mission}.${playerId}.jpg`);
-  if (mission !== missionId) return; // a new game started while we downloaded
-  selfies.set(playerId, face);
-  faces.add(playerId);
-  game.players.get(playerId).avatar = `/avatar/${playerId}?v=${Date.now()}`;
+  if (mission !== missionId || !game.players.has(playerId)) return; // a new game started while we downloaded
+  setPhoto(playerId, face);
+  cloud.deletePhotos(mission, [playerId]); // the face is in memory now; Blob Storage keeps no copy
 });
 
 setInterval(() => {
@@ -154,8 +180,8 @@ setInterval(() => {
   game.tick(TICK);
   const events = game.drain();
   const over = events.find((e) => e.type === "over");
-  cloud?.saveSummary(game, missionId, lastRoomAt, !!over);
-  if (over) cloud?.missionEnded(missionEnded(game, missionId, over.result, faces));
+  cloud?.tick(game, missionId, lastRoomAt);
+  if (over) cloud?.missionEnded(missionEnded(game, missionId, over.result));
   const state = JSON.stringify({ type: "state", ...game.snapshot(), events });
   // Secrets change when the game starts, when someone joins late, and after a verdict.
   const tellSecrets = events.some((e) => ["started", "team", "verdict"].includes(e.type));

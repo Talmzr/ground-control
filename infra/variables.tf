@@ -37,9 +37,14 @@ variable "host_key" {
 }
 
 variable "image_tag" {
-  description = "Tag of game-server in our registry (az acr build -t game-server:<tag>)."
+  description = "Tag of game-server in our registry. up.sh makes a new one per build and passes it; no default, so a plain apply cannot point the app at an image that does not exist."
   type        = string
-  default     = "v1"
+}
+
+variable "budget_enabled" {
+  description = "Create the resource-group budget. Set false if the subscription refuses it (Azure for Students is listed as not supported by Cost Management)."
+  type        = bool
+  default     = true
 }
 
 variable "min_replicas" {

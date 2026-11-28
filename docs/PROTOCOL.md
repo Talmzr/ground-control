@@ -37,7 +37,7 @@ Server → page: `{"type":"welcome","role":"player","playerId":"p7","token":"…
    "modules":[{"id":0,"kind":"habitat|solar|greenhouse|antenna|garage","x":…,"y":…,"carrier":null|"p3","placed":false}],
    "plots":[{"id":0,"x":…,"y":…,"module":null|0}],"need":5,"finish":null|187.2,"boosted":false}],
  "players":[{"id":"p7","name":"Ana","team":"red","role":"gunner|engineer|null","x":…,"y":…,"aim":{"x":0.5,"y":0.5},
-   "carrying":null|2,"holding":null|"sick-bay-station","frozen":false,"avatar":null|"/avatar/p7?v=…","connected":true,"bot":false}],
+   "carrying":null|2,"holding":null|"sick-bay-station","frozen":false,"avatar":null|"/avatar/<uuid>","connected":true,"bot":false}],
  "events":[…]}
 ```
 - `progress` = stage number (draw 0, launch 1, flight 2, landing 3, base 4, done 5) + how far through it: use it for the race strip.
@@ -51,7 +51,10 @@ Server → page: `{"type":"welcome","role":"player","playerId":"p7","token":"…
 `{"type":"secret","role":"crew"|"mole","forTeam":null|"blue","off":false}` after the team draw, on a late join, and after a verdict (`off` = the mole was caught and can no longer sabotage).
 
 ## Selfie
-`POST /selfie` with headers `content-type: image/jpeg`, `x-token: <token>`, body = a JPEG up to 300 KB → `204`. The player's `avatar` in the state then points at the picture. In Azure the server also copies it to Blob Storage; when the avatar function has made the 256 px head texture, `avatar` changes (new `?v=`) and the same URL serves the texture.
+`POST /selfie` with headers `content-type: image/jpeg`, `x-token: <token>`, body = a JPEG up to 300 KB → `204`. The player's `avatar` in the state then points at the picture, at an unguessable address (`/avatar/<uuid>`, a new one for every picture; the old one stops working). In Azure the server also copies it to Blob Storage; when the avatar function has made the 256 px head texture, `avatar` changes to the texture's new address and the server deletes both copies from Blob Storage.
+
+## Limits
+At most 120 players and 10 watchers (screens + host pages; the 11th gets `{"type":"error","message":"Too many screens connected"}` and is closed). A socket that sends no `hello` within 10 s is closed. A wrong host key gets an error and receives nothing.
 
 ## Try it
 ```bash
@@ -65,12 +68,12 @@ Queues carry plain JSON text (host.json `messageEncoding: none`). Names are the 
 
 | Where | Who writes → who reads | Body |
 |--|--|--|
-| Blob `selfies/raw/<missionId>.<playerId>.jpg` | game server → Event Grid → queue `selfie-uploaded` → **avatar** | the selfie |
-| Blob `selfies/face/<missionId>.<playerId>.jpg` | **avatar** → game server | 256 × 256 JPEG head texture |
+| Blob `selfies/raw/<missionId>.<playerId>.jpg` | game server → Event Grid → queue `selfie-uploaded` → **avatar** | the selfie (deleted by the server once the face is back) |
+| Blob `selfies/face/<missionId>.<playerId>.jpg` | **avatar** → game server | 256 × 256 JPEG head texture (deleted once downloaded) |
 | Queue `avatar-ready` | **avatar** → game server | `{missionId, playerId, face}` |
-| Cosmos `missions` / id `live` | game server (every 5 s while running, once at the end) → **director** | `{id:"live", missionId, phase, clock, updatedAt, lastRoomAt, teams:[{id, stage, progress, hull}]}` |
-| Queue `director-events` | **director** (every 10 s) → game server | `{missionId, at, waves:{red:4, blue:1}, room:null|"flare"|"silent"}`; the server ignores another mission's or anything older than 20 s |
-| Queue `mission-ended` | game server → **debrief** | `{missionId, endedAt, result, players:[{id, name, team, bot, stats, face}]}` (`result` as in `over`) |
-| Cosmos `missions` / id `<missionId>`, `players` / id `<missionId>.<playerId>` | **debrief** (and **avatar** for the face) | hall of fame |
+| Queue `game-tick` | game server (every 10 s while a game runs; 60 s time-to-live) → **director** | `{missionId, phase, clock, updatedAt, lastRoomAt, teams:[{id, stage, progress, hull}]}`; the director ignores one older than 30 s |
+| Queue `director-events` | **director** → game server | `{missionId, at, waves:{red:4, blue:1}, room:null|"flare"|"silent"}`; the server ignores another mission's or anything older than 20 s |
+| Queue `mission-ended` | game server (retried up to 3 times) → **debrief** | `{missionId, endedAt, result, players:[{id, name, team, bot, stats}]}` (`result` as in `over`) |
+| Blob `results/<missionId>.json` | **debrief** | `{id, endedAt, podium, moles, awards, playerCount, players:[{playerId, name, team, place, bot, stats, awards, mole}]}`: the record of each game |
 
 `missionId` is a fresh UUID for every game (`host reset` starts a new one).

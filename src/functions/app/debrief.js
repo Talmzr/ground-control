@@ -1,21 +1,19 @@
-// debrief: the game server posts the result on queue mission-ended; this writes the mission and every
-// player's stats to Cosmos (hall of fame). Upserts with ids from missionId, so a replay changes nothing.
-// A thrown error = retry; after 5 tries the message waits in mission-ended-poison (README: re-run by hand).
-import { app, output } from "@azure/functions";
-import { buildRecords } from "../lib/debrief.js";
+// debrief: the game server posts the result on queue mission-ended; this writes one results file per mission,
+// results/<missionId>.json in Blob Storage. The name comes from missionId, so a replay overwrites, never duplicates.
+// A thrown error = retry; after 5 tries the message waits in mission-ended-poison (infra/README: re-run by hand).
+import { app } from "@azure/functions";
+import { container } from "../lib/blob.js";
+import { buildResult } from "../lib/debrief.js";
 import { parseMessage } from "../lib/message.js";
-
-const missions = output.cosmosDB({ databaseName: "groundcontrol", containerName: "missions", connection: "Debrief" });
-const players = output.cosmosDB({ databaseName: "groundcontrol", containerName: "players", connection: "Debrief" });
 
 app.storageQueue("debrief", {
   queueName: "mission-ended",
   connection: "Debrief",
-  extraOutputs: [missions, players],
   handler: async (item, context) => {
-    const records = buildRecords(parseMessage(item));
-    context.extraOutputs.set(missions, records.mission);
-    context.extraOutputs.set(players, records.players);
-    context.log(`mission ${records.mission.id}: ${records.players.length} players saved`);
+    const result = buildResult(parseMessage(item));
+    const body = Buffer.from(JSON.stringify(result));
+    await container("Debrief", "results").getBlockBlobClient(`${result.id}.json`)
+      .uploadData(body, { blobHTTPHeaders: { blobContentType: "application/json" } });
+    context.log(`mission ${result.id}: ${result.players.length} players saved`);
   },
 });
