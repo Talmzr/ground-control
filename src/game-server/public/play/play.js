@@ -4,6 +4,8 @@ import { createShip } from "/ship/ship-map.js";
 import { startScan } from "./scan.js";
 import * as V from "./view.js";
 import { TASKS, createRunner } from "/tasks/art/index.js";
+import { MARS_TASKS } from "/mars/tasks.js";
+import * as Mars from "/mars/scene.js";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -411,6 +413,12 @@ function buildControls(stage, role, landing, team) {
     } else {
       press(act, () => {
         const p = me();
+        if (myTeam()?.mars) {
+          // Mars: the button does what its words say (scene.js action).
+          if (controls.marsMsg) send(controls.marsMsg);
+          buzz(20);
+          return;
+        }
         if (p.carrying !== null) send({ type: "release" });
         else if (controls.module) send({ type: "hold", targetId: controls.module.id });
         buzz(20);
@@ -501,7 +509,8 @@ function updateInput(dt, now) {
   if (local && (stage === "base" || stage === "voyage" || (stage === "flight" && role === "engineer"))) {
     const v = walkVector();
     if ((v.x || v.y) && !p.frozen && !(stage === "flight" && fixStart) && !taskOpen) {
-      const step = 120 * (stage === "base" && team.site === "plain" ? 1.4 : 1) * dt; // game.js walkSpeed
+      const garage = team.mars && team.modules.some((m) => m.kind === "garage" && m.state === "running") ? 1.15 : 1; // CONFIG.mars.garageSpeed
+      const step = 120 * (stage === "base" && team.site === "plain" ? 1.4 : 1) * (stage === "base" ? garage : 1) * dt; // game.js walkSpeed
       local = stage === "flight" || stage === "voyage"
         ? (ship ? ship.move(local, v.x * step, v.y * step) : local)
         : { x: Math.max(0, Math.min(960, local.x + v.x * step)), y: Math.max(0, Math.min(1680, local.y + v.y * step)) };
@@ -546,6 +555,17 @@ function updateInput(dt, now) {
     }
     act.hidden = !on;
     act.style.setProperty("--p", fixStart ? Math.min(1, (now - fixStart) / 2000) : 0);
+  } else if (team.mars) {
+    // Mars: one button that says what it will do here.
+    const doing = Mars.action(team, { ...p, x: local.x, y: local.y });
+    controls.marsMsg = doing?.[1] ?? null;
+    const text = doing?.[0] ?? null;
+    act.hidden = !text || !!taskOpen;
+    act.classList.toggle("grey", text === "BUSY");
+    if (text && act.dataset.text !== text) {
+      act.dataset.text = text;
+      act.replaceChildren(V.pxElement(text, text.length > 10 ? 2 : 3));
+    }
   } else {
     const free = team.modules.filter((m) => !m.placed && !m.carrier);
     const near = free
@@ -640,7 +660,10 @@ function drawGame(now, dt) {
       art = V.blueprintArt(shipMap);
     }
   } else if (stage === "landing") V.drawLanding(ctx, w, h, { team, since, touchdown, time });
-  else if (stage === "base" && local) {
+  else if (stage === "base" && local && team.mars) {
+    const arrow = Mars.nextUseful(team, { ...p, x: local.x, y: local.y });
+    V.drawMars(ctx, w, h, dpr, { team, players: state.players, pos: local, meId: p.id, time, arrow });
+  } else if (stage === "base" && local) {
     const target = p.carrying !== null ? nearestPlot(team, local) : null;
     V.drawBase(ctx, w, h, dpr, { team, pos: local, crew: crew(team, p, dt), target, time, meId: p.id });
   } else if (stage === "done") V.drawDone(ctx, w, h, { team, time });
@@ -651,7 +674,7 @@ function drawGame(now, dt) {
 let taskOpen = null;
 function openTask(room, seed) {
   closeTask();
-  const task = TASKS.find((t) => t.id === room);
+  const task = [...TASKS, ...MARS_TASKS].find((t) => t.id === room);
   if (!task) return send({ type: "taskCancel" });
   const W = 180;
   const H = 360;

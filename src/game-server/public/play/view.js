@@ -2,7 +2,9 @@
 // Stage views draw in CSS pixels (the caller sets the device-pixel transform); world views take `dpr`.
 import { C, Pix, random, textWidth, writeText } from "/ship/art/pixels.js";
 import { drawBackground, drawPlayer, drawShip } from "/ship/ship-render.js";
-import { A, CARD_LANDER_Y, PAD_TOP } from "/screen/stage-art.js"; // Tal's stage designs (public/stage-drafts), as on the big screen
+import { A, CARD_LANDER_Y, PAD_TOP } from "/screen/stage-art.js";
+import { at as marsAt, drawMap } from "/mars-drafts/art/map.js";
+import { sceneOf } from "/mars/scene.js"; // Tal's stage designs (public/stage-drafts), as on the big screen
 
 export const TEAM = { red: C.red, blue: C.blue, green: C.green };
 export const LANDER = { x: 480, y: 1400 }; // same as game.js
@@ -385,6 +387,22 @@ export function drawShipView(ctx, w, h, dpr, { art, pos, crew, team, target, tim
 export function barPosition(t, period = 1.6) {
   const p = (((t % period) + period) % period) / period;
   return p < 0.5 ? p * 2 : 2 - p * 2;
+}
+
+/** Mars base: Tal's Mars map (public/mars-drafts) following the player, with the arrow and the team's points. */
+export function drawMars(ctx, w, h, dpr, { team, players, pos, meId, time, arrow }) {
+  const scene = sceneOf(team, players, { selfId: meId, time, pos: { [meId]: pos } });
+  const s = marsAt(pos.x, pos.y);
+  const k = (dpr * Math.min(w, h)) / 170; // about 300 world units across the short side
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = "#090a11";
+  ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  ctx.setTransform(k, 0, 0, k, Math.round(ctx.canvas.width / 2 - s.x * k), Math.round(ctx.canvas.height / 2 - s.y * k));
+  drawMap(ctx, scene, { arrow });
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = C.ink;
+  ctx.fillRect(8, 6, w - 16, 34);
+  label(ctx, `${team.points ?? 0} POINTS`, w / 2, 23, 3, "#ffd57d");
 }
 
 /** A DOM canvas with a site card from the stage design (the phone's vote buttons). */

@@ -41,6 +41,13 @@ function marsFloor(p) {
 function frame(task) {
   const p = new Pix(W, H);
   paintFrame(p, { ...task, sign: "HATCH" });
+  marsFrame(p, task);
+  return p;
+}
+
+/** The Mars parts of the frame over the ship tasks' frame: soil, the sign, "MARS BASE", the points chip.
+ *  Exported for the playable tasks (public/mars/tasks.js); the pictures are unchanged. */
+export function marsFrame(p, task) {
   marsFloor(p);
   stamp(p, badge(task.icon), 4, 5);
   p.rect(39, 28, 100, 10, C.hull);
@@ -49,7 +56,6 @@ function frame(task) {
   p.rect(145, 6, 31, 31, base).rect(145, 6, 31, 2, light).rect(145, 34, 31, 3, shade);
   title(p, `+${task.points}`, 161, 17, "#ffffff", 2);
   title(p, "PTS", 161, 30);
-  return p;
 }
 
 /** The progress strip under the play area. */
@@ -453,3 +459,6 @@ export const MOMENTS = {
     () => screen("habitat", { turns: 1, pressure: 0.88, holding: false }, { done: true }),
   ],
 };
+
+// The drawing of each task, for the playable versions (public/mars/tasks.js).
+export { habitat, solar, greenhouse, antenna, garage, drill, POTS };

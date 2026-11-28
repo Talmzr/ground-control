@@ -1,6 +1,6 @@
 # Mars base: tasks and supply chain (design brief)
 
-**Written:** 28 Nov 2026, Tal with Claude Code. **Status:** design brief for the UI, chosen by Tal (ideas A + B). Nothing here is built.
+**Written:** 28 Nov 2026, Tal with Claude Code. **Status:** design brief for the UI, chosen by Tal (ideas A + B). Built on 28 Nov on branch `mars` (stages/mars.js, public/mars/); see the status in the commit log.
 **For:** designing the screens in a separate session. The rules are proposals; numbers are starting points to tune.
 
 ## The problem it solves

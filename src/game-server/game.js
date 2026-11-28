@@ -25,7 +25,29 @@ export const CONFIG = {
   boostSeconds: 5,
   // The winner is the team with the most points (Tal, 28 Nov). Leaving a race stage first, second, third pays these.
   placePoints: [10, 5, 0],
-  placeStages: ["launch", "landing", "base"],
+  placeStages: ["launch", "landing"], // Mars pays its own "base built" bonus when every module runs (stages/mars.js)
+  // Mars base (stages/mars.js, docs/design/mars-tasks.md). Numbers are starting points to tune in play.
+  mars: {
+    lander: { x: 480, y: 1400 },
+    plotY: { ice: 1000, plain: 1000, ridge: 1150 }, // close to the lander (Tal, 28 Nov: no long walks)
+    drills: { ice: [[742, 150], [893, 218]], plain: [[262, 1530]], ridge: [[760, 160]] }, // public/mars-drafts/art/scenes.js
+    reach: 60, // how close to stand to lift, place, deliver or start a task
+    placePoints: 5,
+    tasks: {
+      habitat: { points: 10, minSeconds: 4 }, solar: { points: 10, minSeconds: 4 }, greenhouse: { points: 10, minSeconds: 4 },
+      antenna: { points: 10, minSeconds: 4 }, garage: { points: 10, minSeconds: 3.5 }, drill: { points: 2, minSeconds: 2.5 },
+    },
+    taskTimeout: 30,
+    deliverPoints: 5, // ice or battery to the greenhouse
+    foodPoints: 15,
+    antennaBonus: 5,
+    growSeconds: 10,
+    batteryEvery: 8,
+    batteryMax: 2,
+    garageSpeed: 1.15,
+    plainSpeed: 1.4,
+    plugSnap: 6, // garage task: art pixels from the socket where the plug snaps in (tight for a thumb: tune on a phone)
+  },
   // Voyage (stages/voyage.js): points, cooldown and the least time a task can take, per room.
   // Points are decided; cooldowns and minimum times are proposed (docs/VOYAGE-IMPLEMENTATION.md 3.2).
   voyage: {
@@ -104,6 +126,8 @@ export function createGame({ ship, config = {}, random = Math.random, stages = S
   const g = {
     cfg, ship, players, random, emit, pick, shuffled, members, boost, frozen, walk,
     tell: (playerId, msg) => privates.push([playerId, msg]),
+    /** The next place in an order shared by all teams (1 for the first team to get there, then 2, ...). */
+    nextPlace: (key) => (placed[key] = (placed[key] ?? 0) + 1),
     place: (p, team, index) => place(p, team, index),
     id: (prefix) => `${prefix}${nextId++}`,
     get clock() { return clock; },

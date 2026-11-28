@@ -74,7 +74,7 @@ export function drawMap(ctx, scene, { arrow = null, labelSize = 1 } = {}) {
     if (from?.state === "running" && to?.state === "running") cable(ctx, at(from.x, from.y), at(to.x, to.y), team, scene.flow?.includes(a));
   }
   for (const plot of scene.plots) {
-    const s = at(PLOT_X(plot), scene.site === "ridge" ? 900 : 320);
+    const s = at(PLOT_X(plot), scene.plotY ?? (scene.site === "ridge" ? 900 : 320)); // plotY: the game's plots (nearer the lander)
     if (!scene.modules.some((m) => m.state !== "lander" && m.state !== "carried" && m.x === PLOT_X(plot))) blit(ctx, M.plot(), s.x, s.y);
   }
   for (const [i, d] of scene.drills.entries()) {

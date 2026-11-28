@@ -29,6 +29,19 @@ Server → page: `{"type":"welcome","role":"player","playerId":"p7","token":"…
 | `{"type":"sabotage"}` | any of the 4 | moles only, 20 s recharge |
 | `{"type":"suspect","playerId":"p3"|null}` | any | mark or clear your suspect (a teammate) |
 
+## Mars base (stages/mars.js; replaces the old base once proven)
+Phone → server, while the team is in `base`:
+
+| Message | Meaning |
+|--|--|
+| `{"type":"move",…}` | walk (world 960 × 1680; plain ×1.4, a running garage ×1.15) |
+| `{"type":"hold","targetId":"m2"\|"i7"}` | lift a module (`m…`, from the lander or the ground) or an item (`i…`: ice, battery, food) within 60 units; one thing at a time |
+| `{"type":"release"}` | a module on a free plot is placed (+5 the first time), elsewhere it lies on the ground; ice or a battery at a running greenhouse that lacks it is delivered (+5), food at a running habitat (+15, +5 more with the antenna running); otherwise it is put down |
+| `{"type":"task","room":"habitat"\|"solar"\|"greenhouse"\|"antenna"\|"garage"\|"drill"}` | start a placed module (+10 the first time) or drill ice (+2, the block goes straight into your hands), within 60 units, hands empty; answers and `taskDone` / `taskCancel` / `taskEnd` as in the voyage |
+
+State, per team in `base`: `"mars":true`, `"need":4|5`, `"plots":[{id,x,y,module}]`, `"modules":[{"id":"m0","kind":"habitat","x":…,"y":…,"state":"lander|carried|ground|placed|running","carrier":null|"p3","busy":false}]`, `"drills":[{x,y,busy}]`, `"items":[{"id":"i7","kind":"ice|battery|food","x":…,"y":…,"carrier":null|"p3"}]`, `"greenhouse":{"ice":false,"battery":true,"grow":null|6.2}` (seconds left). A player's `carrying` is the id they hold.
+Events: `placed {team, module, kind, playerId, points}`, `running {team, kind, playerId}`, `scored {team, playerId, what, points}` (what = place, start, drill, ice, battery, food), `delivered {team, playerId, kind, points}`, `grown {team}`, `bolts {team, kind}` (sabotage stopped a module), `bonus {team, stage:"base", place, points}` and `finished {team, time, place}` when every module runs (10 / 5 / 0 by order; the team keeps playing).
+
 ## Host → server
 `{"type":"host","action":"start"}` · `{"type":"host","action":"addBots","n":10}` · `{"type":"host","action":"reset"}` · `{"type":"host","action":"teams","n":1|2|3}` (lobby only; kept across resets; one team has no mole)
 
