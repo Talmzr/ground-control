@@ -90,6 +90,7 @@ async function onRequest(req, res) {
   }
   if (req.method !== "GET") return res.writeHead(405).end();
   if (url.pathname === "/healthz") return res.writeHead(200).end("ok");
+  if (url.pathname === "/") return res.writeHead(302, { location: "/play/" }).end(); // the bare address is the phone page
   const path = normalize(join(PUBLIC, decodeURIComponent(url.pathname)));
   if (!path.startsWith(PUBLIC)) return res.writeHead(403).end();
   try {
