@@ -1,0 +1,53 @@
+<section id="map" data-transition="fade">
+<img class="bleed" src="/_blob/da2d267413dd69507bf3f7dc298c2c76" alt="">
+<div class="veil veil-heavy"></div>
+<p class="eyebrow a" style="--i:0">How it connects</p>
+<h2 class="a" style="--i:1">One container runs the game. Events do the rest.</h2>
+<div class="map">
+<svg class="map-lines a" style="--i:5" width="1664" height="640" viewBox="0 0 1664 640" aria-label="Lines joining the parts: phones and the game server talk both ways; the registry feeds the server; the server sends selfies to Blob Storage; a new photo wakes the avatar function; queues join the server to the three functions">
+<g fill="none" stroke="#5A5870" stroke-width="3">
+<path d="M300 295 L560 295"/>
+<path d="M300 315 L560 315"/>
+<path d="M760 110 L760 200"/>
+<path d="M960 240 C1100 240 1150 55 1290 55"/>
+<path d="M1477 110 L1477 180"/>
+<path d="M1290 235 C1150 235 1100 290 960 290"/>
+<path d="M960 330 C1100 330 1150 395 1290 395"/>
+<path d="M960 380 C1100 380 1150 555 1290 555"/>
+</g>
+<circle cx="300" cy="295" r="8" fill="#F5A83B"><animateMotion dur="1.4s" repeatCount="indefinite" path="M0 0 L260 0"/></circle>
+<circle cx="560" cy="315" r="8" fill="#F5A83B"><animateMotion dur="1.4s" repeatCount="indefinite" path="M0 0 L-260 0"/></circle>
+<circle cx="760" cy="110" r="8" fill="#F4EFE6"><animateMotion dur="2.6s" repeatCount="indefinite" path="M0 0 L0 90"/></circle>
+<circle cx="960" cy="240" r="8" fill="#62C6E8"><animateMotion dur="2.8s" repeatCount="indefinite" path="M0 0 C140 0 190 -185 330 -185"/></circle>
+<circle cx="1477" cy="110" r="8" fill="#62C6E8"><animateMotion dur="2s" repeatCount="indefinite" path="M0 0 L0 70"/></circle>
+<circle cx="1290" cy="235" r="8" fill="#62C6E8"><animateMotion dur="2.8s" repeatCount="indefinite" path="M0 0 C-140 0 -190 55 -330 55"/></circle>
+<circle cx="960" cy="330" r="8" fill="#62C6E8"><animateMotion dur="2.4s" repeatCount="indefinite" path="M0 0 C140 0 190 65 330 65"/></circle>
+<circle cx="960" cy="380" r="8" fill="#62C6E8"><animateMotion dur="3.2s" repeatCount="indefinite" path="M0 0 C140 0 190 175 330 175"/></circle>
+</svg>
+<div class="node node-plain a" style="--i:2; left:0; top:230px; width:300px; height:150px"><p class="node-title">Phones + screen</p><p class="node-sub">a browser, no app</p></div>
+<div class="node a" style="--i:2; left:560px; top:200px; width:400px; height:210px"><p class="node-title">Game server</p><p class="node-sub">Container Apps, one container</p><p class="node-sub">the live game, in memory</p><p class="node-sub">zero when nobody plays</p></div>
+<div class="node node-plain a" style="--i:3; left:610px; top:0; width:300px; height:110px"><p class="node-title">Registry</p><p class="node-sub">our Docker image</p></div>
+<div class="node node-plain a" style="--i:3; left:1290px; top:0; width:374px; height:110px"><p class="node-title">Blob Storage</p><p class="node-sub">selfies · game results</p></div>
+<div class="node node-event a" style="--i:4; left:1290px; top:180px; width:374px; height:110px"><p class="node-title">avatar · function</p><p class="node-sub">new photo → game face</p></div>
+<div class="node node-event a" style="--i:4; left:1290px; top:340px; width:374px; height:110px"><p class="node-title">director · function</p><p class="node-sub">game tick → next event</p></div>
+<div class="node node-event a" style="--i:4; left:1290px; top:500px; width:374px; height:110px"><p class="node-title">debrief · function</p><p class="node-sub">game over → saves result</p></div>
+<div class="node node-plain a" style="--i:5; left:0; top:500px; width:960px; height:110px"><p class="node-title">Terraform builds all of it from the repository</p><p class="node-sub">Amber: on while we play. Blue: wakes on an event. No keys, only identities.</p></div>
+<p class="pill a" style="--i:6; left:318px; top:232px">live, 10×/s</p>
+<p class="pill a" style="--i:6; left:1010px; top:84px">selfie</p>
+<p class="pill a" style="--i:6; left:1500px; top:124px">Event Grid</p>
+<p class="pill a" style="--i:6; left:1050px; top:306px">queues</p>
+</div>
+<aside>This is how it all connects.
+
+On the left: your phones and this screen. Only a browser.
+
+In the middle: the game server. One container, on Azure Container Apps. This is where the computing happens. The whole live game sits in its memory, and it talks to every phone ten times a second. When nobody plays, it scales to zero.
+
+Above it: our own registry, with our own Docker image.
+
+On the right: three small functions. They sleep until something happens. A new selfie lands in Blob Storage, Event Grid notices, and the avatar function makes your game face. During a game, the director decides what happens next. When a game ends, debrief saves the result as a file.
+
+They talk through queues. Nothing here waits for a person.
+
+And at the bottom: one command builds all of it, and one command removes it.</aside>
+</section>

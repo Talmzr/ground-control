@@ -39,6 +39,12 @@ terraform apply -var "image_tag=$TAG" ||
   { echo "Apply failed (roles still propagating?), retrying in 60 s..."; sleep 60; terraform apply -var "image_tag=$TAG"; }
 RG="$(terraform output -raw resource_group)"
 
+# The provider also writes an AzureWebJobsStorage connection string with an empty key next to the identity setting
+# (AzureWebJobsStorage__accountName). The host then tries the empty key, gets 403 from its own storage and never
+# starts, so no function ever runs (found on the 28 Nov evening deploy). Remove it after every apply.
+az functionapp config appsettings delete -g "$RG" -n "$(terraform output -raw function_app)" \
+  --setting-names AzureWebJobsStorage -o none
+
 # 4. The three functions, packaged inside a Linux container so the zip is the same from any laptop.
 rm -f functions.zip
 docker run --rm -v "$(here ../src/functions):/src:ro" -v "$(here .):/out" node:24-alpine sh -euc '

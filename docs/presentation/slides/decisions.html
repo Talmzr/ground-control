@@ -1,0 +1,21 @@
+<section id="decisions" data-transition="fade">
+<img class="scene" src="/_blob/a75becb5858fd350b9dcf34f4aceb2b6" alt="The game’s landing stage: a lander under a parachute coming down on Mars, with three landing sites">
+<div class="fade-edge"></div>
+<p class="eyebrow a" style="--i:0">Two decisions</p>
+<h2 class="col a" style="--i:1">One we defend. One we would change.</h2>
+<div class="card a" style="--i:2">
+<p class="card-tag">We defend</p>
+<h3>No database.</h3>
+<p class="card-text">The live game stays in the server’s memory, so every phone gets ten updates a second. Only the result is kept, as one file. We had Cosmos DB in the design and took it out: it had a single reader.</p>
+</div>
+<div class="card card-change a" style="--i:3">
+<p class="card-tag">We would change</p>
+<h3>One container.</h3>
+<p class="card-text">If it restarts, the game in play is lost. A second container would be a second, separate game. With another month: move the connections out of the process, then scale out.</p>
+</div>
+<aside>Two decisions.
+
+The one we defend: there is no database. The live game stays in the server’s memory. That is why every phone gets ten updates a second. Only the final result is kept, as one file. We did have a database in the design. Then we saw it had one reader. So we took it out.
+
+The one we would change: it is one container. If it restarts, the game in play is gone. And a second container would be a second game. With another month, we would move the connections out of the process. Then we could scale out.</aside>
+</section>

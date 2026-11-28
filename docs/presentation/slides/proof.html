@@ -1,0 +1,21 @@
+<section id="proof" data-transition="fade">
+<img class="bleed" src="/_blob/da2d267413dd69507bf3f7dc298c2c76" alt="">
+<div class="veil veil-heavy"></div>
+<p class="eyebrow a" style="--i:0">Seven requirements</p>
+<h2 class="a" style="--i:1">Every service is there because a rule asks for it.</h2>
+<table class="proof-table a" style="--i:2">
+<tr><th style="width:36%">The handout asks</th><th>Our answer</th></tr>
+<tr><td class="ask">3+ Azure services, each with a job</td><td>Container Apps, Functions, Blob Storage, Queues, Event Grid</td></tr>
+<tr><td class="ask">Our own container and registry</td><td>The game server: our Dockerfile, pulled from our registry</td></tr>
+<tr><td class="ask">An event-driven function</td><td>Three: a new photo, a game tick, a finished game</td></tr>
+<tr><td class="ask">State in a managed store</td><td>Every finished game is saved as a file in Blob Storage</td></tr>
+<tr><td class="ask">Rebuilt from the repository</td><td>One command: Terraform creates everything, and removes it</td></tr>
+<tr><td class="ask">No secrets in the repository</td><td>Managed identities. There are no keys to leak</td></tr>
+<tr><td class="ask">One student subscription</td><td>Germany West Central, with a budget alarm</td></tr>
+</table>
+<aside>Seven rules in the handout. Seven answers.
+
+I will take one. Rule three: an event-driven function. We have three. None of them is called by a person. One wakes on a new photo. One on a game tick. One when a game ends.
+
+The rest is on the slide, and in the repository.</aside>
+</section>

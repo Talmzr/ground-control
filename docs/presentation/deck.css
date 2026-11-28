@@ -1,0 +1,70 @@
+section {
+  padding: 128px;
+  background: #14131C;
+  color: #F4EFE6;
+  font-family: 'Inter', Arial, sans-serif;
+}
+h1, h2, h3 { font-family: 'Space Grotesk', Arial, sans-serif; font-weight: 700; }
+h1 { font-size: 120px; line-height: 1.05; }
+h2 { font-size: 72px; line-height: 1.1; margin-bottom: 48px; }
+h3 { font-size: 44px; line-height: 1.15; }
+.eyebrow {
+  font-family: 'Silkscreen', 'Courier New', monospace;
+  font-size: 24px; letter-spacing: 3px; color: #F5A83B; margin-bottom: 20px;
+}
+.lead { font-size: 44px; line-height: 1.3; color: #F4EFE6; }
+.body { font-size: 32px; line-height: 1.4; color: #C9C4D4; }
+.small { font-size: 24px; line-height: 1.35; color: #C9C4D4; }
+.col { width: 1000px; }
+
+/* Pictures: the game's own pixel art */
+.bleed { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; object-fit: cover; animation: drift 9s ease-out both; }
+.veil { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: #14131C; opacity: 0.72; }
+.veil-heavy { opacity: 0.9; }
+.scene { position: absolute; left: 1232px; top: 0; width: 688px; height: 1080px; object-fit: cover; animation: drift 9s ease-out both; }
+.fade-edge { position: absolute; left: 1232px; top: 0; width: 260px; height: 1080px; background: linear-gradient(90deg, #14131C, #14131C00); }
+
+/* Arrival: each part rises in turn */
+.a { animation: rise 0.5s ease-out both; animation-delay: calc(var(--i) * 120ms); }
+@keyframes rise { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: translateY(0px); } }
+@keyframes drift { from { transform: scale(1.08); } to { transform: scale(1); } }
+
+/* Cover */
+.cover-title { margin-top: 300px; }
+.cover-sub { margin-top: 28px; width: 1100px; }
+.cover-names { margin-top: 56px; }
+
+/* The map */
+.map { position: relative; width: 1664px; height: 640px; }
+.map-lines { position: absolute; left: 0; top: 0; width: 1664px; height: 640px; }
+.node {
+  position: absolute; box-sizing: border-box; padding: 14px 18px;
+  background: #1E1D2B; border: 3px solid #F5A83B; border-radius: 12px;
+}
+.node-event { border-color: #62C6E8; }
+.node-plain { border-color: #5A5870; }
+.node .node-title { font-family: 'Space Grotesk', Arial, sans-serif; font-weight: 700; font-size: 30px; line-height: 1.2; color: #F4EFE6; }
+.node .node-sub { font-size: 24px; line-height: 1.3; color: #C9C4D4; }
+.pill {
+  position: absolute; box-sizing: border-box; padding: 6px 14px; border-radius: 22px;
+  background: #14131C; border: 2px solid #5A5870;
+  font-family: 'Silkscreen', 'Courier New', monospace; font-size: 24px; line-height: 1.2; color: #F4EFE6; white-space: nowrap;
+}
+
+/* The requirements table */
+.proof-table { width: 1664px; font-size: 28px; color: #F4EFE6; }
+.proof-table .ask { color: #F5A83B; }
+
+/* Decisions */
+.card { box-sizing: border-box; width: 1000px; padding: 28px 32px; background: #1E1D2B; border-left: 8px solid #F5A83B; border-radius: 12px; margin-bottom: 32px; }
+.card-change { border-left-color: #62C6E8; }
+.card .card-tag { font-family: 'Silkscreen', 'Courier New', monospace; font-size: 24px; letter-spacing: 3px; color: #F5A83B; margin-bottom: 8px; }
+.card-change .card-tag { color: #62C6E8; }
+.card .card-text { font-size: 28px; line-height: 1.35; color: #C9C4D4; margin-top: 10px; }
+
+/* Cost */
+.stats { display: flex; gap: 32px; width: 1000px; margin-bottom: 48px; }
+.stat { box-sizing: border-box; flex: 1; padding: 24px; background: #1E1D2B; border-radius: 12px; }
+.stat .stat-num { font-family: 'Space Grotesk', Arial, sans-serif; font-weight: 700; font-size: 72px; line-height: 1.1; color: #F5A83B; }
+.stat .stat-label { font-size: 24px; line-height: 1.35; color: #C9C4D4; margin-top: 8px; }
+.gap { margin-top: 20px; }
