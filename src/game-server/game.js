@@ -46,7 +46,7 @@ export const CONFIG = {
     batteryMax: 2,
     garageSpeed: 1.15,
     plainSpeed: 1.4,
-    plugSnap: 6, // garage task: art pixels from the socket where the plug snaps in (tight for a thumb: tune on a phone)
+    plugSnap: 14, // garage task snap, for reference only: the phone uses PLUG_SNAP in public/mars/tasks.js (was 6, too tight)
   },
   // Voyage (stages/voyage.js): points, cooldown and the least time a task can take, per room.
   // Points are decided; cooldowns and minimum times are proposed (docs/VOYAGE-IMPLEMENTATION.md 3.2).

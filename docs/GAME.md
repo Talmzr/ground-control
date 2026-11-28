@@ -1,20 +1,20 @@
 # Ground Control: game design v3 (3 teams, a race, moles, pixel art)
 
 Cloud side, budget, tasks: [PLAN.md](PLAN.md).
-**New in v3 (Yasen, 27 Nov):** three teams · the big screen split in three lanes · pixel art · it is a race: first team to finish its base wins · one secret mole per team · extra ideas to make it more fun (marked ★).
+**New in v3 (Yasen, 27 Nov):** three teams · the big screen split in three lanes · pixel art · it is a race (since 28 Nov: the team with the most points wins) · one secret mole per team · extra ideas to make it more fun (marked ★).
 
 ## The race
-Three teams, three lanes on the big screen, one per team. Every team goes through the same 4 stages **at its own speed**: finish a stage's goal and you move on at once, while the others are still stuck. A strip along the top shows the three ships on the route Earth → planet, so the room always sees who is ahead. **First team to finish its base wins.** Time is the only score: every mistake costs seconds.
+Three teams, three lanes on the big screen, one per team. Every team goes through the same 4 stages **at its own speed**: finish a stage's goal and you move on at once, while the others are still stuck. A strip along the top shows the three ships on the route Earth → planet, so the room always sees who is ahead. **The team with the most points wins** (Tal, 28 Nov): leaving launch and landing 1st/2nd/3rd pays 10/5/0, voyage and Mars tasks pay points, and the first teams with every Mars module running get 10/5/0. Mars runs until the game ends, so everyone keeps scoring.
 
 Each stage has a time cap so the game always ends in 5 minutes. A team that hits the cap moves on anyway, with a handicap in the next stage.
 
 | Part | Goal | Cap |
 |--|--|--|
 | Team draw + secret role | — | 15 s |
-| 1 Launch | Fuel to 100 % | 45 s |
-| 2 Flight | Fly the distance to the planet | 90 s |
-| 3 Landing | Touch down | 45 s |
-| 4 Base | Place 5 modules | 90 s |
+| 1 Launch | Fuel to 100 % | 30 s |
+| 2 Ship voyage | Solo tasks at 13 stations, for points | 135 s |
+| 3 Landing | Touch down | 35 s |
+| 4 Mars base | Build the base and keep it running, for points | 70 s (until the game ends) |
 | Finish + mole reveal | — | 15 s |
 
 ## Before the clock: join and face scan
@@ -33,9 +33,9 @@ Each stage has a time cap so the game always ends in 5 minutes. A team that hits
 | Stage | Sabotage |
 |--|--|
 | Launch | **Vent fuel:** the team's fuel drops |
-| Flight | **Cut a wire:** a fault starts in the room the mole is standing in, or their guns jam the crosshairs near them |
+| Ship voyage | Not built yet (the old Flight stage had **cut a wire**) |
 | Landing | **False reading:** the green zone shifts on teammates' phones for 3 s |
-| Base | **Loose bolts:** one placed module pops back to the lander |
+| Mars base | **Loose bolts:** the nearest running module stops and must be started again (no points the second time) |
 
 - **The clue:** the lane flashes "SABOTAGE!" the moment it happens. The team knows when and where, not who.
 - **Catching the mole:** every phone has the team roster. Tap a face to mark a suspect, any time, without stopping play. When more than half of a team marks the same person, the verdict fires:
@@ -80,7 +80,7 @@ One palette for the whole game, plus one accent colour per team (red, blue, gree
 | 1 Launch | Launch pad, tower, sky turning to stars | Fuel gauge, beat pulse, big SHAKE | Rocket (3 colours), flame, smoke, countdown digits | Rumble, beat, lift-off |
 | 2 Flight | Ship cut-away (our 13-room ship) flying through asteroids | Gunner: crosshair pad + FIRE. Engineer: joystick + FIX | Asteroids in 3 sizes + fragments, laser, explosion, room alarm stripes, sparks, repair icons per station | Laser, hit, alarm, fixed |
 | 3 Landing | Planet from orbit with 3 sites, then the descent | 3 site cards, brake bar | Lander, parachute, dust, crater | Wind, thrusters, thud |
-| 4 Base | Planet surface: lander, 5 plots | Joystick + LIFT | 5 modules (habitat, solar panel, greenhouse, antenna, rover garage), flag, dust devil | Clank, storm, fanfare |
+| 4 Mars base | Mars from above: lander, plots, ice pool, drills, cables, supply pads, growth ring, points and time left, feed ([design/mars-drafts](design/mars-drafts/)) | Top bar with points and time; joystick + one button that says what it does (LIFT, PLACE +5, ASSEMBLE +10, DRILL, DELIVER +5, DELIVER FOOD +15, BUSY); arrow to the next useful thing; 6 task screens | 5 modules in 4 states, ice drill, ice / battery / food crate, dust devil | Clank, storm, fanfare |
 | Finish | Podium, mole reveal, awards | Hero card | Mask-off animation, fireworks, poster frame | Fanfare, sting |
 | Always | Race strip: Earth, route, planet, 3 ship icons | Roster with suspect marks, hidden mole gesture | "SABOTAGE!" flash, frozen and boost effects | Sabotage sting |
 

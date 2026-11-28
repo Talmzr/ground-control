@@ -41,7 +41,7 @@ function header({ ctx, team }, stage) {
   ctx.fillStyle = tm.color;
   ctx.fillRect(0, 0, LW, TOP - 8);
   text(ctx, `${tm.name} TEAM`, 18, 24, 4, "#ffffff", "left");
-  text(ctx, STAGE_NAME[stage] ?? "", LW - 18, 24, 4, "#ffffff", "right");
+  text(ctx, stage === "base" && team.mars ? "MARS BASE" : STAGE_NAME[stage] ?? "", LW - 18, 24, 4, "#ffffff", "right");
   if (team.boosted) text(ctx, "BOOST!", LW / 2 + 40, 24, 3, C.amber[1]);
 }
 
@@ -303,10 +303,12 @@ function mars(g) {
   const { ctx, team, lane, t, crew } = g;
   const players = crew.map((c) => ({ ...c.p, x: c.x, y: c.y, connected: true }));
   drawMap(ctx, sceneOf(team, players, { time: t }));
-  panel(ctx, 170, 70, 300, 96, "#15141bdd");
-  text(ctx, team.points ?? 0, 320, 106, 8, C.amber[1]);
-  if (team.rank) text(ctx, ordinal(team.rank), 210, 146, 3, "#ffffff");
-  text(ctx, "POINTS", 320, 148, 2, "#ffffff");
+  // Score panel as in public/mars-drafts/art/projector.js: points largest, rank, POINTS, time left.
+  panel(ctx, 194, 62, 226, 86, "#15141bdd");
+  text(ctx, team.points ?? 0, 307, 90, 7, C.amber[1]);
+  if (team.rank) text(ctx, ordinal(team.rank), 208, 129, 3, "#ffffff", "left");
+  text(ctx, "POINTS", 307, 129, 2, "#ffffff");
+  if (team.left != null) text(ctx, clock(team.left), 406, 129, 3, "#ffffff", "right");
   lane.feed = (lane.feed ?? []).filter((f) => t - f.t0 < 6).slice(-4);
   lane.feed.slice().reverse().forEach((f, i) => {
     ctx.globalAlpha = Math.max(0.3, 1 - (t - f.t0) / 6);
@@ -400,10 +402,16 @@ function effects({ ctx, lane, t, team }) {
   }
 }
 
-function banner({ ctx, lane, t }) {
+function banner({ ctx, lane, t, team }) {
   const b = lane.banners.at(-1);
   if (!b || t - b.t0 > 2.4) return;
   const age = t - b.t0;
+  if (team.mars && team.stage === "base" && b.text === "SABOTAGE!") {
+    // Mars: the red box of public/mars-drafts/art/projector.js.
+    panel(ctx, 130, 420, 380, 70, C.red[0]);
+    text(ctx, b.text, 320, 456, 6, "#ffffff");
+    return;
+  }
   const size = Math.round(Math.min(1, age * 8) * 8);
   if (!size) return;
   ctx.fillStyle = "#15141bdd";
