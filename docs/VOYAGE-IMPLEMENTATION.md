@@ -1,10 +1,23 @@
 # Next step: build the ship voyage
 
-**Written:** 28 Nov 2026 (evening), Tal with Claude Code. **Checked against:** `main` at `e3d8039` (game code unchanged since `265f34e`). Yasen reports that a 30-player game with Flight passed end to end on Azure in that commit.
-**For:** the people and agents implementing it (back end: Yasen's side).
+**Written:** 28 Nov 2026, Tal with Claude Code. **Updated the same night:** new scoring (no points target, a cooldown for each task).
+**Checked against:** `main` at `e3d8039` (game code unchanged since `265f34e`). Yasen reports that a 30-player game with Flight passed end to end on Azure in that commit.
+**For:** the next working session and anyone else implementing it (back end: Yasen's side).
 **Demo:** Monday 30 Nov.
 
-**The job:** replace the asteroid Flight stage with the **ship voyage**: everyone walks the ship on their phone and does 13 room tasks to bring the ship to Mars. The 13 task screens already exist and are playable on their own; nothing connects them to the game yet.
+**The job:** replace the asteroid Flight stage with the **ship voyage**: everyone walks the ship on their phone and does tasks in 13 rooms, **collecting as many points as the team can**. The 13 task screens already exist and are playable on their own; nothing connects them to the game yet.
+
+**This file overrides `docs/design/ship-tasks.md` where they differ**, in particular its "100 points to reach Mars" and "short cooldown".
+
+---
+
+## Start here (instructions for the next session)
+
+1. Pull `main`. Read this whole file, then the files under "Read" below. Check them against the code: Yasen commits often.
+2. Nothing in this file has been built. Do section 9 in order, starting with step 0 (a known bug).
+3. Ask Tal about point 1 of section 10 (what points win) before building that part. Everything else marked **[Proposed]** can be built as written, as `CONFIG` values.
+4. Work on a branch. Ask Tal before pushing to `main`.
+5. Report at the end: what works, what was not tested, and every [Proposed] value you used.
 
 ---
 
@@ -14,7 +27,7 @@
 
 | Label | Meaning |
 |--|--|
-| **[Decided]** | From `docs/design/ship-tasks.md`, `docs/CONTEXT.md` 16–17, or Tal directly. Build it |
+| **[Decided]** | From Tal directly, `docs/design/ship-tasks.md` or `docs/CONTEXT.md` 16–17. Build it |
 | **[Proposed]** | A default written for this brief because the design does not say. **Tal has not confirmed it.** Build it as a value in `CONFIG` so it is easy to change, and list it when you report back |
 
 Tal owns the game design; Yasen owns the back end and Azure (`docs/CONTEXT.md` 16). Where `ship-tasks.md` says the rules are Yasen's lane, point 16 is newer.
@@ -69,69 +82,61 @@ Tal owns the game design; Yasen owns the back end and Azure (`docs/CONTEXT.md` 1
 - Each team has **its own copy of the ship**. Only teammates appear on it.
 - **Everyone walks.** No gunner or engineer roles and no role swap (`p.role` is `null`).
 - **Every task is solo**, about 5–10 s, one gesture, with a one-line instruction.
-- The team collects **points** to reach Mars. A task comes back after a short cooldown.
+- **There is no points target and no ceiling.** Each team collects as many points as it can.
+- **A finished task cannot be done again at once. After its own cooldown it needs doing again and pays points again.**
+- **Cooldowns differ by how often the job would really need doing.** Asteroids keep coming, so the gun is ready again much sooner than an engine.
 - Walking away from the station (or closing the task) **cancels** it. Success: green flash and "+15" rises. Failure: red shake, try again.
-- A team leaves the voyage when it reaches the goal, or when the 135 s cap passes.
+- [Proposed, follows from having no target] A team stays in the voyage for the full 135 s, counted from when that team entered it, then goes to Landing.
 
-### 3.2 The 13 tasks [Decided, except the server's minimum time]
+### 3.2 The 13 tasks: points and cooldowns
 
-Task id = room id. Station id = `<room id>-station`.
+Task id = room id. Station id = `<room id>-station`. Points and tasks are [Decided]. **Cooldowns are [Proposed]**, except that the gun must come back faster than the engines, and 10 s for an engine, which is Tal's example. Minimum times are [Proposed].
 
-| Room id | Station | Task | Tier | Points | Minimum time the server accepts [Proposed] |
-|--|--|--|--|--|--|
-| `fusion-core` | Core regulator | Keep the core stable | critical | 15 | 5.5 s |
-| `port-thruster` | Fuel injectors | Prime the injectors | critical | 15 | 3 s |
-| `starboard-thruster` | Thrust valve | Open the valve | critical | 15 | 2 s |
-| `bridge` | Helm | Steer | critical | 15 | 4.5 s |
-| `chart-room` | Star charts | Plot the route | important | 10 | 4.5 s |
-| `power-bay` | Breaker panel | Reset the breakers | important | 10 | 1 s |
-| `hydroponics` | Water pump | Pump the water | important | 10 | 1.5 s |
-| `commons` | Gun console | Shoot the asteroids | gunnery | +2 a hit, −5 a miss | server-run (3.5) |
-| `sick-bay` | Bio scanner | Mix the medicine | support | 5 | 3 s |
-| `lookout` | Telescope | Spot the comet | support | 5 | 0.5 s |
-| `signal-deck` | Antenna relay | Tune in | support | 5 | 1 s |
-| `cargo-hold` | Cargo hatch | Secure the cargo | support | 5 | 1.5 s |
-| `watch-room` | Camera console | Reboot the cameras | support | 5 | 3 s |
+| Room id | Station | Task | Tier | Points | **Cooldown** | Why it comes back then | Minimum time the server accepts |
+|--|--|--|--|--|--|--|--|
+| `commons` | Gun console | Shoot the asteroids | gunnery | +2 a hit, −5 a miss | **4 s** | Rocks never stop | server-run (3.5) |
+| `bridge` | Helm | Steer | critical | 15 | **8 s** | The ship keeps drifting | 4.5 s |
+| `port-thruster` | Fuel injectors | Prime the injectors | critical | 15 | **10 s** | Engines need regular care | 3 s |
+| `starboard-thruster` | Thrust valve | Open the valve | critical | 15 | **10 s** | Engines need regular care | 2 s |
+| `fusion-core` | Core regulator | Keep the core stable | critical | 15 | **12 s** | The core drifts again | 5.5 s |
+| `lookout` | Telescope | Spot the comet | support | 5 | **15 s** | New objects keep appearing | 0.5 s |
+| `power-bay` | Breaker panel | Reset the breakers | important | 10 | **18 s** | Breakers trip now and then | 1 s |
+| `hydroponics` | Water pump | Pump the water | important | 10 | **20 s** | Plants drink slowly | 1.5 s |
+| `signal-deck` | Antenna relay | Tune in | support | 5 | **20 s** | The signal wanders slowly | 1 s |
+| `chart-room` | Star charts | Plot the route | important | 10 | **25 s** | A route lasts a while | 4.5 s |
+| `sick-bay` | Bio scanner | Mix the medicine | support | 5 | **25 s** | Medicine lasts a while | 3 s |
+| `cargo-hold` | Cargo hatch | Secure the cargo | support | 5 | **30 s** | Secured cargo stays put | 1.5 s |
+| `watch-room` | Camera console | Reboot the cameras | support | 5 | **30 s** | Cameras rarely fail | 3 s |
 
-### 3.3 Goal, cooldown and seats
+Put the table in one place, for example `CONFIG.voyage.tasks[room] = {points, cooldown, minSeconds}`.
 
-**[Decided] in the design: "the ship needs 100 points". This does not work as a fixed number.** In a simulation, a team of 10 passes 100 points about 37 s into a 135 s stage, a team of 20 after about 29 s (one player per station, 15 s cooldown). Appendix A has the method.
+### 3.3 Scoring, cooldowns and seats
 
-| Setting | Value [Proposed] |
+| Rule | |
 |--|--|
-| Crew size used below | `round(all players / 3)`, taken once when the first team enters the voyage, **the same for all three teams** |
-| **Goal** | `max(100, 24 × crew)` |
-| **Cooldown** | 15 s per seat, starting when a task is completed (a cancel frees the seat at once) |
-| **Seats per station** | `ceil(crew / 8)` players may do that room's task at the same time, each on their own phone |
-| Gun console | always 2 seats (port and starboard) [Decided] |
-| Race progress | `progress = points / goal` |
-| On screens | "TO MARS 46%" with the raw points beside it; "+15" pop-ups stay as designed |
+| Points | Added when a task is done. No target, no ceiling, never below 0 |
+| Cooldown | Starts when the task is **completed**. It belongs to the station on that team's ship: until it ends **nobody** on the team can do that task. A cancel or time-out starts no cooldown |
+| Seats [Proposed] | One player at a time at each station, so a job just done cannot be done again beside it |
+| Gun console | 2 seats, port and starboard [Decided]; each seat cools down on its own |
+| Race progress [Proposed] | `progress = stageTime / 135`. Points are shown beside it, not mixed into it |
+| On screens | The team's points as a large number; "+15" pop-ups as designed; each cooling station shows the seconds left |
 
-Simulated arrival with these values (quick players | slow players):
+**What the points win [Proposed, ask Tal first].** Every team gets the same 135 s, so without a rule, points would not change who wins. Proposal: in Base, a team walks faster by its voyage points: `speed × (1 + min(0.5, points / 800))`. It needs the same factor in `stages/base.js`, in the phone's movement prediction (`play.js`) and in the bots. Make 800 a `CONFIG` value, and show the bonus when Base starts.
 
-| Crew | Goal | Arrives after |
-|--|--|--|
-| 2 | 100 | 82 s \| 113 s (only 58% arrive) |
-| 4 | 100 | 53 s \| 87 s |
-| 10 | 240 | 53 s \| 83 s |
-| 20 | 480 | 57 s \| 98 s |
-| 40 | 960 | 70 s \| 110 s |
-
-Real first-time players may be slower than the "slow" case. **Tune `24` after the first playtest.**
+**Large teams.** With one player per station there are 14 places per team (12 stations and 2 gun seats). In an earlier simulation with a 15 s cooldown, quick players waited idle 21% of the time in a team of 10, 60% in a team of 20 and 80% in a team of 40. It has not been re-run with the cooldowns above. If the room is large, tell Tal: shorter cooldowns for bigger teams is the smallest change.
 
 ### 3.4 Life of a task (server is in charge)
 
 ```
-free ──take──▶ taken ──done──▶ cooling (15 s) ──▶ free
+free ──take──▶ taken ──done──▶ cooling (that task's cooldown) ──▶ free
                  │
                  └─cancel / walked away / disconnected / frozen / room broke / 30 s passed ──▶ free
 ```
 
-- **Take** is accepted only if: the team is in the voyage; the player is not frozen and holds no other task; `ship.stationAt(p.x, p.y)` is that station; the room is not broken; a seat is free.
-- **Done** is accepted only if the player holds that task and at least the minimum time has passed. The server adds the points.
+- **Take** is accepted only if: the team is in the voyage; the player is not frozen and holds no other task; `ship.stationAt(p.x, p.y)` is that station; the room is not broken; the station is not taken or cooling.
+- **Done** is accepted only if the player holds that task and at least the minimum time has passed. The server adds the points and starts the cooldown.
 - A failed attempt stays on the phone (the screen restarts itself). No message is needed.
 - Cancel if the player's position leaves the station's range. [Proposed] Time out after 30 s.
-- Points never go below 0.
 - **Limit to state in the report:** the mini-games run on the phone, so the server cannot prove a task was really played; it checks position, seat and time only.
 
 ### 3.5 Gun console
@@ -140,14 +145,14 @@ free ──take──▶ taken ──done──▶ cooling (15 s) ──▶ free
 
 - Reuse the logic in `stages/flight.js`: `aim {x, y}`, `fire`, 4 shots a second, hit radius 0.09, a rock every 1.2 s, 4 s to fall.
 - +2 for a hit, −5 for a rock that reaches the bottom.
-- [Proposed] Rocks exist only while at least one seat is taken. Both seats share them. A turn lasts **10 s**; rocks still falling when the last seat empties vanish without penalty. The seat then cools down like any other.
+- [Proposed] Rocks exist only while at least one seat is taken. Both seats share them. A turn lasts **10 s**; rocks still falling when the last seat empties vanish without penalty. The seat then cools down for 4 s.
 - The task is complete when the turn ends (no minimum-time check).
 
 ### 3.6 Moles
 
 - **[Decided]** A sabotage **breaks the room the mole is standing in** (`ship.roomAt`). Same hidden gesture, same 20 s recharge, same "SABOTAGE!" flash for the team.
 - In a corridor nothing happens and the recharge is not used (`sabotage()` returns `false`).
-- [Proposed] A broken room cannot be used; a task running there is cancelled. **Any teammate repairs it** by standing at its station and holding for 2 s (`hold` / `release`, `cfg.fixSeconds`, as in Flight). A repair gives no points and counts in `stats.fixes`.
+- [Proposed] A broken room cannot be used; a task running there is cancelled. **Any teammate repairs it** by standing at its station and holding for 2 s (`hold` / `release`, `cfg.fixSeconds`, as in Flight). A repair gives no points and counts in `stats.fixes`. A cooldown that was running continues.
 - At each mole sabotage, remember where every teammate stood (for the Watch Room).
 - Accusing is unchanged. [Proposed] During the voyage a right verdict's boost gives +50% points for 5 s, and a wrong verdict freezes for **15 s** (not 5) so that Sick Bay is worth doing.
 - Moles can do tasks like anyone else.
@@ -163,13 +168,13 @@ free ──take──▶ taken ──done──▶ cooling (15 s) ──▶ free
 
 ### 3.8 Hull
 
-`hull` came from Flight. [Proposed] Remove it: if a team launches on the cap (today `hull = 70`), set a `damaged` flag instead, which raises that team's voyage goal by 10%. Remove `hull` from the phone and big-screen bars, `summary()` in `cloud.js` and the director.
+`hull` came from Flight, and nothing in the voyage uses it. [Proposed] Remove it: from `launch.js` (a launch on the cap sets `hull = 70`), the phone and big-screen bars, `summary()` in `cloud.js` and the director.
 
 ### 3.9 The director's new job
 
 **[Decided]** The director function stays and chooses what goes wrong (for example which room breaks), harder for the team in the lead.
 
-`summary()` in `cloud.js` sends, per team: `{id, stage, stageTime, progress, broken: [...], open: [rooms that can break]}`.
+`summary()` in `cloud.js` sends, per team: `{id, stage, stageTime, progress, points, broken: [...], open: [rooms that can break]}`.
 
 `decide()` in `src/functions/lib/director.js` answers on `director-events`:
 
@@ -179,7 +184,7 @@ free ──take──▶ taken ──done──▶ cooling (15 s) ──▶ free
 
 [Proposed] rules, once per summary (every 10 s), only for teams in the voyage with `stageTime ≥ 15`:
 
-- Clear leader (more than 0.05 progress ahead): 60% chance of one breakdown. Others: 25%.
+- Clear leader (at least 20 points ahead of the next team): 60% chance of one breakdown. Others: 25%.
 - Never more than 2 broken rooms per team. Choose from `open` at random. Never the gun console.
 - Remove the `flare` and `silent` events: no page shows them today.
 
@@ -187,10 +192,10 @@ free ──take──▶ taken ──done──▶ cooling (15 s) ──▶ free
 
 ### 3.10 Other cases
 
-- Late joiner: smallest team, spawns in Commons. Crew size and goal do not change.
+- Late joiner: smallest team, spawns in Commons.
 - Disconnect or reset: free the seat.
-- Cap passed before the goal: the team goes to Landing anyway.
-- Results and awards keep their four keys (`shaker`, `gunner` = hits, `mechanic` = repairs, `builder`). Add `stats.tasks` and `stats.points` so the results file records them.
+- When the 135 s end, running tasks are dropped without points and the team goes to Landing.
+- Results and awards keep their four keys (`shaker`, `gunner` = hits, `mechanic` = repairs, `builder`). Add `stats.tasks` and `stats.points`, and each team's voyage points in `result.podium`, so the results file records them. [Proposed] Show the team points on the podium.
 
 ---
 
@@ -200,11 +205,11 @@ New file `src/game-server/stages/voyage.js`, using the parts in `stages/README.m
 
 | Part | Does |
 |--|--|
-| `fields()` | `points: 0, goal: 100, seats: {}, broken: new Set(), rocks: [], lastSabotage: null` |
-| `enter` | Fix crew size, goal and seats; clear seats, cooldowns, broken rooms and rocks |
+| `fields()` | `points: 0, seats: {}, cooling: {}, broken: new Set(), rocks: [], lastSabotage: null` |
+| `enter` | Clear points, seats, cooldowns, broken rooms and rocks |
 | `place` | `role = null`, no task, `g.ship.spawnPoint(index)` |
-| `tick` | Move and spawn rocks, handle task time-outs and walk-aways, repairs, gun turns; return `points >= goal || late` |
-| `progress` | `points / goal` |
+| `tick` | Count down cooldowns, move and spawn rocks, handle task time-outs and walk-aways, repairs, gun turns; return `late` (the stage ends on the cap only) |
+| `progress` | `stageTime / cap` |
 | `input` | `move`, `task`, `taskDone`, `taskCancel`, `hold`, `aim`, `fire` |
 | `sabotage` | 3.6 |
 | `director` | 3.9 |
@@ -213,7 +218,8 @@ New file `src/game-server/stages/voyage.js`, using the parts in `stages/README.m
 
 Changes outside the stage file:
 
-- `game.js`: new caps and total; a way to send a message to **one phone** (the state goes to everyone, and today only `secret` is private), for example `g.tell(playerId, msg)` plus `game.drainPrivate()`; add `task` to each player in `snapshot()`; stats `tasks`, `points`.
+- `game.js`: new caps, total and task table; a way to send a message to **one phone** (the state goes to everyone, and today only `secret` is private), for example `g.tell(playerId, msg)` plus `game.drainPrivate()`; add `task` to each player in `snapshot()`; stats `tasks`, `points`.
+- `stages/base.js`: the speed bonus from voyage points, if Tal accepts it.
 - `server.js`: deliver the private messages to that player's socket.
 - `bots.js`: a voyage branch: pick a free station (nearer and worth more is better), walk with `path()`, take it, wait 5–10 s, finish 85% of the time, otherwise cancel; aim and fire at the gun console; some bots repair broken rooms; mole bots sabotage while inside a room.
 - When switching `stages/index.js`: delete `flight.js` after moving the gun logic.
@@ -238,17 +244,17 @@ Changes outside the stage file:
 ```json
 {"type":"task","room":"power-bay","ok":true,"seed":48213}
 {"type":"task","room":"power-bay","ok":false,"why":"far|busy|cooling|broken|frozen"}
-{"type":"taskEnd","room":"commons","points":6,"why":"done|cancelled|broke|timeout"}
+{"type":"taskEnd","room":"commons","points":6,"why":"done|cancelled|broke|timeout|stageOver"}
 {"type":"clue","room":"bridge","feeds":[{"room":"bridge","players":[{"id":"p3","x":1500,"y":400}]}]}
 ```
 
 ### State, 10 times a second
 
-Per team, only rooms that are not completely free are listed, to keep the message small:
+Per team, only stations that are not free are listed, to keep the message small. `cooling` is the seconds left; the gun console has one value per busy seat:
 
 ```json
-"voyage": {"points": 86, "goal": 240, "seats": 2,
-  "stations": {"power-bay": {"taken": 1}, "bridge": {"cooling": [8.5]}, "lookout": {"broken": true}},
+"voyage": {"points": 186,
+  "stations": {"power-bay": {"taken": 1}, "bridge": {"cooling": 6.5}, "commons": {"taken": 1, "cooling": [2.1]}, "lookout": {"broken": true}},
   "rocks": [{"id": "a9", "x": 0.4, "y": 0.7}]}
 ```
 
@@ -256,14 +262,14 @@ Per player, add `"task": null | "power-bay"`.
 
 ### Events
 
-New: `taskStart {team, playerId, room}`, `taskDone {team, playerId, room, points}`, `broke {team, room}`, `repaired {team, room, playerId}`, `arrived {team}`. Keep `hit`, `impact`, `sabotaged`. Remove `fault`, `fixed`, `swap`, `wave`, `room`.
+New: `taskStart {team, playerId, room}`, `taskDone {team, playerId, room, points}`, `ready {team, room}` (a cooldown ended), `broke {team, room}`, `repaired {team, room, playerId}`. Keep `hit`, `impact`, `sabotaged`, `stage`. Remove `fault`, `fixed`, `swap`, `wave`, `room`.
 
 ---
 
 ## 6. Phone (`public/play`)
 
-1. **Walking view for everyone** (today only engineers): `V.drawShipView` with all teammates, `alarm` = broken rooms. Replace the HULL/PLANET bars with one **TO MARS** bar.
-2. **Points chips** on available stations, in the tier colour, plus an arrow to the nearest useful one. The chip drawing is in `tasks/art/sheet.js` (`shipMap`); move it into a shared function.
+1. **Walking view for everyone** (today only engineers): `V.drawShipView` with all teammates, `alarm` = broken rooms. Replace the HULL/PLANET bars with the **team's points** and the time left.
+2. **Points chips** on free stations, in the tier colour, plus an arrow to the nearest useful one. A cooling station shows a grey chip with the seconds left. The chip drawing is in `tasks/art/sheet.js` (`shipMap`); move it into a shared function.
 3. **One action button** near a station: `START +15`; `HOLD TO REPAIR` if broken; disabled `BUSY` or `WAIT 8` otherwise.
 4. **Task overlay:** on `task ok`, cover the screen with a 180 × 360 canvas (pixelated, full height) and run the existing screen. A close button sends `taskCancel`. Hide the joystick.
 5. Remove the gunner and engineer code: roles, `swap`, tilt-by-role, FIRE controls (they live in the task screen now).
@@ -284,7 +290,8 @@ ctx.putImageData(new ImageData(new Uint8ClampedArray(picture.data.buffer), 180, 
 ```
 
 - When `runner.status` first becomes `"done"`: send `taskDone`, close the overlay after 0.8 s (before its "tap to play again" accepts a tap). `"fail"` restarts by itself.
-- If the server answers with `taskEnd` first (broke, timed out), close at once.
+- If the server answers with `taskEnd` first (broke, timed out, stage over), close at once.
+- The screens show a fixed "+points". With a boost the server may pay more: show the server's number on the walking view.
 
 ### Two screens need server data (small changes in `public/tasks`)
 
@@ -303,8 +310,8 @@ All other screens work unchanged with the server's seed.
 
 - New `voyage(g)` scene in `lanes.js`, replacing `flight(g)`.
 - Draw the ship **as it is, not rotated.** A lane is 640 × 970: show world rectangle x 70–1625, y −5–895, scaled to the width (about 0.41, 370 px tall). `screen/main.js` already builds `ship.art`.
-- Around it: a large TO MARS bar, points and goal, the latest "+15 NAME" lines.
-- Available station: sign (`A.badge(room)`) and points chip, lit. Broken: red alarm (`art.draw` `alarm`). Teammates as heads moving on the map.
+- Around it: the **team's points** as the largest number, its rank among the three, the time left, and the latest "+15 NAME" lines.
+- Free station: sign (`A.badge(room)`) and points chip, lit. Cooling: dim, with the seconds left. Broken: red alarm (`art.draw` `alarm`). Teammates as heads moving on the map.
 - `+15` rising from the room on `taskDone`; alarm sound on `broke`; update `onEvent` in `screen/main.js`; race strip label VOYAGE.
 - One art instance drawn three times per frame shares its door animation. Check the frame rate on the presentation laptop.
 
@@ -317,9 +324,10 @@ All other screens work unchanged with the server's seed.
 | Map | The gun console station is reachable from spawn (section 1) |
 | Take | Refused when far, frozen, broken, busy, cooling; accepted otherwise |
 | Done | Refused too early or without the task; points added once |
-| Goal | Same for the three teams; team leaves at the goal and at the cap |
-| Cooldown and seats | Seat count by crew size; seat back after 15 s; cancel frees at once |
-| Gun | +2, −5, floor 0, no rocks without a gunner |
+| Cooldown | Each task has its own; refused during it for every teammate; free again after it and pays again; a cancel starts none |
+| No ceiling | Points keep rising past 100; the stage ends only on the cap |
+| Gun | +2, −5, floor 0, no rocks without a gunner, seat back after 4 s |
+| Base bonus | Speed factor from points, capped (if accepted) |
 | Sabotage and repair | Room under the mole breaks; corridor does nothing; repair after 2 s |
 | Director | Clamped and validated; rewrite the director tests (one in `game.test.js`, two in `functions.test.js`) |
 | Secrets | `snapshot()` never says who the moles are; the clue goes to one phone |
@@ -335,12 +343,12 @@ All other screens work unchanged with the server's seed.
 | Step | Content | Needed for Monday |
 |--|--|--|
 | 0 | Fix the blocked Commons (section 1) | Yes |
-| 1 | Protocol, `voyage.js` (walk, take, done, goal, cooldown, gun), bots, tests. Flight stays in the list | Yes |
+| 1 | Protocol, `voyage.js` (walk, take, done, points, per-task cooldowns, gun), bots, tests. Flight stays in the list | Yes |
 | 2 | Phone: walking for all, station button, task overlay, gun server mode | Yes |
 | 3 | Big screen lane | Yes |
-| 4 | Switch the stage list, full game with bots, then real phones, deploy to Azure. Then change any slide in `docs/presentation/slides/` that names Flight or the director's job, and tell Yasen | Yes |
+| 4 | What points win (once Tal has answered). Switch the stage list, full game with bots, then real phones, deploy to Azure. Then change any slide in `docs/presentation/slides/` that names Flight or the director's job, and tell Yasen | Yes |
 | 5 | Sabotage and repair, director's new job, the three extra effects | If steps 0–4 are solid; sabotage first |
-| 6 | Update `GAME.md`, `PLAN.md`, page READMEs, delete Flight, tune the goal; cite the image the ship's floor plan was traced from | After the demo is safe |
+| 6 | Update `GAME.md`, `PLAN.md`, `ship-tasks.md`, page READMEs, delete Flight, tune points and cooldowns; cite the image the ship's floor plan was traced from | After the demo is safe |
 
 **If step 5 is not done:** moles have no move in the voyage and the director has no job. Do not present either as working; a function with no job counts against the Azure grade (`docs/CONTEXT.md` 16).
 
@@ -350,27 +358,25 @@ All other screens work unchanged with the server's seed.
 
 ## 10. For Tal to confirm
 
-1. Goal `24 × crew` (at least 100) in place of a fixed 100.
-2. 15 s cooldown; `ceil(crew / 8)` players per station.
-3. Total 285 s; 45 shakes to fill the rocket.
-4. Gun: 10 s turns, rocks only while someone sits there.
-5. Broken rooms: unusable, repaired by a 2 s hold, no points.
-6. Boost +50%; freeze 15 s.
-7. Sick Bay, Watch Room and Lookout effects (3.7).
-8. Hull replaced by a 10% higher goal.
-9. Director chances (60% leader, 25% others, at most 2 broken); flare and silence removed.
+1. **What the points win.** Proposed: faster walking in Base, up to +50% (3.3). **Ask before building.**
+2. The cooldown for each task (3.2).
+3. One player per station, even in large teams (3.3).
+4. Every team stays the full 135 s (3.1).
+5. Total 285 s; 45 shakes to fill the rocket.
+6. Gun: 10 s turns, rocks only while someone sits there.
+7. Broken rooms: unusable, repaired by a 2 s hold, no points.
+8. Boost +50%; freeze 15 s.
+9. Sick Bay, Watch Room and Lookout effects (3.7).
+10. Hull removed.
+11. Director chances (60% leader, 25% others, at most 2 broken); flare and silence removed.
 
 ---
 
-## Appendix A: how the balance numbers were made
+## Appendix A: walking distances
 
-A simulation on 28 Nov in a headless browser, 200–300 runs per row. **It is a model, not a playtest.**
+Real shortest paths on `ship-map.json` at 120 units a second, measured on 28 Nov in a browser. Between two stations: median 9.2 s, shortest 1.2 s, longest 18.4 s. From spawn to the farthest (Cargo Hold) 15.6 s. A walk takes about as long as a task, so nearby stations with short cooldowns (Bridge, the gun) can be farmed: watch for it in the playtest and tune the cooldowns.
 
-- Walking distances: real shortest paths on `ship-map.json` at 120 units a second. Between two stations: median 9.2 s, shortest 1.2 s, longest 18.4 s. From spawn to the farthest (Cargo Hold) 15.6 s.
-- Quick players: tasks 5–10 s, 85% success, 1.5 s to start. Slow players: 8–14 s, 70% success, 4 s to start, 80% walking speed.
-- Each idle player picks a free station, preferring more points and shorter walks. Gun turns score a random −2 to +8.
-
-A walk takes about as long as a task. If the stage feels slow, raise the walking speed for the voyage and raise the goal with it.
+The idle figures in 3.3 come from a model, not a playtest: tasks 5–10 s, 85% success, one player per station, 15 s cooldown.
 
 ## Appendix B: task screens as played by a script
 
