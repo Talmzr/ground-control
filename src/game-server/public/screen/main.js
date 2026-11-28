@@ -94,8 +94,8 @@ function onEvent(e, t, teams) {
       if (e.stage === "landing") lane.touch = null;
       if (e.stage !== "done" && e.stage !== "draw") banner(e.team, STAGE_NAME[e.stage], C.amber[1]);
       break;
-    case "fault": play("alarm", 0.4); break;
-    case "fixed": play("fixed"); break;
+    case "fault": case "broke": play("alarm", 0.4); break;
+    case "fixed": case "repaired": play("fixed"); break;
     case "impact": {
       if (teams[e.team]?.stage === "voyage") { play("boom"); break; } // the gun console's rocks are on the phones only
       const r = lane.rocks.get(e.asteroid);

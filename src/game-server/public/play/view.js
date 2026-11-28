@@ -314,9 +314,7 @@ export function drawLane(ctx, w, h, { team, color, aim, others, since, time }) {
 }
 
 function flightHud(ctx, w, team) {
-  const half = (w - 36) / 2;
-  bar(ctx, 12, 10, half, 18, team.hull / 100, team.hull > 50 ? C.green[0] : C.red[0], "HULL");
-  bar(ctx, 24 + half, 10, half, 18, team.distance / 100, C.blue[0], "PLANET");
+  bar(ctx, 12, 10, w - 24, 18, team.distance / 100, C.blue[0], "PLANET");
 }
 
 /** Voyage: the team's points (the score is all the voyage gives). */
@@ -389,7 +387,8 @@ function arrowTo(ctx, from, to, color, time) {
 
 export function drawShipView(ctx, w, h, dpr, { art, pos, crew, team, target, time }) {
   const k = follow(ctx, w, h, dpr, pos, 220);
-  art.draw(ctx, { scale: k, time, players: crew, alarm: new Set(team.faults ?? []), names: true });
+  const broken = Object.keys(team.voyage?.stations ?? {}).filter((r) => team.voyage.stations[r].broken);
+  art.draw(ctx, { scale: k, time, players: crew, alarm: new Set(team.voyage ? broken : team.faults ?? []), names: true });
   if (target) arrowTo(ctx, pos, target, "#e8483a", time);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (team.voyage) voyageHud(ctx, w, team);

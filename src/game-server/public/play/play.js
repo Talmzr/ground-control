@@ -29,6 +29,7 @@ let ws = null;
 let playerId = null;
 let token = store.get("token");
 let secret = null;
+let clue = null; // the Watch Room's camera feeds, for this phone only
 let state = null;
 let stateAt = 0;
 let result = null;
@@ -73,7 +74,9 @@ function onMessage(msg) {
     renderSecret();
   } else if (msg.type === "task") {
     if (msg.ok) openTask(msg.room, msg.seed);
-    else flash({ cooling: "NOT YET", busy: "TAKEN", far: "TOO FAR" }[msg.why] ?? "NOT NOW", "#8a2926e6");
+    else flash({ cooling: "NOT YET", busy: "TAKEN", far: "TOO FAR", broken: "BROKEN" }[msg.why] ?? "NOT NOW", "#8a2926e6");
+  } else if (msg.type === "clue") {
+    clue = msg;
   } else if (msg.type === "taskEnd") {
     closeTask();
     if (msg.why === "done") flash(`+${msg.points}`, "#2f5a28e6");
@@ -413,10 +416,18 @@ function buildControls(stage, role, landing, team) {
     box.append(col);
     controls.act = act;
     if (stage === "voyage") {
+      // START a task, or HOLD TO REPAIR a broken room (as Flight's hold to fix).
       press(act, () => {
         const s = ship?.stationAt(local.x, local.y);
-        if (s) send({ type: "task", room: s.room });
+        if (s && myTeam()?.voyage?.stations[s.room]?.broken) {
+          fixStart = performance.now();
+          send({ type: "hold", targetId: s.id });
+        } else if (s) send({ type: "task", room: s.room });
         buzz(20);
+      }, () => {
+        if (!fixStart) return;
+        fixStart = null;
+        send({ type: "release" });
       });
     } else if (stage === "flight") {
       press(act, () => {
@@ -526,7 +537,7 @@ function updateInput(dt, now) {
 
   if (local && (stage === "base" || stage === "voyage" || (stage === "flight" && role === "engineer"))) {
     const v = walkVector();
-    if ((v.x || v.y) && !p.frozen && !(stage === "flight" && fixStart) && !taskOpen) {
+    if ((v.x || v.y) && !p.frozen && !fixStart && !taskOpen) {
       const garage = team.mars && team.modules.some((m) => m.kind === "garage" && m.state === "running") ? 1.15 : 1; // CONFIG.mars.garageSpeed
       const step = 120 * (stage === "base" && team.site === "plain" ? 1.4 : 1) * (stage === "base" ? garage : 1) * dt; // game.js walkSpeed
       local = stage === "flight" || stage === "voyage"
@@ -552,8 +563,14 @@ function updateInput(dt, now) {
     // One button at a station: START +points, or why not now.
     const s = ship?.stationAt(local.x, local.y);
     const info = (s && team.voyage?.stations[s.room]) || {};
+    if (!info.broken && fixStart) { // walked off, or someone repaired it
+      fixStart = null;
+      send({ type: "release" });
+    }
+    act.style.setProperty("--p", fixStart ? Math.min(1, (now - fixStart) / 2000) : 0);
     let text = null;
-    if (s && s.room === "commons") {
+    if (info.broken) text = "HOLD TO REPAIR";
+    else if (s && s.room === "commons") {
       const cooling = info.cooling ?? [];
       text = (info.taken ?? 0) + cooling.length >= 2 ? (cooling.length ? `WAIT ${Math.ceil(Math.min(...cooling))}` : "BUSY") : "START +2/HIT";
     } else if (s) text = info.taken ? "BUSY" : info.cooling ? `WAIT ${Math.ceil(info.cooling)}` : `START +${POINTS[s.room] ?? 0}`;
@@ -724,7 +741,12 @@ function openTask(room, seed) {
     aim: (a) => { aim = a; },
     fire: () => send({ type: "fire" }),
   } : null;
-  const runner = createRunner(task, seed, link);
+  // The Watch Room shows the clue the server sent just before "task ok", with names instead of ids.
+  const feeds = room === "watch-room" && clue && {
+    room: clue.room,
+    feeds: clue.feeds.map((f) => ({ room: f.room, players: f.players.map((w) => ({ ...w, name: state.players.find((o) => o.id === w.id)?.name ?? "?" })) })),
+  };
+  const runner = createRunner(task, seed, link || feeds || null);
   const ctx = canvas.getContext("2d");
   const point = (e) => {
     const r = canvas.getBoundingClientRect();
@@ -805,8 +827,8 @@ function onEvent(e) {
   } else if (e.type === "impact") {
     kick = 1;
     buzz(120);
-  } else if (e.type === "fault") buzz(40);
-  else if (e.type === "fixed" && e.playerId === p.id) {
+  } else if (e.type === "fault" || e.type === "broke") buzz(40);
+  else if ((e.type === "fixed" || e.type === "repaired") && e.playerId === p.id) {
     fixStart = null;
     buzz([30, 30, 30]);
   } else if (e.type === "hit" && e.playerId === p.id) buzz(25);

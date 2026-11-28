@@ -430,7 +430,7 @@ export const cargoHold = {
 
 // ---------- Watch room: set the switches, get the camera feeds back ----------
 
-const FEEDS = ["BRIDGE", "COMMONS", "POWER BAY", "CARGO HOLD"];
+const DEMO_FEEDS = ["BRIDGE", "COMMONS", "POWER BAY", "CARGO HOLD"];
 const NAMES = ["ZOE", "LEO", "MIA", "SAM", "ANA", "BEN", "IVY", "MAX"];
 const SCREEN = (i) => ({ x: 8 + (i % 2) * 84, y: 66 + Math.floor(i / 2) * 68, w: 80, h: 64 });
 const SWITCH_X = [42, 90, 138];
@@ -438,17 +438,21 @@ const SWITCH_X = [42, 90, 138];
 export const watchRoom = {
   id: "watch-room", room: "WATCH ROOM", station: "CAMERA CONSOLE", sign: "CAMERA", name: "REBOOT THE CAMERAS",
   hint: "SET SWITCHES TO THE PATTERN", points: 5, tier: "support",
-  create(rand) {
+  /** clue (in the game, play.js): {room, feeds:[{room, players:[{name}]}]} from the server; without it, made-up feeds. */
+  create(rand, clue = null) {
     const wanted = [rand() < 0.5, rand() < 0.5, rand() < 0.5];
     const now = wanted.map((w) => !w);
     now[Math.floor(rand() * 3)] = rand() < 0.5;
     if (now.every((n, i) => n === wanted[i])) now[0] = !now[0];
-    const broken = Math.floor(rand() * 4);
+    const real = clue?.feeds?.length === 4;
+    const FEEDS = real ? clue.feeds.map((f) => f.room.replace(/-/g, " ").toUpperCase()).map((n) => (n.length > 10 ? n.split(" ")[0] : n)) : DEMO_FEEDS;
+    const broken = real ? clue.feeds.findIndex((f) => f.room === clue.room) : Math.floor(rand() * 4);
     const names = shuffled(NAMES, rand);
     const people = FEEDS.map((_, i) => (i === broken ? [[24, 24]] : [[18, 26], [54, 22]].slice(0, 1 + Math.floor(rand() * 2))));
     const s = { t: 0, now, boot: null };
     let next = 0;
-    const cast = people.map((spots) => spots.map(([x, y]) => ({ x: x + Math.floor(rand() * 8) - 4, y: y + Math.floor(rand() * 8) - 4, name: names[next++] })));
+    const SPOTS = [[18, 26], [54, 22], [36, 6]]; // shortcut: at most 3 people a feed are drawn
+    const cast = real ? clue.feeds.map((f) => f.players.slice(0, 3).map((w, k) => ({ x: SPOTS[k][0], y: SPOTS[k][1], name: String(w.name).slice(0, 5).toUpperCase() }))) : people.map((spots) => spots.map(([x, y]) => ({ x: x + Math.floor(rand() * 8) - 4, y: y + Math.floor(rand() * 8) - 4, name: names[next++] })));
     return {
       state: s,
       wanted,

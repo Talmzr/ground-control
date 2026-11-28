@@ -100,7 +100,7 @@ const ROCK_SIZE = [14, 10, 7]; // design-pixel radius for asteroid kinds 0, 1, 2
 function flight(g) {
   const { ctx, team, lane, t, crew } = g;
   ctx.drawImage(A.backdrop("flight"), 0, 0, LW, LH);
-  const off = (t * (120 + team.hull * 2)) % LH;
+  const off = (t * 320) % LH;
   ctx.drawImage(A.streaks(), 0, off - LH, LW, LH);
   ctx.drawImage(A.streaks(), 0, off, LW, LH);
 
@@ -140,8 +140,7 @@ function flight(g) {
     drawHead(ctx, c.p, s.x + 15, s.y - 15, 8, 0, TEAM[team.id].color);
   }
 
-  bar(ctx, 20, 70, 280, 22, team.hull / 100, team.hull > 50 ? C.green[0] : C.red[0], "HULL");
-  bar(ctx, 340, 70, 280, 22, team.distance / 100, C.blue[0], "DIST");
+  bar(ctx, 20, 70, 600, 22, team.distance / 100, C.blue[0], "DIST");
 }
 
 // ---------- 2 Voyage: the team's ship from inside, its stations and points ----------
@@ -157,6 +156,7 @@ function voyage(g) {
   const { ctx, team, lane, t, crew, ship } = g;
   ctx.drawImage(A.backdrop("flight"), 0, 0, LW, LH);
   const v = team.voyage ?? { points: 0, stations: {}, rocks: [] };
+  const broken = new Set(Object.keys(v.stations).filter((r) => v.stations[r].broken)); // red alarm until repaired
 
   // The ship as it is (not rotated), scaled to the lane's width.
   if (ship.art) {
@@ -170,7 +170,7 @@ function voyage(g) {
       return drawImage.call(this, img, ...a);
     };
     try {
-      ship.art.draw(ctx, { scale: VK * g.px, time: t, alarm: new Set(), names: false, players: [] });
+      ship.art.draw(ctx, { scale: VK * g.px, time: t, alarm: broken, names: false, players: [] });
     } finally {
       delete ctx.drawImage;
     }
@@ -186,6 +186,7 @@ function voyage(g) {
     put(ctx, A.badge(s.room), at.x, at.y, 1);
     ctx.globalAlpha = 1;
     if (cooling) text(ctx, Math.ceil(cooling), at.x, at.y, 3, "#ffffff");
+    else if (info.broken) text(ctx, "REPAIR", at.x, at.y - 24, 2, C.red[1]);
     else if (!info.taken) text(ctx, VPOINTS[s.room] ?? "", at.x, at.y - 24, 2, C.amber[1]);
   }
 
