@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Ground Control: Mars art drafts</title>
+<style>
+  html, body { margin: 0; background: #07080d; color: #d9d4ca; font: bold 13px monospace; }
+  canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+  nav { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; }
+  nav a { color: #1b1b21; background: #d9d4ca; border: 2px solid #fff; padding: 5px 10px; text-decoration: none; }
+  .shot nav { display: none; }
+  .shot canvas { width: auto; }
+</style>
+</head>
+<body>
+<nav></nav>
+<script type="module">
+// Pictures only, like /stage-drafts: ?sheet=<name> draws one sheet; ?shot hides the links for saving it.
+import { SHEETS } from "./art/sheets.js";
+
+const params = new URLSearchParams(location.search);
+const name = params.get("sheet") in SHEETS ? params.get("sheet") : "tasks-assembly";
+document.body.classList.toggle("shot", params.has("shot"));
+for (const sheet of Object.keys(SHEETS)) {
+  document.querySelector("nav").append(Object.assign(document.createElement("a"), { href: `?sheet=${sheet}`, textContent: sheet.toUpperCase().replace("-", " ") }));
+}
+await import("../common/head.js"); // the crew's heads, before anything is drawn
+await new Promise((done) => setTimeout(done, 100));
+document.body.append(SHEETS[name]());
+document.title = `${name} ready`;
+</script>
+</body>
+</html>
