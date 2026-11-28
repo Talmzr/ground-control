@@ -7,7 +7,7 @@ import { signBoxes } from "./interior.js";
 const tone = (name) => C[name] ?? name;
 
 /** Drawing tools that paint into one piece. `fx` collects lamps and animations. */
-function tools(p, fx) {
+export function tools(p, fx) {
   const t = {
     rect: (x, y, w, h, color) => p.rect(x, y, w, h, color),
     disc: (x, y, r, color, ry) => p.disc(x, y, r, color, ry),

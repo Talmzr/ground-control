@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Ground Control: ship tasks</title>
+<style>
+  html, body { margin: 0; background: #07080d; color: #d9d4ca; font: bold 13px ui-monospace, Consolas, monospace; }
+  canvas { display: block; image-rendering: pixelated; }
+  a { color: #1b1b21; background: #d9d4ca; border: 2px solid #fff; padding: 6px 10px; text-decoration: none; }
+  h1 { font-size: 16px; text-align: center; margin: 16px 8px 4px; }
+  p { text-align: center; margin: 4px 8px 12px; color: #8e949e; }
+  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; padding: 12px; max-width: 1200px; margin: auto; }
+  #grid a { background: #15141b; border-color: #5a5f69; padding: 3px; }
+  #grid canvas { width: 100%; height: auto; }
+  .play { height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; overflow: hidden; }
+  .play canvas { touch-action: none; user-select: none; -webkit-user-select: none; width: min(100vw, calc((100dvh - 44px) / 2)); aspect-ratio: 1 / 2; }
+  .play nav { display: flex; gap: 8px; height: 36px; align-items: center; }
+  .shot canvas { width: auto; }
+</style>
+</head>
+<body>
+<script type="module">
+// ?task=<room id> plays one task; ?sheet=1 or ?sheet=2 builds a contact sheet; nothing lists all thirteen.
+// These are front-end designs only: nothing here talks to the game server.
+import { TASKS, createRunner } from "./art/index.js";
+import { H, W } from "./art/screen.js";
+import { posed, sheet } from "./art/sheet.js";
+
+const params = new URLSearchParams(location.search);
+const task = TASKS.find((t) => t.id === params.get("task"));
+
+if (params.has("sheet")) {
+  document.body.classList.add("shot");
+  document.body.append(await sheet(Number(params.get("sheet"))));
+  document.title = "sheet ready";
+} else if (task) {
+  play(task);
+} else {
+  document.body.innerHTML = `<h1>THE 13 SHIP TASKS</h1><p>Tap one to try it.</p><div id="grid"></div>`;
+  for (const t of TASKS) {
+    const link = Object.assign(document.createElement("a"), { href: `?task=${t.id}`, title: `${t.room}: ${t.name}` });
+    link.append(posed(t));
+    document.getElementById("grid").append(link);
+  }
+}
+
+function play(task) {
+  const at = TASKS.indexOf(task);
+  const link = (step) => `?task=${TASKS[(at + step + TASKS.length) % TASKS.length].id}`;
+  document.body.innerHTML = `<div class="play"><nav><a href="${link(-1)}">PREV</a><a href="./">ALL TASKS</a><a href="${link(1)}">NEXT</a></nav></div>`;
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  canvas.setAttribute("aria-label", `${task.room}: ${task.name}`);
+  document.querySelector(".play").append(canvas);
+  const ctx = canvas.getContext("2d");
+  const runner = createRunner(task, Math.floor(Math.random() * 1e6));
+
+  const point = (e) => {
+    const r = canvas.getBoundingClientRect();
+    return [((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * H];
+  };
+  let asked = false;
+  canvas.onpointerdown = (e) => {
+    e.preventDefault();
+    canvas.setPointerCapture(e.pointerId);
+    // iPhones ask for tilt permission, and only on a tap.
+    if (!asked && runner.game.tilt) {
+      asked = true;
+      DeviceOrientationEvent?.requestPermission?.().catch(() => {});
+    }
+    runner.down(...point(e));
+  };
+  canvas.onpointermove = (e) => runner.move(...point(e));
+  canvas.onpointerup = canvas.onpointercancel = (e) => runner.up(...point(e));
+  addEventListener("deviceorientation", (e) => e.gamma !== null && runner.game.tilt?.(e.gamma, e.beta));
+
+  // Keyboard, for trying it on a laptop: arrows steer or aim, space presses the first button.
+  const held = new Set();
+  addEventListener("keydown", (e) => {
+    held.add(e.key);
+    if (e.key === " " && !e.repeat && !runner.game.keys) runner.game.buttons?.[0].press?.();
+    if (e.key === " " || e.key.startsWith("Arrow")) e.preventDefault();
+  });
+  addEventListener("keyup", (e) => held.delete(e.key));
+
+  let last = performance.now();
+  const frame = (now) => {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    if (runner.status === "play") runner.game.keys?.(held);
+    runner.step(dt);
+    const { picture, shake } = runner.render();
+    ctx.fillStyle = "#07080d";
+    ctx.fillRect(0, 0, W, H);
+    ctx.putImageData(new ImageData(new Uint8ClampedArray(picture.data.buffer), W, H), shake, 0);
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+  window.runner = runner; // for checks in the browser console
+}
+</script>
+</body>
+</html>

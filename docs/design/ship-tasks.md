@@ -2,6 +2,14 @@
 
 Ideas only, for Tal to draw the designs. Nothing here is built yet, and the game rules are Yasen's lane: agree before implementing.
 
+## The designs
+
+Drawn and playable on their own in [src/game-server/public/tasks/](../../src/game-server/public/tasks/) (front end only; no game rules changed). The gun console keeps the old Flight stage shooting as it was, as one 10 second turn.
+
+![The critical and important tasks](ship-tasks/tasks-main.png)
+
+![The gun console, the support tasks and the ship](ship-tasks/tasks-support.png)
+
 ## The change
 
 The Flight stage (asteroid shooting for the whole team) goes. Shooting becomes **one task** among 13, at a gun console in Commons. Its time goes to a **ship voyage**: everyone walks the ship on their phone and does tasks in the rooms.
