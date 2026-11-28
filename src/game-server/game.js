@@ -25,7 +25,7 @@ export const CONFIG = {
   boostSeconds: 5,
   // The winner is the team with the most points (Tal, 28 Nov). Leaving a race stage first, second, third pays these.
   placePoints: [10, 5, 0],
-  placeStages: ["launch", "landing", "base"],
+  placeStages: ["launch", "landing"], // Mars pays its own "base built" bonus when every module runs (stages/mars.js)
   // Mars base (stages/mars.js, docs/design/mars-tasks.md). Numbers are starting points to tune in play.
   mars: {
     lander: { x: 480, y: 1400 },

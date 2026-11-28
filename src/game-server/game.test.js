@@ -52,7 +52,7 @@ test("30 bots play a whole game: every team builds its base inside 5 minutes, an
   assert.equal(leaked, false);
   const { podium, moles } = game.result();
   assert.deepEqual(podium.map((p) => p.place), [1, 2, 3]);
-  for (const p of podium) assert.ok(p.finish !== null && p.finish <= game.cfg.total, `${p.team} finished at ${p.finish}`);
+  for (const p of podium) assert.ok(p.points > 0, `${p.team} scored`); // Mars runs to the end; "finish" = every module running
   assert.equal(moles.length, 3);
 });
 
@@ -147,8 +147,8 @@ test("stages are plug-in: the race still finishes with the voyage stage taken ou
     game.tick(0.1);
     for (const e of game.drain()) if (e.type === "stage") seen.add(e.stage);
   }
-  assert.deepEqual([...seen], ["draw", "launch", "landing", "base", "done"]);
-  assert.ok(game.result().podium.every((t) => t.finish !== null));
+  assert.deepEqual([...seen], ["draw", "launch", "landing", "base"]); // Mars runs until the game ends
+  assert.equal(game.phase, "over");
 });
 
 test("ship map: every station can be walked to from spawn, the gun console at the bottom of Commons too", () => {

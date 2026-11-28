@@ -59,7 +59,7 @@ Vote one of 3 sites (10 s), then every phone gets a sliding bar: tap BRAKE in th
 ★ Each site changes the base stage: **Ice crater** (4 modules instead of 5), **Flat plain** (walk faster), **Ridge** (the lander is closer to the plots).
 
 ## Stage 4: Base
-Carry modules from the lander to the plots: walk to one, hold to lift, walk, release. Big modules need two carriers. Fifth module placed = flag planted = **finish**.
+**Build it and bring it to life** (28 Nov; rules: [design/mars-tasks.md](design/mars-tasks.md), art: `public/mars-drafts`, code: `stages/mars.js`). Carry each module from the lander to a plot near it (+5), then anyone starts it with a short task on the phone (+10): seal the habitat airlock, unfold and aim the solar panel, plant the greenhouse seeds, aim the antenna at Earth, plug in the garage rover. Then keep it running: drill ice (+2), Solar makes batteries; ice + battery to the greenhouse (+5 each) grows food in 10 s; food to the habitat (+15, +5 more with the antenna). A running garage makes the team 15% faster. The first teams with every module running get 10 / 5 / 0; everyone keeps scoring until the game ends. A mole's "loose bolts" stops the nearest running module (starting it again pays nothing).
 ★ **Dust devil:** the director sends one across the lane; anyone it touches drops what they carry.
 ★ **Finished teams** do not just wait: their taps send fireworks over their base, and they can watch the others struggle.
 

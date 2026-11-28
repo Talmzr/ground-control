@@ -105,7 +105,16 @@ function onEvent(e, t, teams) {
       play("boom");
       break;
     }
+    case "scored": { // Mars: every point scored, as a feed line and a "+N" rising where it happened
+      const who = state?.players.find((q) => q.id === e.playerId);
+      lane.feed = [...(lane.feed ?? []), { text: `+${e.points} ${nameOf(e.playerId)}`, t0: t }];
+      if (who) lane.marsPops = [...(lane.marsPops ?? []), { text: `+${e.points}`, x: who.x, y: who.y, t0: t }];
+      play("clank");
+      break;
+    }
+    case "running": play("fixed"); break;
     case "taskDone": {
+      if (teams[e.team]?.stage === "base") break; // Mars tasks are in the "scored" feed
       const who = nameOf(e.playerId);
       const station = ship.data?.stations.find((s) => s.room === e.room);
       lane.feed = [...(lane.feed ?? []), { text: `+${e.points} ${who}`, t0: t }];

@@ -6,6 +6,8 @@
 
 import { C, TEAM, bar, drawCharacter, drawHead, panel, text } from "./art.js";
 import { A, CARD_LANDER_Y, PAD_TOP, SITES, put } from "./stage-art.js";
+import { at as marsAt, drawMap } from "/mars-drafts/art/map.js";
+import { sceneOf } from "/mars/scene.js";
 
 export const LW = 640;
 export const LH = 970;
@@ -296,8 +298,31 @@ const BS = (LH - TOP) / 1680;
 const BX = (LW - 960 * BS) / 2;
 const world = (x, y) => ({ x: BX + x * BS, y: TOP + y * BS });
 
+/** Mars base: Tal's Mars map (public/mars-drafts) with the live state; points, rank, feed and rising points. */
+function mars(g) {
+  const { ctx, team, lane, t, crew } = g;
+  const players = crew.map((c) => ({ ...c.p, x: c.x, y: c.y, connected: true }));
+  drawMap(ctx, sceneOf(team, players, { time: t }));
+  panel(ctx, 170, 70, 300, 96, "#15141bdd");
+  text(ctx, team.points ?? 0, 320, 106, 8, C.amber[1]);
+  if (team.rank) text(ctx, ordinal(team.rank), 210, 146, 3, "#ffffff");
+  text(ctx, "POINTS", 320, 148, 2, "#ffffff");
+  lane.feed = (lane.feed ?? []).filter((f) => t - f.t0 < 6).slice(-4);
+  lane.feed.slice().reverse().forEach((f, i) => {
+    ctx.globalAlpha = Math.max(0.3, 1 - (t - f.t0) / 6);
+    text(ctx, f.text, LW - 20, LH - 40 - i * 34, 3, "#ffffff", "right");
+  });
+  ctx.globalAlpha = 1;
+  lane.marsPops = (lane.marsPops ?? []).filter((f) => t - f.t0 < 1.2);
+  for (const f of lane.marsPops) {
+    const s = marsAt(f.x, f.y);
+    text(ctx, f.text, s.x, s.y - 40 - (t - f.t0) * 50, 4, C.amber[1]);
+  }
+}
+
 function base(g) {
   const { ctx, team, t, crew } = g;
+  if (team.mars) return mars(g);
   ctx.drawImage(A.backdrop("base"), 0, 0, LW, LH);
   const tm = TEAM[team.id];
 
