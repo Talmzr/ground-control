@@ -40,28 +40,37 @@ test("queue messages are read as an object, JSON text or Base64 JSON", () => {
 });
 
 const summary = (over = {}) => ({
-  missionId: "m1", phase: "running", clock: 60, updatedAt: 1_000_000, lastRoomAt: null,
+  missionId: "m1", phase: "running", clock: 60, updatedAt: 1_000_000,
   teams: [
-    { id: "red", stage: "flight", progress: 2.6, hull: 90 },
-    { id: "blue", stage: "flight", progress: 2.3, hull: 50 },
-    { id: "green", stage: "launch", progress: 1.5, hull: 100 },
+    { id: "red", stage: "voyage", stageTime: 30, progress: 2.2, points: 90, broken: [], open: ["bridge", "lookout"] },
+    { id: "blue", stage: "voyage", stageTime: 30, progress: 2.2, points: 60, broken: ["bridge"], open: ["lookout"] },
+    { id: "green", stage: "launch", stageTime: 10, progress: 1.5, points: 0, broken: [], open: [] },
   ],
   ...over,
 });
+const odds = (...list) => () => list.shift() ?? 0;
 
-test("director: the clear leader gets the biggest wave; only teams in flight get asteroids", () => {
-  const e = decide(summary(), 1_000_500, () => 0.9);
-  assert.deepEqual(e, { missionId: "m1", at: 1_000_500, waves: { red: 4, blue: 1 }, room: null });
+test("director: a clear leader breaks at 60 %, the others at 25 %; only teams 15 s into the voyage", () => {
+  // red leads by 30: 0.5 < 0.6 breaks it; blue is not the leader: 0.5 >= 0.25 does not.
+  assert.deepEqual(decide(summary(), 1_000_500, odds(0.5, 0.9, 0.5)), { missionId: "m1", at: 1_000_500, breaks: { red: ["lookout"], blue: [] } });
+  assert.deepEqual(decide(summary(), 1_000_500, odds(0.7, 0.2, 0)).breaks, { red: [], blue: ["lookout"] });
+  const close = summary({ teams: summary().teams.map((t) => ({ ...t, points: t.id === "red" ? 75 : t.points })) });
+  assert.equal(decide(close, 1_000_500, odds(0.5, 0.5)), null, "15 points ahead is no clear lead: 25 % for all");
+  const early = summary({ teams: summary().teams.map((t) => ({ ...t, stageTime: 14 })) });
+  assert.equal(decide(early, 1_000_500, () => 0), null);
+  assert.equal(decide(parseMessage(JSON.stringify(summary())), 1_000_500, () => 0).breaks.red.length, 1); // as the queue delivers it
 });
 
-test("director: nothing when no game runs or the summary is stale; room events only late and spaced", () => {
+test("director: never above 2 broken rooms, never the gun console; nothing when no game runs or the summary is stale", () => {
+  const full = summary({ teams: [{ id: "red", stage: "voyage", stageTime: 30, points: 0, broken: ["bridge", "lookout"], open: ["power-bay"] }] });
+  assert.equal(decide(full, 1_000_500, () => 0), null);
+  const gun = summary({ teams: [{ id: "red", stage: "voyage", stageTime: 30, points: 0, broken: [], open: ["commons"] }] });
+  assert.equal(decide(gun, 1_000_500, () => 0), null);
+  const junk = summary({ teams: [{ id: "red", stage: "voyage", stageTime: 30, open: "bridge", broken: null }] });
+  assert.equal(decide(junk, 1_000_500, () => 0), null);
   assert.equal(decide(null), null);
   assert.equal(decide(summary({ phase: "over" }), 1_000_500), null);
   assert.equal(decide(summary(), 1_000_000 + 31_000), null); // waited in the queue too long
-  assert.equal(decide(parseMessage(JSON.stringify(summary())), 1_000_500, () => 0.9).waves.red, 4); // as the queue delivers it
-  assert.equal(decide(summary({ clock: 100 }), 1_000_500, () => 0).room, null); // too early
-  assert.equal(decide(summary({ clock: 150 }), 1_000_500, () => 0).room, "flare");
-  assert.equal(decide(summary({ clock: 150, lastRoomAt: 120 }), 1_000_500, () => 0).room, null); // too soon after the last
 });
 
 test("debrief: one results file per mission, named by missionId (a replay overwrites, never duplicates)", () => {

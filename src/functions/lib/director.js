@@ -1,23 +1,29 @@
-// The mission director: reads the summary the game server sends on queue game-tick, decides what happens next.
+// The mission director: reads the summary the game server sends on queue game-tick, decides which rooms break.
+// Harder for the team in the lead. Rules: docs/VOYAGE-IMPLEMENTATION.md 3.9 (values proposed, not yet confirmed).
 export const STALE_MS = 30_000; // a summary that waited in the queue this long is out of date: do nothing
-export const ROOM_AFTER = 120; // whole-room events only in the second half of the mission
-export const ROOM_GAP = 60; // at most one whole-room event a minute
+export const AFTER = 15; // seconds into the voyage before anything breaks
+export const LEAD = 20; // points ahead of the next team that make a clear leader
+export const LEADER_CHANCE = 0.6; // chance of one break per summary for the clear leader
+export const CHANCE = 0.25; // ... for the other teams
+export const MAX_BROKEN = 2;
+const GUN = "commons"; // the gun console never breaks
 
 /** Returns the next director event, or null. summary: see docs/PROTOCOL.md "Cloud messages". */
 export function decide(summary, now = Date.now(), random = Math.random) {
   if (!summary || summary.phase !== "running" || !(now - summary.updatedAt < STALE_MS)) return null;
   const teams = Array.isArray(summary.teams) ? summary.teams : [];
-  const ranked = [...teams].sort((a, b) => b.progress - a.progress);
-  // The leader is only "the leader" with a clear lead; then it gets the harder wave.
-  const leader = ranked.length > 1 && ranked[0].progress - ranked[1].progress > 0.05 ? ranked[0].id : null;
-  const waves = {};
+  const ranked = [...teams].sort((a, b) => (b.points ?? 0) - (a.points ?? 0));
+  const leader = ranked.length > 1 && ranked[0].points - ranked[1].points >= LEAD ? ranked[0].id : null;
+  const breaks = {};
+  let any = false;
   for (const t of teams) {
-    if (t.stage !== "flight") continue;
-    waves[t.id] = 1 + (t.id === leader ? 2 : 0) + (t.hull > 70 ? 1 : 0); // a healthy ship can take more
+    if (t.stage !== "voyage" || !(t.stageTime >= AFTER)) continue;
+    breaks[t.id] = [];
+    const open = (Array.isArray(t.open) ? t.open : []).filter((r) => r !== GUN);
+    const broken = Array.isArray(t.broken) ? t.broken.length : 0;
+    if (broken >= MAX_BROKEN || !open.length || random() >= (t.id === leader ? LEADER_CHANCE : CHANCE)) continue;
+    breaks[t.id].push(open[Math.floor(random() * open.length)]);
+    any = true;
   }
-  let room = null;
-  const sinceRoom = summary.clock - (summary.lastRoomAt ?? -Infinity);
-  if (summary.clock >= ROOM_AFTER && sinceRoom >= ROOM_GAP && random() < 0.3) room = random() < 0.5 ? "flare" : "silent";
-  if (!Object.keys(waves).length && !room) return null;
-  return { missionId: summary.missionId, at: now, waves, room };
+  return any ? { missionId: summary.missionId, at: now, breaks } : null;
 }
