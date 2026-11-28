@@ -20,7 +20,9 @@ const sy = (y) => AREA.y + y * LH;
 export const gunConsole = {
   id: "commons", room: "COMMONS", station: "GUN CONSOLE", sign: "GUNS", name: "SHOOT THE ASTEROIDS",
   hint: "DRAG TO AIM - TAP FIRE", points: 2, tier: "gunnery",
-  create(rand) {
+  /** `link` (in the game) = { rocks(), points(), aim({x, y}), fire() }: the server owns the rocks and the score, and
+   *  the turn ends when the server says so. Without it the screen plays on its own, as on /tasks/. */
+  create(rand, link = null) {
     const s = { t: 0, next: 0.1, rocks: [], aim: { x: 0.5, y: 0.5 }, hits: 0, misses: 0, hull: 100, fired: -1, shot: null, blasts: [], shake: 0, from: null, finger: 0, base: null, steer: [0, 0], id: 0 };
     const rocks = [9, 10, 11].map((r, i) => rock(r, 3 + i * 4));
     const ship = rocket("red", 46);
@@ -28,6 +30,11 @@ export const gunConsole = {
     const fire = () => {
       if (s.t - s.fired < 0.25) return;
       s.fired = s.t;
+      if (link) {
+        link.fire();
+        s.shot = { x: sx(s.aim.x), y: sy(s.aim.y), t: 0 };
+        return;
+      }
       const near = s.rocks
         .map((a) => ({ a, d: Math.hypot(a.x - s.aim.x, a.y - s.aim.y) }))
         .filter((h) => h.d <= HIT)
@@ -55,6 +62,16 @@ export const gunConsole = {
       },
       update(dt) {
         s.t += dt;
+        if (link) {
+          // Server mode: rocks and points come from the game; the turn ends on the server's taskEnd.
+          s.rocks = link.rocks().map((a) => ({ id: Number(String(a.id).replace(/\D/g, "")) || 0, x: a.x, y: a.y }));
+          if (s.shot) s.shot.t += dt;
+          s.aim = { x: clamp(s.aim.x + s.steer[0] * dt * 0.8), y: clamp(s.aim.y + s.steer[1] * dt * 0.8) };
+          link.aim(s.aim);
+          this.award = `+${link.points()}`;
+          this.progress = Math.min(1, s.t / TURN);
+          return;
+        }
         s.next -= dt;
         s.shake = Math.max(0, s.shake - dt);
         if (s.next <= 0 && s.t < TURN - 1.5) {

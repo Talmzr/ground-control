@@ -68,9 +68,10 @@ function onState(s) {
     const lane = lanes[tm.id];
     if (tm.fuel > lane.fuel + 0.01) lane.fuelUp = t + 0.3;
     lane.fuel = tm.fuel;
-    const ids = new Set(tm.asteroids.map((a) => a.id));
+    const rocks = tm.voyage?.rocks ?? tm.asteroids ?? []; // the gun console's rocks (voyage), or flight's
+    const ids = new Set(rocks.map((a) => a.id));
     for (const id of lane.rocks.keys()) if (!ids.has(id)) lane.rocks.delete(id);
-    for (const a of tm.asteroids) {
+    for (const a of rocks) {
       const r = lane.rocks.get(a.id);
       if (r) r.target = a.y;
       else lane.rocks.set(a.id, { id: a.id, x: a.x, y: a.y, target: a.y });
@@ -96,6 +97,7 @@ function onEvent(e, t, teams) {
     case "fault": play("alarm", 0.4); break;
     case "fixed": play("fixed"); break;
     case "impact": {
+      if (teams[e.team]?.stage === "voyage") { play("boom"); break; } // the gun console's rocks are on the phones only
       const r = lane.rocks.get(e.asteroid);
       const s = laneToScreen(r ? r.x : 0.5, 1);
       lane.fx.push({ kind: "boom", x: s.x, y: s.y, t0: t });
@@ -103,7 +105,16 @@ function onEvent(e, t, teams) {
       play("boom");
       break;
     }
+    case "taskDone": {
+      const who = nameOf(e.playerId);
+      const station = ship.data?.stations.find((s) => s.room === e.room);
+      lane.feed = [...(lane.feed ?? []), { text: `+${e.points} ${who}`, t0: t }];
+      if (station) lane.pops = [...(lane.pops ?? []), { text: `+${e.points}`, x: station.x, y: station.y, t0: t }];
+      play("fixed");
+      break;
+    }
     case "hit": {
+      if (teams[e.team]?.stage === "voyage") { play("laser"); break; }
       const r = lane.rocks.get(e.asteroid);
       if (!r) break;
       const s = laneToScreen(r.x, r.y);
@@ -126,7 +137,10 @@ function onEvent(e, t, teams) {
         e.right ? `${nameOf(e.playerId)} WAS THE MOLE` : `${nameOf(e.playerId)} IS FROZEN`);
       play(e.right ? "good" : "bad");
       break;
-    case "finished": lane.place = e.place; banner(e.team, `${ordinal(e.place)} PLACE!`, C.amber[1]); play("fanfare"); break;
+    case "finished": lane.place = e.place; banner(e.team, "BASE BUILT!", C.amber[1]); play("fanfare"); break;
+    case "bonus": // placing points for leaving a race stage first, second, ...
+      if (e.points > 0) banner(e.team, `+${e.points} POINTS`, C.amber[1], `${ordinal(e.place)} OUT OF ${e.stage.toUpperCase()}`);
+      break;
     case "over": result = e.result; overAt = t; play("fanfare"); break;
   }
 }
@@ -284,6 +298,9 @@ function teamDraw(t) {
 
 // ---------- The race ----------
 
+/** Left edge of the i-th lane; fewer than three teams sit in the middle of the screen. */
+const laneX = (i) => ((3 - state.teams.length) * LW) / 2 + i * LW;
+
 function race(t) {
   const crewOf = Object.fromEntries(TEAMS.map((id) => [id, []]));
   for (const p of state.players) {
@@ -293,16 +310,17 @@ function race(t) {
   }
   state.teams.forEach((team, i) => {
     const lane = lanes[team.id];
-    const view = { ...team, crewCount: crewOf[team.id].length, place: lane.place };
+    // Rank by points: the winner is the team with the most points.
+    const rank = 1 + state.teams.filter((o) => (o.points ?? 0) > (team.points ?? 0)).length;
+    const view = { ...team, crewCount: crewOf[team.id].length, place: lane.place, rank };
     const stage = team.stage === "flight" && lane.liftoff !== null && t - lane.liftoff < 2.6 ? "launch" : team.stage;
     ctx.save();
-    ctx.translate(i * LW, STRIP);
+    ctx.translate(laneX(i), STRIP);
     drawLane({ ctx, team: view, lane, t, crew: crewOf[team.id], ship, px: scale }, stage);
     ctx.restore();
   });
   ctx.fillStyle = C.ink;
-  ctx.fillRect(LW - 3, STRIP, 6, LH);
-  ctx.fillRect(LW * 2 - 3, STRIP, 6, LH);
+  for (let i = 0; i <= state.teams.length; i++) ctx.fillRect(laneX(i) - 3, STRIP, 6, LH);
   raceStrip(t);
 }
 
@@ -326,7 +344,7 @@ function raceStrip() {
   blit(ctx, goal(), 1620, 55, 4);
   ctx.fillStyle = "#ffffff44";
   for (let x = x0; x < x1; x += 16) ctx.fillRect(x, 54, 8, 3);
-  ["LAUNCH", "FLIGHT", "LANDING", "BASE"].forEach((name, i) => {
+  ["LAUNCH", "VOYAGE", "LANDING", "BASE"].forEach((name, i) => {
     const x = x0 + ((i + 1) / 5) * (x1 - x0);
     ctx.fillStyle = "#ffffff66";
     ctx.fillRect(x - 1, 14, 3, 82);
@@ -363,8 +381,8 @@ function over(t) {
 
 // The screen was opened after the end: rebuild the podium from the last state.
 function fallbackResult() {
-  const order = [...state.teams].sort((a, b) => (a.finish ?? Infinity) - (b.finish ?? Infinity) || b.progress - a.progress);
-  return { podium: order.map((tm, i) => ({ team: tm.id, place: i + 1, finish: tm.finish, progress: tm.progress })), moles: [] };
+  const order = [...state.teams].sort((a, b) => (b.points ?? 0) - (a.points ?? 0) || (a.finish ?? Infinity) - (b.finish ?? Infinity) || b.progress - a.progress);
+  return { podium: order.map((tm, i) => ({ team: tm.id, place: i + 1, finish: tm.finish, progress: tm.progress, points: tm.points ?? 0 })), moles: [] };
 }
 
 function podium(res, age) {
@@ -385,7 +403,7 @@ function podium(res, age) {
     text(ctx, ordinal(p.place), x, top + 60, 8);
     blit(ctx, rocket(p.team), x, top - 10, 5, 0.5, 1);
     text(ctx, `${tm.name} TEAM`, x, top - 280, 5);
-    text(ctx, p.finish !== null ? clock(p.finish) : `DID NOT FINISH`, x, top + 130, p.finish !== null ? 6 : 3);
+    text(ctx, `${p.points ?? 0} POINTS`, x, top + 130, 6);
   }
   ctx.fillStyle = "#4c4f57";
   ctx.fillRect(0, 960, W, 120);

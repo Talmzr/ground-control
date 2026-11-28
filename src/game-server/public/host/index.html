@@ -30,12 +30,15 @@
   <label for="n">Bots</label><input id="n" type="number" min="1" max="120" value="30">
   <button id="bots" type="button">Add bots</button>
   <button id="reset" type="button">Reset</button>
+  <label for="team-count">Teams</label><select id="team-count"><option>1</option><option>2</option><option selected>3</option></select>
 </div>
 <div class="row"><span id="count">0 players</span> · <span id="phase">-</span> · <span id="clock"></span></div>
 <table>
-  <thead><tr><th>Team</th><th>Players</th><th>Stage</th><th>Progress</th><th>Finish</th></tr></thead>
+  <thead><tr><th>Team</th><th>Players</th><th>Stage</th><th>Progress</th><th>Finish</th><th>Points</th></tr></thead>
   <tbody id="teams"></tbody>
 </table>
+<h2>Launch taps counted by the server (people only)</h2>
+<p id="taps"></p>
 <p class="row"><a href="/screen/" target="_blank">Big screen /screen/</a><a href="/play/" target="_blank">Phone /play/</a></p>
 <script type="module">
 // Host controls (docs/PROTOCOL.md, "Host -> server"). The host key, if the server has one, comes from ?key=.
@@ -64,6 +67,7 @@ const send = (action, extra = {}) => ws.readyState === 1 && ws.send(JSON.stringi
 const time = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 $("start").onclick = () => send("start");
+$("team-count").onchange = () => send("teams", { n: Number($("team-count").value) }); // lobby only
 $("bots").onclick = () => send("addBots", { n: Number($("n").value) || 0 });
 $("reset").onclick = () => {
   if (Date.now() > armedUntil) {
@@ -84,8 +88,12 @@ function show(s) {
   $("phase").textContent = s.phase;
   $("clock").textContent = s.phase === "running" ? `${time(Math.max(0, s.total - s.clock))} left` : "";
   $("start").disabled = s.phase !== "lobby" || !s.players.length;
+  $("team-count").disabled = s.phase !== "lobby";
+  if (document.activeElement !== $("team-count")) $("team-count").value = String(s.teams.length);
   $("teams").innerHTML = s.teams.map((t) => `<tr><td>${t.id}</td><td>${s.players.filter((p) => p.team === t.id).length}</td>
-    <td>${t.stage}</td><td>${t.progress.toFixed(2)} / 5</td><td>${t.finish === null ? "" : time(t.finish)}</td></tr>`).join("");
+    <td>${t.stage}</td><td>${t.progress.toFixed(2)} / 5</td><td>${t.finish === null ? "" : time(t.finish)}</td><td>${t.points}</td></tr>`).join("");
+  // Compare with "SENT n" under each phone's launch button: equal = the server got every tap.
+  $("taps").textContent = s.players.filter((p) => !p.bot).map((p) => `${p.name} (${p.team ?? "-"}): ${p.taps}${p.connected ? "" : " (offline)"}`).join(" · ") || "-";
 }
 </script>
 </body>

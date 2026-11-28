@@ -54,6 +54,8 @@ export const A = {
   landerFlame: (frame) => once(`lflame-${frame}`, () => flame(16, 28, frame ? 6 : 4)),
   chute: (team) => once(`chute-${team}`, () => parachute(team)),
   card: (site) => once(`card-${site}`, () => card(site, null)),
+  /** The site card with the team's lander on it (the phone's vote buttons). */
+  siteCard: (site, team) => once(`card-${site}-${team}`, () => card(site, team)),
   hardLanding: (team) => once(`hard-${team}`, () => hardLanding(team)),
   pit: () => once("pit", pit),
   landerTop: (team) => once(`top-${team}`, () => landerTop(team)),

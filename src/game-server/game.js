@@ -6,9 +6,9 @@ export { SITES, barPosition } from "./stages/landing.js";
 
 export const CONFIG = {
   teams: ["red", "blue", "green"],
-  total: 300, // the whole game, seconds
-  caps: { draw: 15, launch: 45, flight: 90, voyage: 135, landing: 45 }, // base runs until the game ends
-  shakesToFill: 60, // full-power shakes per player to fuel the rocket
+  total: 285, // the whole game, seconds: 15 + 30 + 135 + 35 + 70 (docs/VOYAGE-IMPLEMENTATION.md 2)
+  caps: { draw: 15, launch: 30, flight: 90, voyage: 135, landing: 35 }, // base runs until the game ends
+  shakesToFill: 45, // full-power shakes per player to fuel the rocket (was 60 with a 45 s launch)
   flightSeconds: 55, // flight time with a perfect hull
   asteroidEvery: 1.2,
   asteroidFall: 4, // seconds from the top of the lane to the ship
@@ -23,6 +23,9 @@ export const CONFIG = {
   sabotageCooldown: 20,
   freezeSeconds: 5,
   boostSeconds: 5,
+  // The winner is the team with the most points (Tal, 28 Nov). Leaving a race stage first, second, third pays these.
+  placePoints: [10, 5, 0],
+  placeStages: ["launch", "landing", "base"],
   // Voyage (stages/voyage.js): points, cooldown and the least time a task can take, per room.
   // Points are decided; cooldowns and minimum times are proposed (docs/VOYAGE-IMPLEMENTATION.md 3.2).
   voyage: {
@@ -57,10 +60,13 @@ export function createGame({ ship, config = {}, random = Math.random, stages = S
   const stageOf = (team) => byId[team.stage];
   const cfg = { ...CONFIG, ...config, caps: { ...CONFIG.caps, ...config.caps } };
   const players = new Map();
-  const teams = cfg.teams.map((id) => Object.assign(
+  const makeTeam = (id) => Object.assign(
     { id, stage: "lobby", stageTime: 0, hull: 100, finish: null, verdictAt: null, boostUntil: 0 },
     ...stages.map((s) => s.fields?.() ?? {}),
-  ));
+    { points: 0 }, // the team's score for the whole game: placing points plus voyage tasks
+  );
+  const teams = cfg.teams.map(makeTeam);
+  const placed = {}; // stage -> how many teams have left it, for the placing points
   const events = [];
   const privates = []; // [playerId, message] for one phone only
   let phase = "lobby";
@@ -121,13 +127,21 @@ export function createGame({ ship, config = {}, random = Math.random, stages = S
     return p;
   }
 
+  /** In the lobby only: play with the first n team colours (1 to all of them). */
+  function setTeams(n) {
+    if (phase !== "lobby") return false;
+    const count = Math.max(1, Math.min(CONFIG.teams.length, Math.floor(Number(n)) || 0));
+    teams.splice(0, teams.length, ...CONFIG.teams.slice(0, count).map(makeTeam));
+    return true;
+  }
+
   /** Deal everyone into the teams at random (sizes differ by at most 1) and pick the moles. */
   function start() {
     if (phase !== "lobby") return false;
     shuffled([...players.values()]).forEach((p, i) => (p.team = teams[i % teams.length].id));
     teams.forEach((team, i) => {
       const crew = members(team);
-      if (crew.length >= cfg.moleMinTeam) {
+      if (teams.length > 1 && crew.length >= cfg.moleMinTeam) { // a mole works for another team: none with one team
         const mole = pick(crew);
         mole.mole = true;
         mole.forTeam = teams[(i + 1) % teams.length].id; // a ring: red works for blue, blue for green, ...
@@ -146,6 +160,13 @@ export function createGame({ ship, config = {}, random = Math.random, stages = S
   }
 
   function setStage(team, stage) {
+    const from = team.stage;
+    if (cfg.placeStages.includes(from)) {
+      const place = (placed[from] = (placed[from] ?? 0) + 1);
+      const points = cfg.placePoints[place - 1] ?? 0;
+      team.points += points;
+      emit("bonus", { team: team.id, stage: from, place, points });
+    }
     team.stage = stage;
     team.stageTime = 0;
     const crew = members(team);
@@ -244,11 +265,12 @@ export function createGame({ ship, config = {}, random = Math.random, stages = S
 
   /** Podium, moles and awards. Only sent when the game is over. */
   function result() {
-    const order = [...teams].sort((a, b) => (a.finish ?? Infinity) - (b.finish ?? Infinity) || progress(b) - progress(a));
+    // Most points wins; on a tie, the team that finished first, then the one further along.
+    const order = [...teams].sort((a, b) => b.points - a.points || (a.finish ?? Infinity) - (b.finish ?? Infinity) || progress(b) - progress(a));
     const all = [...players.values()];
     const top = (key) => all.filter((p) => p.stats[key] > 0).sort((a, b) => b.stats[key] - a.stats[key])[0]?.id ?? null;
     return {
-      podium: order.map((t, i) => ({ team: t.id, place: i + 1, finish: t.finish, progress: progress(t), points: t.points ?? 0 })),
+      podium: order.map((t, i) => ({ team: t.id, place: i + 1, finish: t.finish, progress: progress(t), points: t.points })),
       moles: all.filter((p) => p.mole).map((p) => ({
         playerId: p.id, name: p.name, team: p.team, forTeam: p.forTeam, sabotages: p.stats.sabotages,
         caught: p.moleOff, caughtBy: p.caughtBy ?? null,
@@ -265,10 +287,11 @@ export function createGame({ ship, config = {}, random = Math.random, stages = S
       teams: teams.map((t) => Object.assign(
         { id: t.id, stage: t.stage, stageTime: t.stageTime, progress: progress(t), hull: t.hull, finish: t.finish, boosted: t.boostUntil > clock },
         ...stages.map((s) => s.view?.(t, g) ?? {}),
+        { points: t.points },
       )),
       players: [...players.values()].map((p) => ({
         id: p.id, name: p.name, team: p.team, role: p.role, x: p.x, y: p.y, aim: p.aim, carrying: p.carrying,
-        holding: p.holding, task: p.task, frozen: frozen(p), avatar: p.avatar, connected: p.connected, bot: p.bot,
+        holding: p.holding, task: p.task, frozen: frozen(p), avatar: p.avatar, connected: p.connected, bot: p.bot, taps: p.stats.taps ?? 0,
       })),
     };
   }
@@ -280,7 +303,7 @@ export function createGame({ ship, config = {}, random = Math.random, stages = S
   };
 
   return {
-    cfg, players, teams, join, leave, start, tick, input, snapshot, secret, result, directorEvent,
+    cfg, players, teams, join, leave, start, setTeams, tick, input, snapshot, secret, result, directorEvent,
     drain: () => events.splice(0),
     /** Messages for one phone each, since the last call: [[playerId, message], ...]. */
     drainPrivate: () => privates.splice(0),

@@ -3,19 +3,22 @@
 import { createShip } from "/ship/ship-map.js";
 import { startScan } from "./scan.js";
 import * as V from "./view.js";
+import { TASKS, createRunner } from "/tasks/art/index.js";
 
 const $ = (id) => document.getElementById(id);
 const store = {
   get: (k) => { try { return localStorage.getItem(`gc-${k}`); } catch { return null; } },
   set: (k, v) => { try { v == null ? localStorage.removeItem(`gc-${k}`) : localStorage.setItem(`gc-${k}`, v); } catch {} },
 };
-const CAPS = { draw: 15, launch: 45, flight: 90, landing: 45 }; // game.js CONFIG.caps
+const CAPS = { draw: 15, launch: 30, flight: 90, voyage: 135, landing: 35 }; // game.js CONFIG.caps
 const SITES = [
   { id: "ice", name: "ICE", perk: "Crater: 4 modules, not 5" },
   { id: "plain", name: "PLAIN", perk: "Flat: walk faster" },
   { id: "ridge", name: "RIDGE", perk: "Lander near the plots" },
 ];
-const STAGE_NAMES = { launch: "LAUNCH", flight: "FLIGHT", landing: "LANDING", base: "BASE", done: "DONE" };
+const STAGE_NAMES = { launch: "LAUNCH", flight: "FLIGHT", voyage: "VOYAGE", landing: "LANDING", base: "BASE", done: "DONE" };
+// game.js CONFIG.voyage.tasks: points per task (the gun console pays per hit)
+const POINTS = { "commons": 2, "bridge": 15, "port-thruster": 15, "starboard-thruster": 15, "fusion-core": 15, "lookout": 5, "power-bay": 10, "hydroponics": 10, "signal-deck": 5, "chart-room": 10, "sick-bay": 5, "cargo-hold": 5, "watch-room": 5 };
 const buzz = (pattern) => navigator.vibrate?.(pattern);
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 
@@ -58,9 +61,20 @@ function onMessage(msg) {
       if (face) fetch(face).then((r) => r.blob()).then(upload).catch(() => {});
     }
     if (screen === "join") scan();
+  } else if (msg.type === "rejoin") {
+    // The host started a new game: forget our old player id (it may now be someone else's) and join again.
+    playerId = null;
+    secret = null;
+    hello();
   } else if (msg.type === "secret") {
     secret = msg;
     renderSecret();
+  } else if (msg.type === "task") {
+    if (msg.ok) openTask(msg.room, msg.seed);
+    else flash({ cooling: "NOT YET", busy: "TAKEN", far: "TOO FAR" }[msg.why] ?? "NOT NOW", "#8a2926e6");
+  } else if (msg.type === "taskEnd") {
+    closeTask();
+    if (msg.why === "done") flash(`+${msg.points}`, "#2f5a28e6");
   } else if (msg.type === "error") {
     $("conn").hidden = false;
     $("conn").textContent = msg.message;
@@ -259,7 +273,7 @@ function updateGame(p, team) {
   const { stage, role, landing } = stageKey();
   const key = `${stage}|${role}|${stage === "landing" ? landing : ""}`;
   const walkKey = `${stage}|${role}`;
-  const walking = stage === "base" || (stage === "flight" && role === "engineer");
+  const walking = stage === "base" || stage === "voyage" || (stage === "flight" && role === "engineer");
   if (walking && (walkKey !== localKey || !local || Math.hypot(p.x - local.x, p.y - local.y) > 60)) local = { x: p.x, y: p.y };
   localKey = walkKey;
   if (key !== controlsKey) {
@@ -348,8 +362,10 @@ function buildControls(stage, role, landing, team) {
 
   if (stage === "launch") {
     const b = bigButton(sensors.motion ? "SHAKE" : "TAP TAP TAP", 5);
-    press(b, () => shake(0.7)); // shortcut: a tap is worth 0.7 of a full shake; balance against real shaking
+    press(b, () => shake(1)); // a tap counts as one full shake (Tal, 28 Nov: taps did not register well at 0.7)
     box.append(b);
+    note(`SENT ${tapsSent}`);
+    box.lastChild.id = "taps-sent";
   } else if (stage === "flight" && role === "gunner") {
     tiltBase = null;
     const fire = bigButton("FIRE", 7);
@@ -366,7 +382,7 @@ function buildControls(stage, role, landing, team) {
       centre.onclick = () => (tiltBase = null);
       box.append(centre);
     }
-  } else if (stage === "flight" || stage === "base") {
+  } else if (stage === "flight" || stage === "base" || stage === "voyage") {
     box.append(joystick());
     const col = document.createElement("div");
     col.className = "col";
@@ -376,7 +392,13 @@ function buildControls(stage, role, landing, team) {
     col.append(act);
     box.append(col);
     controls.act = act;
-    if (stage === "flight") {
+    if (stage === "voyage") {
+      press(act, () => {
+        const s = ship?.stationAt(local.x, local.y);
+        if (s) send({ type: "task", room: s.room });
+        buzz(20);
+      });
+    } else if (stage === "flight") {
       press(act, () => {
         const s = ship?.stationAt(local.x, local.y);
         if (!s) return;
@@ -399,7 +421,10 @@ function buildControls(stage, role, landing, team) {
       const b = document.createElement("button");
       b.className = "big site";
       b.setAttribute("aria-label", `${site.name}: ${site.perk}`);
-      b.append(V.pxElement(site.name, 3));
+      // The site's card from the stage design, with the team's lander on it.
+      const card = V.siteCard(site.id, team.id);
+      card.className = "site-card";
+      b.append(card, V.pxElement(site.name, 3));
       b.insertAdjacentHTML("beforeend", `<span>${site.perk}</span><i>${team.votes[i]} votes</i>`);
       b.onclick = () => {
         send({ type: "vote", siteId: site.id });
@@ -424,8 +449,13 @@ function buildControls(stage, role, landing, team) {
   }
 }
 
+let tapsSent = 0; // shown under the launch button: compare with the host page to find lost taps
 function shake(power) {
+  const sent = ws?.readyState === 1; // send() itself returns nothing useful
   send({ type: "shake", power });
+  tapsSent += sent ? 1 : 0;
+  const count = document.getElementById("taps-sent");
+  if (count) count.textContent = `SENT ${tapsSent}${sent ? "" : " - NOT CONNECTED"}`;
   kick = 1;
 }
 
@@ -468,11 +498,11 @@ function updateInput(dt, now) {
   const { stage, role } = stageKey();
   kick = Math.max(0, kick - dt * 4);
 
-  if (local && (stage === "base" || (stage === "flight" && role === "engineer"))) {
+  if (local && (stage === "base" || stage === "voyage" || (stage === "flight" && role === "engineer"))) {
     const v = walkVector();
-    if ((v.x || v.y) && !p.frozen && !(stage === "flight" && fixStart)) {
+    if ((v.x || v.y) && !p.frozen && !(stage === "flight" && fixStart) && !taskOpen) {
       const step = 120 * (stage === "base" && team.site === "plain" ? 1.4 : 1) * dt; // game.js walkSpeed
-      local = stage === "flight"
+      local = stage === "flight" || stage === "voyage"
         ? (ship ? ship.move(local, v.x * step, v.y * step) : local)
         : { x: Math.max(0, Math.min(960, local.x + v.x * step)), y: Math.max(0, Math.min(1680, local.y + v.y * step)) };
     }
@@ -491,6 +521,22 @@ function updateInput(dt, now) {
   // Context buttons: FIX at a faulted station, LIFT near a free module, DROP while carrying.
   const act = controls.act;
   if (!act) return;
+  if (stage === "voyage") {
+    // One button at a station: START +points, or why not now.
+    const s = ship?.stationAt(local.x, local.y);
+    const info = (s && team.voyage?.stations[s.room]) || {};
+    let text = null;
+    if (s && s.room === "commons") {
+      const cooling = info.cooling ?? [];
+      text = (info.taken ?? 0) + cooling.length >= 2 ? (cooling.length ? `WAIT ${Math.ceil(Math.min(...cooling))}` : "BUSY") : "START +2/HIT";
+    } else if (s) text = info.taken ? "BUSY" : info.cooling ? `WAIT ${Math.ceil(info.cooling)}` : `START +${POINTS[s.room] ?? 0}`;
+    act.hidden = !text || !!taskOpen;
+    if (text && act.dataset.text !== text) {
+      act.dataset.text = text;
+      act.replaceChildren(V.pxElement(text, 3));
+    }
+    return;
+  }
   if (stage === "flight") {
     const s = ship?.stationAt(local.x, local.y);
     const on = !!s && team.faults.includes(s.room);
@@ -570,6 +616,18 @@ function drawGame(now, dt) {
   else if (stage === "flight" && role === "gunner") {
     const others = state.players.filter((o) => o.team === team.id && o.role === "gunner" && o.id !== p.id).map((o) => o.aim);
     V.drawLane(ctx, w, h, { team, color: V.TEAM[team.id][1], aim, others, since, time });
+  } else if (stage === "voyage" && art && local) {
+    // The arrow points at the nearest station that is free now.
+    const stations = team.voyage?.stations ?? {};
+    const target = shipMap.stations
+      .filter((s) => !stations[s.room]?.cooling && !stations[s.room]?.taken)
+      .sort((a, b) => Math.hypot(a.x - local.x, a.y - local.y) - Math.hypot(b.x - local.x, b.y - local.y))[0];
+    try {
+      V.drawShipView(ctx, w, h, dpr, { art, pos: local, crew: crew(team, p, dt), team, target, time });
+    } catch (e) {
+      console.warn("ship art failed, back to the blueprint", e);
+      art = V.blueprintArt(shipMap);
+    }
   } else if (stage === "flight" && art && local) {
     const target = team.faults
       .map((room) => shipMap.stations.find((s) => s.room === room))
@@ -586,6 +644,90 @@ function drawGame(now, dt) {
     const target = p.carrying !== null ? nearestPlot(team, local) : null;
     V.drawBase(ctx, w, h, dpr, { team, pos: local, crew: crew(team, p, dt), target, time, meId: p.id });
   } else if (stage === "done") V.drawDone(ctx, w, h, { team, time });
+}
+
+// ---------- voyage task overlay ----------
+// The task screens of /tasks run inside the phone page; the server decides, the screen only plays.
+let taskOpen = null;
+function openTask(room, seed) {
+  closeTask();
+  const task = TASKS.find((t) => t.id === room);
+  if (!task) return send({ type: "taskCancel" });
+  const W = 180;
+  const H = 360;
+  const box = document.createElement("div");
+  box.id = "task";
+  box.style.cssText = "position:fixed;inset:0;z-index:20;background:#07080d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px";
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  canvas.style.cssText = "height:calc(100% - 64px);max-width:100%;aspect-ratio:1/2;image-rendering:pixelated;touch-action:none";
+  canvas.setAttribute("aria-label", `${task.room}: ${task.name}`);
+  const close = document.createElement("button");
+  close.className = "small";
+  close.textContent = "Close";
+  close.onclick = () => {
+    send({ type: "taskCancel" });
+    closeTask();
+  };
+  box.append(canvas, close);
+  document.body.append(box);
+  // The gun console plays against the server's rocks and score (tasks/art/gunnery.js, server mode).
+  const link = room === "commons" ? {
+    rocks: () => myTeam()?.voyage?.rocks ?? [],
+    points: () => 0,
+    aim: (a) => { aim = a; },
+    fire: () => send({ type: "fire" }),
+  } : null;
+  const runner = createRunner(task, seed, link);
+  const ctx = canvas.getContext("2d");
+  const point = (e) => {
+    const r = canvas.getBoundingClientRect();
+    return [((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * H];
+  };
+  canvas.onpointerdown = (e) => {
+    e.preventDefault();
+    canvas.setPointerCapture(e.pointerId);
+    if (runner.game.tilt) window.DeviceOrientationEvent?.requestPermission?.().catch(() => {});
+    runner.down(...point(e));
+  };
+  canvas.onpointermove = (e) => runner.move(...point(e));
+  canvas.onpointerup = canvas.onpointercancel = (e) => runner.up(...point(e));
+  const onTiltTask = (e) => e.gamma !== null && runner.game.tilt?.(e.gamma, e.beta);
+  addEventListener("deviceorientation", onTiltTask);
+  let last = performance.now();
+  let sentDone = false;
+  const open = { room, box, stop: false, onTiltTask };
+  taskOpen = open;
+  const loop = (now) => {
+    if (open.stop) return;
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    runner.step(dt);
+    if (room === "commons" && now - lastSent.aim >= 100) {
+      send({ type: "aim", x: Math.round(aim.x * 1000) / 1000, y: Math.round(aim.y * 1000) / 1000 });
+      lastSent.aim = now;
+    }
+    if (runner.status === "done" && !sentDone) {
+      sentDone = true;
+      send({ type: "taskDone", room });
+      buzz(40);
+      setTimeout(() => taskOpen === open && closeTask(), 800);
+    }
+    const { picture, shake } = runner.render();
+    ctx.fillStyle = "#07080d";
+    ctx.fillRect(0, 0, W, H);
+    ctx.putImageData(new ImageData(new Uint8ClampedArray(picture.data.buffer), W, H), shake, 0);
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+}
+function closeTask() {
+  if (!taskOpen) return;
+  taskOpen.stop = true;
+  removeEventListener("deviceorientation", taskOpen.onTiltTask);
+  taskOpen.box.remove();
+  taskOpen = null;
 }
 
 // ---------- events ----------
@@ -622,6 +764,7 @@ function onEvent(e) {
     fixStart = null;
     buzz([30, 30, 30]);
   } else if (e.type === "hit" && e.playerId === p.id) buzz(25);
+  else if (e.type === "bonus" && e.team === p.team && e.points > 0) flash(`+${e.points}`, translucent("#a4661d"), `${["", "1ST", "2ND", "3RD"][e.place] ?? ""} OUT OF ${e.stage.toUpperCase()}`);
   else if (e.type === "swap") flash(p.role === "gunner" ? "GUNNER" : "ENGINEER", translucent("#2f7f86"), "NOW YOU ARE A");
   else if (e.type === "stage" && STAGE_NAMES[e.stage] && e.stage !== "done") {
     flash(STAGE_NAMES[e.stage], translucent(V.TEAM[p.team][2]), e.stage === "flight" ? `YOU ARE ${p.role === "gunner" ? "A GUNNER" : "AN ENGINEER"}` : "");
@@ -717,7 +860,7 @@ function showResult() {
     const col = document.createElement("div");
     col.style.height = `${[0, 100, 72, 50][place]}%`;
     col.style.background = V.TEAM[t.team][0];
-    col.append(V.pxElement(ordinal[place], 3, "#ffffff"), V.pxElement(t.team, 2, "#ffffff"), t.finish ? `${Math.floor(t.finish / 60)}:${String(Math.round(t.finish % 60)).padStart(2, "0")}` : "DNF");
+    col.append(V.pxElement(ordinal[place], 3, "#ffffff"), V.pxElement(t.team, 2, "#ffffff"), `${t.points ?? 0} PTS`); // the most points wins
     podium.append(col);
   }
   const moles = document.createElement("div");

@@ -176,6 +176,7 @@ input {
 .site { flex-direction: column; gap: 8px; padding: 8px 4px; font-size: 12px; line-height: 1.2; }
 .site.picked { background: #6cc9c6; box-shadow: inset 5px 5px 0 #c3f3ec, inset -5px -5px 0 #2f7f86; }
 .site b { font-size: 22px; }
+.site-card { width: 100%; height: auto; image-rendering: pixelated; border: 3px solid var(--ink); }
 
 /* Overlays */
 #roster {

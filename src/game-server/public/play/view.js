@@ -2,6 +2,7 @@
 // Stage views draw in CSS pixels (the caller sets the device-pixel transform); world views take `dpr`.
 import { C, Pix, random, textWidth, writeText } from "/ship/art/pixels.js";
 import { drawBackground, drawPlayer, drawShip } from "/ship/ship-render.js";
+import { A, CARD_LANDER_Y, PAD_TOP } from "/screen/stage-art.js"; // Tal's stage designs (public/stage-drafts), as on the big screen
 
 export const TEAM = { red: C.red, blue: C.blue, green: C.green };
 export const LANDER = { x: 480, y: 1400 }; // same as game.js
@@ -223,43 +224,31 @@ function flame(ctx, x, y, size, time) {
 
 export function drawLaunch(ctx, w, h, { team, time, kick }) {
   const fuel = team.fuel / 100;
-  const bands = ["#1c3557", "#1a2f4c", "#172941", "#132236", "#0f1a2b", "#0b1320"];
-  bands.forEach((c, i) => {
-    ctx.fillStyle = c;
-    ctx.fillRect(0, Math.round((h * (5 - i)) / 6), w, Math.ceil(h / 6));
+  // The launch pad at dusk from the stage design, covering the screen, bottom-aligned.
+  const bg = A.backdrop("launch");
+  const k = Math.max(w / bg.width, h / bg.height);
+  const ox = Math.round((w - bg.width * k) / 2);
+  const oy = Math.round(h - bg.height * k);
+  ctx.fillStyle = "#090a11";
+  ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(bg, ox, oy, bg.width * k, bg.height * k);
+  const at = (x, y) => ({ x: ox + x * k, y: oy + y * k });
+
+  // Venting vapour grows with the fuel; the team's rocket shivers with every shake.
+  [[10, 74, 386, 4], [13, 96, 392, 9], [9, 196, 392, 6], [7, 214, 388, 2]].forEach(([r, x, y, seed], i) => {
+    if (fuel < 0.15) return;
+    const puff = A.puff(r, seed);
+    const c = at(x + r, y + r - Math.sin(time * 2 + i) * 2);
+    ctx.globalAlpha = Math.min(1, (fuel - 0.15) * 2) * (0.7 + 0.3 * Math.sin(time * 3 + i));
+    ctx.drawImage(puff, Math.round(c.x - (puff.width * k) / 2), Math.round(c.y - (puff.height * k) / 2), puff.width * k, puff.height * k);
   });
-  for (const s of STARS.slice(0, 40)) {
-    ctx.fillStyle = "#6e727b";
-    ctx.fillRect(Math.round(s.x * w), Math.round(s.y * h * 0.5), 2, 2);
-  }
-  const ground = Math.round(h * 0.84);
-  ctx.fillStyle = C.dark[0];
-  ctx.fillRect(0, ground, w, h - ground);
-  ctx.fillStyle = C.dark[1];
-  ctx.fillRect(0, ground, w, 4);
+  ctx.globalAlpha = 1;
+  const ship = A.rocket(team.id);
+  const jiggle = Math.round(Math.sin(time * 55) * kick * k * 2);
+  const top = at(160 - ship.width / 2, PAD_TOP - ship.height);
+  ctx.drawImage(ship, Math.round(top.x) + jiggle, Math.round(top.y), ship.width * k, ship.height * k);
 
-  const img = rocket(team.id);
-  const s = Math.max(2, Math.floor((h * 0.55) / img.height));
-  const cx = Math.round(w * 0.4);
-  const top = ground - img.height * s - 3 * s;
-  // Launch tower: a steel lattice beside the rocket.
-  const tx = cx - (img.width * s) / 2 - 7 * s;
-  ctx.fillStyle = C.steel[2];
-  ctx.fillRect(tx, top + 2 * s, 2 * s, ground - top - 2 * s);
-  ctx.fillRect(tx + 4 * s, top + 2 * s, 2 * s, ground - top - 2 * s);
-  for (let y = top + 4 * s; y < ground; y += 5 * s) ctx.fillRect(tx, y, 6 * s, s);
-  ctx.fillStyle = C.dark[1];
-  ctx.fillRect(cx - 9 * s, ground - 3 * s, 18 * s, 3 * s);
-
-  const jiggle = Math.round(Math.sin(time * 55) * kick * s);
-  if (fuel > 0.02) flame(ctx, cx + jiggle, ground - 3 * s, 2.5 * s * (0.4 + fuel), time);
-  sprite(ctx, img, cx + jiggle, top + (img.height * s) / 2, s);
-  for (let i = 0; i < Math.round(fuel * 6); i++) {
-    ctx.fillStyle = "rgba(200,200,210,0.35)";
-    const r = (3 + ((i * 7) % 5)) * s;
-    ctx.fillRect(Math.round(cx + (i % 2 ? 1 : -1) * (6 + i * 3) * s - r / 2), ground - r, r, r);
-  }
-
+  const ground = h - 24;
   // Fuel gauge: twelve segments up the right side.
   const gx = w - 58;
   const gy = 40;
@@ -313,6 +302,13 @@ function flightHud(ctx, w, team) {
   const half = (w - 36) / 2;
   bar(ctx, 12, 10, half, 18, team.hull / 100, team.hull > 50 ? C.green[0] : C.red[0], "HULL");
   bar(ctx, 24 + half, 10, half, 18, team.distance / 100, C.blue[0], "PLANET");
+}
+
+/** Voyage: the team's points (the score is all the voyage gives). */
+function voyageHud(ctx, w, team) {
+  ctx.fillStyle = C.ink;
+  ctx.fillRect(8, 6, w - 16, 34);
+  label(ctx, `${team.voyage.points} POINTS`, w / 2, 23, 3, "#ffd57d");
 }
 
 /** Ship art through one adapter: the pixel art in /ship/art/renderer.js if it loads, else the blueprint. */
@@ -378,10 +374,11 @@ function arrowTo(ctx, from, to, color, time) {
 
 export function drawShipView(ctx, w, h, dpr, { art, pos, crew, team, target, time }) {
   const k = follow(ctx, w, h, dpr, pos, 220);
-  art.draw(ctx, { scale: k, time, players: crew, alarm: new Set(team.faults), names: true });
+  art.draw(ctx, { scale: k, time, players: crew, alarm: new Set(team.faults ?? []), names: true });
   if (target) arrowTo(ctx, pos, target, "#e8483a", time);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  flightHud(ctx, w, team);
+  if (team.voyage) voyageHud(ctx, w, team);
+  else flightHud(ctx, w, team);
 }
 
 /** Same triangle wave as barPosition in game.js. */
@@ -390,18 +387,41 @@ export function barPosition(t, period = 1.6) {
   return p < 0.5 ? p * 2 : 2 - p * 2;
 }
 
+/** A DOM canvas with a site card from the stage design (the phone's vote buttons). */
+export function siteCard(site, team) {
+  const src = A.siteCard(site, team);
+  const el = document.createElement("canvas");
+  el.width = src.width;
+  el.height = src.height;
+  el.getContext("2d").drawImage(src, 0, 0);
+  el.setAttribute("aria-hidden", "true");
+  return el;
+}
+
 export function drawLanding(ctx, w, h, { team, since, touchdown, time }) {
-  stars(ctx, w, h);
-  // The planet below, with the three sites.
-  const r = w * 1.1;
-  ctx.fillStyle = "#a8775a";
-  ctx.beginPath();
-  ctx.arc(w / 2, h + r * 0.55, r, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "#c98e5a";
-  ctx.beginPath();
-  ctx.arc(w / 2, h + r * 0.6, r, 0, Math.PI * 2);
-  ctx.fill();
+  // The planet from low orbit with its three marked sites, from the stage design (as on the big screen).
+  const bg = A.backdrop("landing");
+  const k = Math.max(w / bg.width, h / bg.height);
+  ctx.fillStyle = "#090a11";
+  ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(bg, Math.round((w - bg.width * k) / 2), Math.round(h - bg.height * k), bg.width * k, bg.height * k);
+  const art = (img, x, y, scale) => ctx.drawImage(img, Math.round(x - (img.width * scale) / 2), Math.round(y - img.height * scale), img.width * scale, img.height * scale);
+  const s = Math.max(1, Math.floor(Math.min(w / 160, h / 240))); // whole pixels for the lander
+  if (team.landing === "touchdown") {
+    // The chosen site, big, with the team's lander upright or tipped over.
+    const card = A.card(team.site ?? "plain");
+    const cs = Math.max(1, Math.floor((w - 24) / card.width));
+    const cx = Math.round((w - card.width * cs) / 2);
+    const cy = Math.round(h * 0.32);
+    ctx.drawImage(card, cx, cy, card.width * cs, card.height * cs);
+    const lx = cx + 66 * cs;
+    const ly = cy + (CARD_LANDER_Y[team.site ?? "plain"] + 28) * cs;
+    if (touchdown?.soft === false) art(A.hardLanding(team.id), lx, ly + 6, cs / 2);
+    else art(A.lander(team.id), lx, ly, cs / 2);
+    label(ctx, touchdown?.soft === false ? "HARD LANDING" : "TOUCHDOWN", w / 2, h * 0.18, 4, touchdown?.soft === false ? C.red[1] : C.green[1]);
+    if (touchdown?.soft === false) label(ctx, "DIGGING OUT", w / 2, h * 0.18 + 44, 2);
+    return;
+  }
   if (team.landing === "vote") {
     label(ctx, "PICK A SITE", w / 2, 40, 3);
     label(ctx, String(Math.max(0, Math.ceil(10 - team.stageTime - since))), w / 2, h * 0.42, 8, "#ffe14d");
@@ -425,15 +445,19 @@ export function drawLanding(ctx, w, h, { team, since, touchdown, time }) {
     ctx.fillStyle = C.ink;
     ctx.fillRect(Math.round(x0 + pos * bw) - 1, y - 14, 2, 84);
     label(ctx, "BRAKE IN THE GREEN", w / 2, y - 40, 2);
-    sprite(ctx, lander(), w / 2, y + 120 + Math.sin(time * 3) * 4, 3);
-  } else {
-    sprite(ctx, lander(), w / 2, h * 0.72, 3);
-    label(ctx, touchdown?.soft === false ? "HARD LANDING" : "TOUCHDOWN", w / 2, h * 0.3, 4, touchdown?.soft === false ? C.red[1] : C.green[1]);
-    if (touchdown?.soft === false) label(ctx, "DIGGING OUT", w / 2, h * 0.3 + 44, 2);
+    // The team's lander coming down under its parachute.
+    const ly = y + 90 + 56 * s + Math.sin(time * 3) * 4;
+    art(A.chute(team.id), w / 2, ly - 52 * s, s);
+    art(A.lander(team.id), w / 2, ly, s);
   }
 }
 
 const GROUND = { ice: ["#cfe3ea", "#a9c6d1"], plain: ["#c98e5a", "#a8734a"], ridge: ["#a8775a", "#86593f"] };
+// The big screen's base lane: 640 x 970 with a 56 header, world 960 x 1680 scaled by k (screen/lanes.js).
+const BASE = (() => {
+  const k = (970 - 56) / 1680;
+  return { k, x: (640 - 960 * k) / 2, top: 56 };
+})();
 const ROCKS = (() => {
   const r = random(11);
   return Array.from({ length: 320 }, () => ({ x: r() * 960, y: r() * 1680, s: 2 + Math.floor(r() * 4) }));
@@ -441,28 +465,19 @@ const ROCKS = (() => {
 
 export function drawBase(ctx, w, h, dpr, { team, pos, crew, target, time, meId }) {
   follow(ctx, w, h, dpr, pos, 300);
-  const [ground, shade] = GROUND[team.site] ?? GROUND.plain;
-  ctx.fillStyle = ground;
-  ctx.fillRect(0, 0, 960, 1680);
-  ctx.fillStyle = shade;
-  for (const r of ROCKS) ctx.fillRect(Math.round(r.x), Math.round(r.y), r.s * 2, r.s);
-  ctx.strokeStyle = C.ink;
-  ctx.lineWidth = 4;
-  ctx.strokeRect(0, 0, 960, 1680);
-
-  for (const p of team.plots) {
-    ctx.fillStyle = "rgba(21,20,27,0.18)";
-    ctx.fillRect(p.x - 24, p.y - 24, 48, 48);
-    ctx.fillStyle = C.door[0];
-    for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-      ctx.fillRect(p.x + sx * 24 - (sx > 0 ? 8 : 0), p.y + sy * 24 - 1, 8, 3);
-      ctx.fillRect(p.x + sx * 24 - 1, p.y + sy * 24 - (sy > 0 ? 8 : 0), 3, 8);
-    }
-  }
-  sprite(ctx, lander(), LANDER.x, LANDER.y, 3);
+  // The stage design's ground, placed exactly as on the big screen's base lane (screen/lanes.js, base).
+  const bg = A.backdrop("base");
+  ctx.drawImage(bg, -BASE.x / BASE.k, -BASE.top / BASE.k, (bg.width * 2) / BASE.k, (bg.height * 2) / BASE.k);
+  const piece = (art, x, y, scale = 1) => {
+    const pw = (art.width * scale) / BASE.k;
+    const ph = (art.height * scale) / BASE.k;
+    ctx.drawImage(art, Math.round(x - pw / 2), Math.round(y - ph / 2), pw, ph);
+  };
+  for (const p of team.plots) if (p.module === null) piece(A.plot(), p.x, p.y);
+  piece(A.landerTop(team.id), LANDER.x, LANDER.y + 20 / BASE.k);
   for (const m of team.modules) {
     if (m.carrier) continue;
-    sprite(ctx, module(m.kind), m.x, m.y, 2);
+    piece(A.module(m.kind), m.x, m.y);
   }
   if (target) arrowTo(ctx, pos, target, SELF, time);
   for (const p of [...crew].sort((a, b) => a.y - b.y)) {
@@ -479,7 +494,7 @@ export function drawBase(ctx, w, h, dpr, { team, pos, crew, target, time, meId }
       ctx.strokeRect(p.x - 8, p.y - 8, 16, 16);
     }
     const carried = team.modules.find((m) => m.carrier === p.id || (p.self && m.carrier === meId));
-    if (carried) sprite(ctx, module(carried.kind), p.x, p.y - 34, 1.5);
+    if (carried) piece(A.module(carried.kind), p.x, p.y - 40, 0.75);
     label(ctx, p.name, p.x, p.y - 30 - (carried ? 22 : 0), 1, p.self ? SELF : "#ffffff");
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
