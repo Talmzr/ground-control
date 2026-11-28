@@ -66,6 +66,44 @@ export function createBots(game, ship, random = Math.random) {
     } else if (!p.holding) game.input(p.id, { type: "hold", targetId: `${m.room}-station` });
   }
 
+  /** Voyage: walk to a free station (worth more and nearer is better), do its task for 5-10 s, finish 85% of the time. */
+  function voyager(p, team, m) {
+    const tasks = game.cfg.voyage.tasks;
+    const gunSeat = (k) => !team.seats[`commons#${k}`] && !(team.cooling[`commons#${k}`] > 0);
+    const free = (room) => (room === "commons" ? gunSeat(0) || gunSeat(1) : !team.seats[room] && !(team.cooling[room] > 0));
+    if (p.task === "commons") {
+      const target = [...team.rocks].sort((a, b) => b.y - a.y)[0];
+      if (!target) return;
+      game.input(p.id, { type: "aim", x: target.x + (random() - 0.5) * 0.1, y: target.y + (random() - 0.5) * 0.1 });
+      if (random() < 0.4) game.input(p.id, { type: "fire" });
+      return;
+    }
+    if (p.task) {
+      if (game.clock >= m.doneAt) game.input(p.id, random() < 0.85 ? { type: "taskDone", room: p.task } : { type: "taskCancel" });
+      return;
+    }
+    if (m.goal && !free(m.goal)) m.goal = m.path = null; // someone else got there first
+    if (!m.goal) {
+      const worth = (room) => (room === "commons" ? 10 : tasks[room].points);
+      const best = ship.data.stations
+        .filter((s) => free(s.room))
+        .map((s) => ({ s, score: (worth(s.room) / (1 + Math.hypot(s.x - p.x, s.y - p.y) / 300)) * (0.5 + random()) }))
+        .sort((a, b) => b.score - a.score)[0];
+      if (!best) return;
+      m.goal = best.s.room;
+      m.path = path(p, (x, y) => ship.stationAt(x, y)?.room === m.goal);
+      if (!m.path) return void (m.goal = null);
+    }
+    if (m.path.length) {
+      game.input(p.id, { type: "move", ...m.path[0] });
+      if (p.x === m.path[0].x && p.y === m.path[0].y) m.path.shift();
+      return;
+    }
+    game.input(p.id, { type: "task", room: m.goal });
+    if (p.task === m.goal) m.doneAt = game.clock + Math.max(tasks[m.goal].minSeconds + 0.2, 5 + random() * 5);
+    m.goal = m.path = null;
+  }
+
   function builder(p, team, dt) {
     const speed = game.cfg.walkSpeed * (team.site === "plain" ? 1.4 : 1);
     const near = (list) => list.sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
@@ -97,6 +135,7 @@ export function createBots(game, ship, random = Math.random) {
         game.input(p.id, { type: "aim", x: target.x + (random() - 0.5) * 0.1, y: target.y + (random() - 0.5) * 0.1 });
         if (random() < 0.4) game.input(p.id, { type: "fire" });
       } else if (team.stage === "flight") engineer(p, team, m);
+      else if (team.stage === "voyage" && ship) voyager(p, team, m);
       else if (team.stage === "landing" && team.landing === "vote") {
         if (random() < 0.3) game.input(p.id, { type: "vote", siteId: SITES[Math.floor(random() * SITES.length)] });
       } else if (team.stage === "landing" && team.landing === "brake") {

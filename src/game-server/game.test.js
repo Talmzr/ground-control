@@ -146,3 +146,12 @@ test("stages are plug-in: the race still finishes with the flight stage taken ou
   assert.deepEqual([...seen], ["draw", "launch", "landing", "base", "done"]);
   assert.ok(game.result().podium.every((t) => t.finish !== null));
 });
+
+test("ship map: every station can be walked to from spawn, the gun console at the bottom of Commons too", () => {
+  // unreachable() floods the floor from the first spawn point; a station counts once a player stands within its range.
+  // (28 Nov: two stool collisions sealed the lower Commons, so the gun console could not be reached.)
+  const gun = ship.data.stations.find((s) => s.id === "commons-station");
+  assert.equal(gun.name, "Gun console");
+  assert.equal(ship.roomAt(gun.x, gun.y), "commons", "a station must sit inside its room");
+  assert.deepEqual(ship.unreachable(), { rooms: [], stations: [] });
+});

@@ -7,7 +7,7 @@ export { SITES, barPosition } from "./stages/landing.js";
 export const CONFIG = {
   teams: ["red", "blue", "green"],
   total: 300, // the whole game, seconds
-  caps: { draw: 15, launch: 45, flight: 90, landing: 45 }, // base runs until the game ends
+  caps: { draw: 15, launch: 45, flight: 90, voyage: 135, landing: 45 }, // base runs until the game ends
   shakesToFill: 60, // full-power shakes per player to fuel the rocket
   flightSeconds: 55, // flight time with a perfect hull
   asteroidEvery: 1.2,
@@ -23,6 +23,29 @@ export const CONFIG = {
   sabotageCooldown: 20,
   freezeSeconds: 5,
   boostSeconds: 5,
+  // Voyage (stages/voyage.js): points, cooldown and the least time a task can take, per room.
+  // Points are decided; cooldowns and minimum times are proposed (docs/VOYAGE-IMPLEMENTATION.md 3.2).
+  voyage: {
+    tasks: {
+      "commons": { points: 2, cooldown: 4, minSeconds: 0 }, // the gun console: +2 a hit, see hitPoints
+      "bridge": { points: 15, cooldown: 8, minSeconds: 4.5 },
+      "port-thruster": { points: 15, cooldown: 10, minSeconds: 3 },
+      "starboard-thruster": { points: 15, cooldown: 10, minSeconds: 2 },
+      "fusion-core": { points: 15, cooldown: 12, minSeconds: 5.5 },
+      "lookout": { points: 5, cooldown: 15, minSeconds: 0.5 },
+      "power-bay": { points: 10, cooldown: 18, minSeconds: 1 },
+      "hydroponics": { points: 10, cooldown: 20, minSeconds: 1.5 },
+      "signal-deck": { points: 5, cooldown: 20, minSeconds: 1 },
+      "chart-room": { points: 10, cooldown: 25, minSeconds: 4.5 },
+      "sick-bay": { points: 5, cooldown: 25, minSeconds: 3 },
+      "cargo-hold": { points: 5, cooldown: 30, minSeconds: 1.5 },
+      "watch-room": { points: 5, cooldown: 30, minSeconds: 3 },
+    },
+    gunTurn: 10, // seconds a gun console turn lasts
+    hitPoints: 2,
+    missPoints: 5, // a rock that reaches the ship
+    taskTimeout: 30, // a task still open after this is dropped
+  },
 };
 
 const WORLD = { width: 960, height: 1680 }; // the planet surface (the ship has its own size, in ship-map.json)
@@ -39,6 +62,7 @@ export function createGame({ ship, config = {}, random = Math.random, stages = S
     ...stages.map((s) => s.fields?.() ?? {}),
   ));
   const events = [];
+  const privates = []; // [playerId, message] for one phone only
   let phase = "lobby";
   let clock = 0;
   let nextId = 1;
@@ -73,6 +97,7 @@ export function createGame({ ship, config = {}, random = Math.random, stages = S
   // What a stage file gets to work with (its first argument, `g`).
   const g = {
     cfg, ship, players, random, emit, pick, shuffled, members, boost, frozen, walk,
+    tell: (playerId, msg) => privates.push([playerId, msg]),
     place: (p, team, index) => place(p, team, index),
     id: (prefix) => `${prefix}${nextId++}`,
     get clock() { return clock; },
@@ -82,8 +107,8 @@ export function createGame({ ship, config = {}, random = Math.random, stages = S
     const p = {
       id: `p${nextId++}`, name: String(name || "Crew").slice(0, 12), bot, team: null, role: null, mole: false,
       forTeam: null, moleOff: false, sabotageAt: -Infinity, x: 0, y: 0, aim: { x: 0.5, y: 0.5 }, holding: null,
-      holdTime: 0, carrying: null, suspect: null, frozenUntil: 0, lastShake: -1, lastFire: -1, lastMove: 0,
-      avatar: null, connected: true, stats: { shakes: 0, hits: 0, fixes: 0, carried: 0, sabotages: 0, brake: null },
+      holdTime: 0, carrying: null, suspect: null, frozenUntil: 0, lastShake: -1, lastFire: -1, lastMove: 0, task: null, seat: null,
+      avatar: null, connected: true, stats: { shakes: 0, hits: 0, fixes: 0, carried: 0, sabotages: 0, brake: null, tasks: 0, points: 0 },
     };
     players.set(p.id, p);
     if (phase === "running") {
@@ -134,7 +159,7 @@ export function createGame({ ship, config = {}, random = Math.random, stages = S
   }
 
   /** Where a team is in the race: the number of its stage plus how far through it (0..0.99). */
-  const progress = (team) => ORDER.indexOf(team.stage) + clamp(stageOf(team)?.progress(team) ?? 0, 0, 0.99);
+  const progress = (team) => ORDER.indexOf(team.stage) + clamp(stageOf(team)?.progress(team, g) ?? 0, 0, 0.99);
 
   function tick(dt) {
     if (phase !== "running") return;
@@ -223,7 +248,7 @@ export function createGame({ ship, config = {}, random = Math.random, stages = S
     const all = [...players.values()];
     const top = (key) => all.filter((p) => p.stats[key] > 0).sort((a, b) => b.stats[key] - a.stats[key])[0]?.id ?? null;
     return {
-      podium: order.map((t, i) => ({ team: t.id, place: i + 1, finish: t.finish, progress: progress(t) })),
+      podium: order.map((t, i) => ({ team: t.id, place: i + 1, finish: t.finish, progress: progress(t), points: t.points ?? 0 })),
       moles: all.filter((p) => p.mole).map((p) => ({
         playerId: p.id, name: p.name, team: p.team, forTeam: p.forTeam, sabotages: p.stats.sabotages,
         caught: p.moleOff, caughtBy: p.caughtBy ?? null,
@@ -243,7 +268,7 @@ export function createGame({ ship, config = {}, random = Math.random, stages = S
       )),
       players: [...players.values()].map((p) => ({
         id: p.id, name: p.name, team: p.team, role: p.role, x: p.x, y: p.y, aim: p.aim, carrying: p.carrying,
-        holding: p.holding, frozen: frozen(p), avatar: p.avatar, connected: p.connected, bot: p.bot,
+        holding: p.holding, task: p.task, frozen: frozen(p), avatar: p.avatar, connected: p.connected, bot: p.bot,
       })),
     };
   }
@@ -257,6 +282,8 @@ export function createGame({ ship, config = {}, random = Math.random, stages = S
   return {
     cfg, players, teams, join, leave, start, tick, input, snapshot, secret, result, directorEvent,
     drain: () => events.splice(0),
+    /** Messages for one phone each, since the last call: [[playerId, message], ...]. */
+    drainPrivate: () => privates.splice(0),
     get phase() { return phase; },
     get clock() { return clock; },
   };

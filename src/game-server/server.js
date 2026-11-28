@@ -184,11 +184,13 @@ setInterval(() => {
   cloud?.tick(game, missionId, lastRoomAt);
   if (over) cloud?.missionEnded(missionEnded(game, missionId, over.result));
   const state = JSON.stringify({ type: "state", ...game.snapshot(), events });
+  const privates = game.drainPrivate(); // replies for one phone (voyage tasks)
   // Secrets change when the game starts, when someone joins late, and after a verdict.
   const tellSecrets = events.some((e) => ["started", "team", "verdict"].includes(e.type));
   for (const ws of sockets) {
     if (ws.readyState !== 1 || !ws.role) continue;
     ws.send(state);
+    if (ws.playerId) for (const [id, msg] of privates) if (id === ws.playerId) send(ws, msg);
     if (tellSecrets && ws.playerId) {
       const secret = game.secret(ws.playerId);
       if (secret) send(ws, { type: "secret", ...secret });

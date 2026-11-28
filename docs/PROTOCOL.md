@@ -21,6 +21,11 @@ Server → page: `{"type":"welcome","role":"player","playerId":"p7","token":"…
 | `{"type":"release"}` | flight, base | stop fixing / put the module down (on a free plot within 60 units it is placed) |
 | `{"type":"vote","siteId":"ice"|"plain"|"ridge"}` | landing, vote | |
 | `{"type":"brake"}` | landing, brake | once; the server reads the bar itself |
+| `{"type":"task","room":"power-bay"}` | voyage | take the task at the station you stand at (one player per station, two at the gun console in `commons`) |
+| `{"type":"taskDone","room":"power-bay"}` | voyage | finished it; accepted only after the task's minimum time |
+| `{"type":"taskCancel"}` | voyage | closed it; no cooldown starts |
+| `{"type":"aim",…}` / `{"type":"fire"}` | voyage | as in flight, only while holding a gun console seat |
+| `{"type":"move",…}` | voyage | everyone walks; leaving the station's range cancels a running task |
 | `{"type":"sabotage"}` | any of the 4 | moles only, 20 s recharge |
 | `{"type":"suspect","playerId":"p3"|null}` | any | mark or clear your suspect (a teammate) |
 
@@ -32,23 +37,34 @@ Server → page: `{"type":"welcome","role":"player","playerId":"p7","token":"…
 {"type":"state","phase":"lobby|running|over","clock":12.3,"total":300,
  "teams":[{"id":"red","stage":"lobby|draw|launch|flight|landing|base|done","stageTime":3.1,"progress":2.41,
    "fuel":0..100,"distance":0..100,"hull":20..100,"faults":["sick-bay"],
+   "voyage":{"points":186,"stations":{"power-bay":{"taken":1},"bridge":{"cooling":6.5},"commons":{"taken":1,"cooling":[2.1]}},"rocks":[{"id":"a9","x":0.4,"y":0.7}]},
    "asteroids":[{"id":"a9","x":0.4,"y":0.7}],
    "site":null|"ice"|"plain"|"ridge","landing":"vote|brake|touchdown","landingAt":10.0,"votes":[ice,plain,ridge],"braked":4,"shifted":false,
    "modules":[{"id":0,"kind":"habitat|solar|greenhouse|antenna|garage","x":…,"y":…,"carrier":null|"p3","placed":false}],
    "plots":[{"id":0,"x":…,"y":…,"module":null|0}],"need":5,"finish":null|187.2,"boosted":false}],
  "players":[{"id":"p7","name":"Ana","team":"red","role":"gunner|engineer|null","x":…,"y":…,"aim":{"x":0.5,"y":0.5},
-   "carrying":null|2,"holding":null|"sick-bay-station","frozen":false,"avatar":null|"/avatar/<uuid>","connected":true,"bot":false}],
+   "carrying":null|2,"holding":null|"sick-bay-station","task":null|"power-bay","frozen":false,"avatar":null|"/avatar/<uuid>","connected":true,"bot":false}],
  "events":[…]}
 ```
 - `progress` = stage number (draw 0, launch 1, flight 2, landing 3, base 4, done 5) + how far through it: use it for the race strip.
 - Brake bar: position = triangle wave of `stageTime - landingAt` with period 1.6 s (`barPosition` in game.js); green zone centred on 0.5. While `shifted` is true, phones draw the green zone in the wrong place (a mole's false reading).
+- `voyage` (only while the team is in the voyage): the team's points; only stations that are not free are listed (`taken` = players at it, `cooling` = seconds left; the gun console has one value per cooling seat); `rocks` exist only while someone sits at the gun console (x, y as in flight).
 - The state never says who the moles are.
 
 `events` since the last state, for sounds and animations: `started`, `team {playerId, team}`, `stage {team, stage}`, `fault {team, room}`, `fixed {team, room, playerId}`, `impact {team, asteroid}`, `hit {team, asteroid, playerId}`, `swap {team}`, `site {team, site}`, `touchdown {team, soft, accuracy}`, `placed {team, module, playerId}`, `sabotaged {team, stage}`, `verdict {team, playerId, right}`, `finished {team, time, place}`, `over {result}`, `wave {team, n}` (the director sent n extra asteroids), `room {kind: flare|silent}` (a whole-room event from the director; the phone-side check is not in the rules yet).
-`over.result` = `{podium:[{team, place, finish, progress}], moles:[{playerId, name, team, forTeam, sabotages, caught, caughtBy, won}], awards:{shaker, gunner, mechanic, builder}}`.
+Voyage events: `taskStart {team, playerId, room}`, `taskDone {team, playerId, room, points}`, `ready {team, room}` (a cooldown ended), and `hit`, `impact` at the gun console.
+`over.result` = `{podium:[{team, place, finish, progress, points}], moles:[{playerId, name, team, forTeam, sabotages, caught, caughtBy, won}], awards:{shaker, gunner, mechanic, builder}}`.
 
 ## Server → one phone
 `{"type":"secret","role":"crew"|"mole","forTeam":null|"blue","off":false}` after the team draw, on a late join, and after a verdict (`off` = the mole was caught and can no longer sabotage).
+
+Voyage, to the phone that asked:
+```json
+{"type":"task","room":"power-bay","ok":true,"seed":48213}
+{"type":"task","room":"power-bay","ok":false,"why":"far|busy|cooling|frozen|holding"}
+{"type":"taskEnd","room":"commons","points":6,"why":"done|cancelled|timeout|stageOver"}
+```
+`seed` starts the task screen (`createRunner(task, seed)`). `taskEnd` comes after `taskDone` (with the points paid) and whenever the server ends a task itself.
 
 ## Selfie
 `POST /selfie` with headers `content-type: image/jpeg`, `x-token: <token>`, body = a JPEG up to 300 KB → `204`. The player's `avatar` in the state then points at the picture, at an unguessable address (`/avatar/<uuid>`, a new one for every picture; the old one stops working). In Azure the server also copies it to Blob Storage; when the avatar function has made the 256 px head texture, `avatar` changes to the texture's new address and the server deletes both copies from Blob Storage.
