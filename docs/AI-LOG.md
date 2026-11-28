@@ -15,3 +15,4 @@ GenAI is allowed in this project with acknowledgement (handout, Rules). Every AI
 | 2026-11-27 | Tal | Claude Code (Claude Sonnet 5.5) | Closer phone camera and solid furniture in the game's ship (public/ship, public/play/view.js, tools/) |
 | 2026-11-27 | Yasen | Claude Code (Claude Opus 5.5 agent; Claude Fable 5.2) | Big screen (public/screen), host page (public/host); real-browser checks (tools/phone-check.mjs) |
 | 2026-11-27 | Tal | Claude Code (Claude Sonnet 5.5) | Art drafts for the Launch, Flight, Landing and Base stages: drawing code (public/stage-drafts) and pictures (docs/design/stage-drafts) |
+| 2026-11-28 | Tal | Claude Code (Claude Sonnet 5.5) | Review of the Azure architecture (code, Terraform, docs, web research, message-size measurements) and the brief docs/AZURE-OPTIMIZATION.md |
