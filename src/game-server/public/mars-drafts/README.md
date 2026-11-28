@@ -1,6 +1,6 @@
 # Mars art drafts
 
-Pictures for [docs/design/mars-tasks.md](../../../../docs/design/mars-tasks.md), drawn by code like the stage drafts. **Art only:** nothing can be played, and the game does not use these files.
+Pictures for [docs/design/mars-tasks.md](../../../../docs/design/mars-tasks.md), drawn by code like the stage drafts. Tal's design reference, and partly live: the game draws the Mars map with `art/map.js` (phone `play/view.js`, big screen `screen/lanes.js`) and the Mars task screens with `art/screens.js` (via `public/mars`). Keep these files.
 
 Saved pictures: [docs/design/mars-drafts](../../../../docs/design/mars-drafts/). To redraw them, serve `public/` and open `/mars-drafts/?sheet=<name>&shot`.
 

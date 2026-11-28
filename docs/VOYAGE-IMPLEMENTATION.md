@@ -1,5 +1,7 @@
 # Next step: build the ship voyage
 
+**Status (28 Nov, late): built.** Steps 0-5 are on `main`; step 6 cleanup is done except tuning points and cooldowns (Flight and the old Base deleted, docs updated). The floor-plan citation is still a TODO: its source image was never recorded (`src/game-server/public/ship/README.md`). This file stays as the record of the rules and the [Proposed] values.
+
 **Written:** 28 Nov 2026, Tal with Claude Code. **Updated the same night:** new scoring (no points target, a cooldown for each task).
 **Checked against:** `main` at `e3d8039` (game code unchanged since `265f34e`). Yasen reports that a 30-player game with Flight passed end to end on Azure in that commit.
 **For:** the next working session and anyone else implementing it (back end: Yasen's side).

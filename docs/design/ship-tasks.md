@@ -1,12 +1,10 @@
 # Ship voyage tasks: design ideas (28 Nov 2026)
 
-Ideas only, for Tal to draw the designs. Nothing here is built yet, and the game rules are Yasen's lane: agree before implementing.
-
-**To build this:** [../VOYAGE-IMPLEMENTATION.md](../VOYAGE-IMPLEMENTATION.md) holds the full rules, messages, files and order of work.
+The design ideas behind the ship voyage. **Built** (28 Nov): `src/game-server/stages/voyage.js`, the phone and big screen, and the task screens below. Where this page and [../VOYAGE-IMPLEMENTATION.md](../VOYAGE-IMPLEMENTATION.md) differ, that file and the code win: in particular there is **no 100-point target** (each team collects as many points as it can in 135 s) and every task has **its own cooldown** (4 to 30 s).
 
 ## The designs
 
-Drawn and playable on their own in [src/game-server/public/tasks/](../../src/game-server/public/tasks/) (front end only; no game rules changed). The gun console keeps the old Flight stage shooting as it was, as one 10 second turn.
+Drawn and playable on their own in [src/game-server/public/tasks/](../../src/game-server/public/tasks/) (front end only; no game rules changed). The gun console is the old Flight shooting, as one 10 second turn; in the game it plays against the server's rocks.
 
 ![The critical and important tasks](ship-tasks/tasks-main.png)
 
@@ -14,7 +12,7 @@ Drawn and playable on their own in [src/game-server/public/tasks/](../../src/gam
 
 ## The change
 
-The Flight stage (asteroid shooting for the whole team) goes. Shooting becomes **one task** among 13, at a gun console in Commons. Its time goes to a **ship voyage**: everyone walks the ship on their phone and does tasks in the rooms.
+The Flight stage (asteroid shooting for the whole team) is gone (deleted 28 Nov). Shooting becomes **one task** among 13, at a gun console in Commons. Its time goes to a **ship voyage**: everyone walks the ship on their phone and does tasks in the rooms.
 
 | Part | Before | After |
 |--|--|--|
@@ -29,7 +27,7 @@ The Flight stage (asteroid shooting for the whole team) goes. Shooting becomes *
 ## Rules
 
 - **Every task is solo**, 5 to 10 seconds, one gesture, a one-line instruction when you reach the station.
-- The ship needs **100 points** to reach Mars. Tasks come back after a short cooldown.
+- ~~The ship needs 100 points to reach Mars. Tasks come back after a short cooldown.~~ Built instead: no target, no ceiling; each task cools down for its own time, then pays again.
 - Points follow how critical the task is for arriving:
 
 | Tier | Points | Rooms |
@@ -40,7 +38,7 @@ The Flight stage (asteroid shooting for the whole team) goes. Shooting becomes *
 | Support | 5 | Sick Bay, Lookout, Signal Deck, Cargo Hold, Watch Room |
 
 - Big screen: the ship's interior; a room with a task available lights up with its repair sign and its points.
-- Moles: a sabotage breaks the room the mole is standing in. Sick Bay and Watch Room help catch them.
+- Moles: a sabotage breaks the room the mole is standing in; the cloud director breaks rooms too. A teammate repairs it by holding 2 s at its station. Sick Bay wakes frozen teammates, Watch Room shows who stood where at the last sabotage.
 - Walking away from the station cancels the task. Done: green flash and "+15" rises. Failed: red shake, try again.
 
 ## The 13 tasks
@@ -56,7 +54,7 @@ The Flight stage (asteroid shooting for the whole team) goes. Shooting becomes *
 | Hydroponics · Water pump | **Pump the water** | A tank with plants on top and a green "stop here" band below an overflow line; a pump handle beside it. Pump up and down, press DONE in the green. | 10 |
 | Commons · Gun console (new: in the alcove at the bottom of Commons, by the hull guns) | **Shoot the asteroids** | View through the hull guns: rocks coming in, a dashed line where each will hit. Drag to aim, tap FIRE. Two seats: port gun and starboard gun, one player each. | 2 per hit |
 | Sick Bay · Bio scanner | **Mix the medicine** | A recipe card with three coloured liquids in order; three vials and a flask with fill lines. Hold to pour each one and stop at its line. Also wakes a teammate frozen by a wrong accusation. | 5 |
-| Lookout · Telescope | **Spot the comet** | A round telescope view of a star field; pan it and tap the blinking comet. Warns the gunners of the next wave. | 5 |
+| Lookout · Telescope | **Spot the comet** | A round telescope view of a star field; pan it and tap the blinking comet. The team's rocks then fall 30% slower for 20 s. | 5 |
 | Signal Deck · Antenna relay | **Tune in** | An oscilloscope with Mission Control's wave (dashed) and yours; turn a dial until they line up. | 5 |
 | Cargo Hold · Cargo hatch | **Secure the cargo** | Loose crates and a grid of slots; drag each crate into its slot before the timer runs out. | 5 |
 | Watch Room · Camera console | **Reboot the cameras** | Three switches to match a pattern, then four camera feeds come back. Shows where everyone stood at the last sabotage: a mole clue. | 5 |

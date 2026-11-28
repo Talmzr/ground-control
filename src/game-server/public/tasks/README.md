@@ -1,6 +1,6 @@
 # Ship tasks: phone designs
 
-The 13 tasks of [docs/design/ship-tasks.md](../../../../docs/design/ship-tasks.md), drawn in the ship's pixel art and playable on their own. **Front end only:** nothing here talks to the game server, and the game rules are unchanged.
+The 13 tasks of [docs/design/ship-tasks.md](../../../../docs/design/ship-tasks.md), drawn in the ship's pixel art. They run in the game (the phone opens one over its view when the server says `task ok`), and on their own here.
 
 Run the game server (`npm start` in `src/game-server`), or any static server on `public/`, then open `/tasks/`.
 
@@ -22,6 +22,6 @@ Touch, mouse and keyboard all work: arrows steer and aim, space presses the main
 
 A task reports `result` as `done` or `fail`; `progress` is 0 to 1; the gun console also sets `award`.
 
-## To put them in the game (not done)
+## In the game
 
-The server needs to decide which room has a task, accept the result and add the points, and the phone page needs to open the task at its station. The random layouts (breaker rows, star order, recipe) are made on the phone today.
+The server (`stages/voyage.js`) decides who may take a task, sends the `seed` for its random layout, checks the minimum time and pays the points; the phone (`play/play.js`, `openTask`) runs the screen and sends `taskDone`. Two screens take game data through `createRunner(task, seed, data)`: the gun console plays against the server's rocks and sends `aim` / `fire`, and the Watch Room shows the server's `clue`. Without data both still work on their own here.

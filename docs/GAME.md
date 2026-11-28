@@ -1,12 +1,12 @@
 # Ground Control: game design v3 (3 teams, a race, moles, pixel art)
 
-Cloud side, budget, tasks: [PLAN.md](PLAN.md).
+Cloud side, budget, tasks: [PLAN.md](PLAN.md). Messages: [PROTOCOL.md](PROTOCOL.md). **Mobile only** (Yasen, 28 Nov): every player uses a phone, plus one big screen on the projector.
 **New in v3 (Yasen, 27 Nov):** three teams · the big screen split in three lanes · pixel art · it is a race (since 28 Nov: the team with the most points wins) · one secret mole per team · extra ideas to make it more fun (marked ★).
 
 ## The race
 Three teams, three lanes on the big screen, one per team. Every team goes through the same 4 stages **at its own speed**: finish a stage's goal and you move on at once, while the others are still stuck. A strip along the top shows the three ships on the route Earth → planet, so the room always sees who is ahead. **The team with the most points wins** (Tal, 28 Nov): leaving launch and landing 1st/2nd/3rd pays 10/5/0, voyage and Mars tasks pay points, and the first teams with every Mars module running get 10/5/0. Mars runs until the game ends, so everyone keeps scoring.
 
-Each stage has a time cap so the game always ends in 5 minutes. A team that hits the cap moves on anyway, with a handicap in the next stage.
+Each stage has a time cap so the game always ends in under 5 minutes (285 s). A team that hits the cap moves on anyway; it just misses the placing points.
 
 | Part | Goal | Cap |
 |--|--|--|
@@ -33,14 +33,14 @@ Each stage has a time cap so the game always ends in 5 minutes. A team that hits
 | Stage | Sabotage |
 |--|--|
 | Launch | **Vent fuel:** the team's fuel drops |
-| Ship voyage | Not built yet (the old Flight stage had **cut a wire**) |
+| Ship voyage | **Break a room:** the room the mole stands in breaks (in a corridor nothing happens). Its task stops; any teammate repairs it by holding 2 s at its station |
 | Landing | **False reading:** the green zone shifts on teammates' phones for 3 s |
 | Mars base | **Loose bolts:** the nearest running module stops and must be started again (no points the second time) |
 
 - **The clue:** the lane flashes "SABOTAGE!" the moment it happens. The team knows when and where, not who.
 - **Catching the mole:** every phone has the team roster. Tap a face to mark a suspect, any time, without stopping play. When more than half of a team marks the same person, the verdict fires:
   - right: the mole's sabotage is switched off for the rest of the game and the team gets a 5-second boost;
-  - wrong: the innocent player is frozen for 5 s and the mole's sabotage recharges at once. One verdict per team per stage.
+  - wrong: the innocent player is frozen for 5 s (15 s in the voyage, where Sick Bay can wake them) and the mole's sabotage recharges at once. One verdict per team per stage.
 - **Nobody sits out:** a caught mole keeps playing as crew.
 - **★ The reveal:** at the end the big screen unmasks the three moles one by one. Awards: **best mole** (most damage, never caught), **best detective** (first to mark the real mole).
 - Teams with fewer than 4 players get no mole.
@@ -49,10 +49,12 @@ Each stage has a time cap so the game always ends in 5 minutes. A team that hits
 Shake to fuel. Team fuel = average shake per player (fair for uneven teams). At 100 % the rocket lifts off and the team's lane scrolls up into space.
 ★ **Rhythm bonus:** a beat pulses on the phones; shakes on the beat count double, so a team that finds the rhythm together launches first.
 
-## Stage 2: Flight
-The team's ship flies up its lane through asteroids. Half the team are **gunners** (tilt to aim, tap to fire), half are **engineers** (walk inside the ship, hold FIX 2 s on the room that was hit). Roles swap at half time. Distance covered per second depends on the hull: a damaged ship flies slower.
-★ **Ricochet:** an asteroid you shoot splits, and the pieces drift into the next lane. Good shooting is also an attack.
-★ **Whole-room events** from the mission director, same for all three teams: **SOLAR FLARE** (put your phone face down for 3 s or your ship takes damage: the whole room slams phones on desks), **SILENT RUNNING** (hold the phone perfectly still for 3 s).
+## Stage 2: Ship voyage
+Rules and numbers: [VOYAGE-IMPLEMENTATION.md](VOYAGE-IMPLEMENTATION.md); code: `stages/voyage.js`; task screens: `public/tasks`. Every team has its own copy of the ship (Tal's Ship design V1) and **everyone walks it** on the phone for 135 s. At each of the 13 stations a solo task of 5-10 s pays 5, 10 or 15 points; then that station cools down (4-30 s, depending on the job) before it pays again. No target and no ceiling: collect as many points as the team can.
+- **Gun console** (Commons, two seats): the asteroid shooting, a 10 s turn, +2 a hit, −5 for a rock that reaches the ship.
+- **Broken rooms:** a mole's sabotage or the cloud director breaks a room. Its task stops and nobody can use it until a teammate holds 2 s at its station (no points; counts as a fix). Every screen shows a break the same way, so nobody can tell a mole's from the director's.
+- **Three support tasks do more:** Sick Bay wakes every frozen teammate; Watch Room shows that player alone four camera feeds: who stood where at the last sabotage; Lookout makes the team's rocks fall 30% slower for 20 s.
+- **The director** (an Azure Function, every 10 s) chooses which room breaks, more often for the team clearly in the lead. Without Azure only moles break rooms.
 
 ## Stage 3: Landing
 Vote one of 3 sites (10 s), then every phone gets a sliding bar: tap BRAKE in the green zone. The team's average decides: soft landing = straight to the base; hard landing = a crater and a few seconds digging out (everyone taps).
@@ -60,7 +62,7 @@ Vote one of 3 sites (10 s), then every phone gets a sliding bar: tap BRAKE in th
 
 ## Stage 4: Base
 **Build it and bring it to life** (28 Nov; rules: [design/mars-tasks.md](design/mars-tasks.md), art: `public/mars-drafts`, code: `stages/mars.js`). Carry each module from the lander to a plot near it (+5), then anyone starts it with a short task on the phone (+10): seal the habitat airlock, unfold and aim the solar panel, plant the greenhouse seeds, aim the antenna at Earth, plug in the garage rover. Then keep it running: drill ice (+2), Solar makes batteries; ice + battery to the greenhouse (+5 each) grows food in 10 s; food to the habitat (+15, +5 more with the antenna). A running garage makes the team 15% faster. The first teams with every module running get 10 / 5 / 0; everyone keeps scoring until the game ends. A mole's "loose bolts" stops the nearest running module (starting it again pays nothing).
-★ **Dust devil:** the director sends one across the lane; anyone it touches drops what they carry.
+★ **Dust devil** (not built): the director sends one across the lane; anyone it touches drops what they carry.
 ★ **Finished teams** do not just wait: their taps send fireworks over their base, and they can watch the others struggle.
 
 ## Finish (15 s)
@@ -68,7 +70,7 @@ Podium 1-2-3 with finish times, then the mole reveal, then awards. ★ Each phon
 ★ **Mission poster:** a pixel-art team photo of all the faces standing at their base, saved in the cloud, with a link to keep it.
 
 ## Also ★
-- **Chiptune soundtrack** made by code on the big screen: each team has its own instrument, and a team's layer joins the music as it reaches each stage, so the room hears the race.
+- **Chiptune sound** made by code, no audio files: on the big screen a quiet ambient bed per stage and a short sound per event (launch, task done, gun hit and miss, room broken, repaired, landing, Mars module started, points, podium), rate-limited for 30 players; light sounds on the phones (tap, task done, alarm, secret card), off with one tap. Not built: a team's own instrument joining as it reaches each stage.
 - **Mission Control button** for the professor: once per game he can send a meteor shower at the team in the lead.
 
 ## What to design, stage by stage (pixel art, our own drawings; heads are flat 2D discs with the selfie on them)
@@ -78,7 +80,7 @@ One palette for the whole game, plus one accent colour per team (red, blue, gree
 |--|--|--|--|--|
 | Join + draw | Lobby of characters; the 3-team shuffle | Name, face oval, face reveal, "CLASSIFIED" card | Round 2D head with the selfie on it, pixel body in 3 colours, team badges | Blip per face, drum roll, stamp |
 | 1 Launch | Launch pad, tower, sky turning to stars | Fuel gauge, beat pulse, big SHAKE | Rocket (3 colours), flame, smoke, countdown digits | Rumble, beat, lift-off |
-| 2 Flight | Ship cut-away (our 13-room ship) flying through asteroids | Gunner: crosshair pad + FIRE. Engineer: joystick + FIX | Asteroids in 3 sizes + fragments, laser, explosion, room alarm stripes, sparks, repair icons per station | Laser, hit, alarm, fixed |
+| 2 Ship voyage | The team's ship from inside (not rotated): station signs with points or seconds left, red broken rooms, teammates' heads, "+15" pop-ups, points and rank | Walking view of the ship, one button (START +15, HOLD TO REPAIR, WAIT 8, BUSY), arrow to a free station, 13 task screens | Room alarm stripes, repair signs, the gun console's rocks and laser | Task done, laser, rock hit, alarm, repaired |
 | 3 Landing | Planet from orbit with 3 sites, then the descent | 3 site cards, brake bar | Lander, parachute, dust, crater | Wind, thrusters, thud |
 | 4 Mars base | Mars from above: lander, plots, ice pool, drills, cables, supply pads, growth ring, points and time left, feed ([design/mars-drafts](design/mars-drafts/)) | Top bar with points and time; joystick + one button that says what it does (LIFT, PLACE +5, ASSEMBLE +10, DRILL, DELIVER +5, DELIVER FOOD +15, BUSY); arrow to the next useful thing; 6 task screens | 5 modules in 4 states, ice drill, ice / battery / food crate, dust devil | Clank, storm, fanfare |
 | Finish | Podium, mole reveal, awards | Hero card | Mask-off animation, fireworks, poster frame | Fanfare, sting |
@@ -87,7 +89,7 @@ One palette for the whole game, plus one accent colour per team (red, blue, gree
 **The pixel-art style is Tal's Ship design V1** (`src/game-server/public/ship-design-v1`, pictures in `docs/design/ship-design-v1`): layered hull plates, tiled floors, sliding orange doors, furniture in all 13 rooms, small crew, red alarm rooms. Every other scene (launch pad, asteroids, planet, base) is drawn with the same tools (`art/pixels.js`, `art/kit.js`) and palette. The game's ship in `public/ship` uses that design and its floor plan (28 Nov).
 
 ## Build order (the top of the list always demos)
-1. Join, heads with the selfie, 3-team draw, 3 lanes, race strip, bots
-2. The 4 stages, plain versions, racing
-3. Moles: roles, sabotage, suspects, reveal
-4. ★ extras, in this order: whole-room events, ricochet, rhythm bonus, hero cards, soundtrack, poster, Mission Control button
+1. Join, heads with the selfie, 3-team draw, 3 lanes, race strip, bots (done)
+2. The 4 stages, racing (done: launch, ship voyage, landing, Mars base)
+3. Moles: roles, sabotage, suspects, reveal (done)
+4. ★ extras: sound (done), hero cards (done); not built: rhythm bonus, ricochet, dust devil, poster, Mission Control button
