@@ -3,7 +3,7 @@
 // B. Drill ice (+2), Solar makes batteries; ice + battery to the Greenhouse (+5 each) grows food in 10 s;
 //    food to the Habitat (+15, +5 more with the Antenna running); a running Garage makes the team 15% faster.
 // The stage never ends by itself: teams keep scoring until the game ends. The first teams with every module
-// running get the "base built" points (CONFIG.placePoints). Replaces stages/base.js once it is proven.
+// running get the "base built" points (CONFIG.placePoints).
 const KINDS = ["habitat", "solar", "greenhouse", "antenna", "garage"];
 const ITEMS = ["ice", "battery", "food"];
 

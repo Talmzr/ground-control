@@ -8,8 +8,6 @@ import { STAGES } from "./stages/index.js";
 import voyage from "./stages/voyage.js";
 
 const ship = createShip(JSON.parse(readFileSync(new URL("./public/ship/ship-map.json", import.meta.url))));
-// Flight is still the live stage (stages/index.js); these tests run the race with the voyage in its place.
-const WITH_VOYAGE = STAGES.map((s) => (s.id === "flight" ? voyage : s));
 
 function seeded(seed) {
   let s = seed;
@@ -127,7 +125,7 @@ test("voyage: gun console has two seats; rocks only while someone shoots; +2 a h
 test("voyage: points have no ceiling; every team stays the full 135 s; 30 bots play a whole game", () => {
   for (const n of [6, 30, 120]) {
     const random = seeded(n);
-    const game = createGame({ ship, random, stages: WITH_VOYAGE, config: { total: 285, shakesToFill: 45, caps: { launch: 30, landing: 35 } } });
+    const game = createGame({ ship, random, stages: STAGES, config: { total: 285, shakesToFill: 45, caps: { launch: 30, landing: 35 } } });
     for (let i = 0; i < n; i++) game.join(`bot${i}`, { bot: true });
     const bots = createBots(game, ship, random);
     game.start();

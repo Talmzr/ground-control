@@ -51,21 +51,6 @@ export function createBots(game, ship, random = Math.random) {
     return d - step;
   }
 
-  function engineer(p, team, m) {
-    if (m.path && !team.faults.has(m.room)) m.path = null; // someone else fixed it
-    if (!m.path) {
-      if (!team.faults.size || !ship) return;
-      m.room = [...team.faults][Math.floor(random() * team.faults.size)];
-      m.path = path(p, (x, y) => ship.stationAt(x, y)?.room === m.room);
-      if (p.holding) game.input(p.id, { type: "release" });
-      if (!m.path) return;
-    }
-    if (m.path.length) {
-      game.input(p.id, { type: "move", ...m.path[0] });
-      if (p.x === m.path[0].x && p.y === m.path[0].y) m.path.shift();
-    } else if (!p.holding) game.input(p.id, { type: "hold", targetId: `${m.room}-station` });
-  }
-
   /** Voyage: walk to a free station (worth more and nearer is better), do its task for 5-10 s, finish 85% of the time.
    *  About a third of the bots go and repair a broken room first. */
   function voyager(p, team, m) {
@@ -156,18 +141,6 @@ export function createBots(game, ship, random = Math.random) {
     if (drill && want("ice")) return startTask("drill", drill);
   }
 
-  function builder(p, team, dt) {
-    const speed = game.cfg.walkSpeed * (team.site === "plain" ? 1.4 : 1);
-    const near = (list) => list.sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
-    if (p.carrying === null) {
-      const m = near(team.modules.filter((m) => !m.placed && !m.carrier));
-      if (m && walkTowards(p, m, speed, dt) < 30) game.input(p.id, { type: "hold", targetId: m.id });
-    } else {
-      const plot = near(team.plots.filter((plot) => plot.module === null));
-      if (plot && walkTowards(p, plot, speed, dt) < 30) game.input(p.id, { type: "release" });
-    }
-  }
-
   /** Call once per server tick. */
   function step(dt) {
     if (game.phase !== "running") return;
@@ -181,19 +154,13 @@ export function createBots(game, ship, random = Math.random) {
 
       if (team.stage === "launch") {
         if (random() < 0.35) game.input(p.id, { type: "shake", power: 0.5 + random() * 0.5 });
-      } else if (team.stage === "flight" && p.role === "gunner") {
-        const target = [...team.asteroids].sort((a, b) => b.y - a.y)[0];
-        if (!target) continue;
-        game.input(p.id, { type: "aim", x: target.x + (random() - 0.5) * 0.1, y: target.y + (random() - 0.5) * 0.1 });
-        if (random() < 0.4) game.input(p.id, { type: "fire" });
-      } else if (team.stage === "flight") engineer(p, team, m);
-      else if (team.stage === "voyage" && ship) voyager(p, team, m);
+      } else if (team.stage === "voyage" && ship) voyager(p, team, m);
       else if (team.stage === "landing" && team.landing === "vote") {
         if (random() < 0.3) game.input(p.id, { type: "vote", siteId: SITES[Math.floor(random() * SITES.length)] });
       } else if (team.stage === "landing" && team.landing === "brake") {
         const t = team.stageTime - team.landingAt;
         if (t > m.brakeAfter && Math.abs(barPosition(t, game.cfg.barPeriod) - 0.5) < 0.3) game.input(p.id, { type: "brake" });
-      } else if (team.stage === "base") (team.greenhouse ? marsBot(p, team, m, dt) : builder(p, team, dt));
+      } else if (team.stage === "base") marsBot(p, team, m, dt);
     }
   }
 

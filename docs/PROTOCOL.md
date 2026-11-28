@@ -13,24 +13,19 @@ Server → page: `{"type":"welcome","role":"player","playerId":"p7","token":"…
 | Message | Stage | Notes |
 |--|--|--|
 | `{"type":"shake","power":0..1}` | launch | at most one counted per 0.08 s |
-| `{"type":"aim","x":0..1,"y":0..1}` | flight, gunner | lane units: x left→right, y 0 = top of the lane, 1 = the ship |
-| `{"type":"fire"}` | flight, gunner | hits the nearest asteroid within 0.09 of the aim; 0.25 s between shots |
-| `{"type":"move","x":…,"y":…}` | flight engineer, base | world units, 960 × 1680; the server rejects moves that are too far or through a wall. Send about 10 a second |
-| `{"type":"hold","targetId":"<room>-station"}` | flight, engineer | stand at the station of a faulted room for 2 s |
-| `{"type":"hold","targetId":<module id>}` | base | lift a module within 50 units |
-| `{"type":"release"}` | flight, base | stop fixing / put the module down (on a free plot within 60 units it is placed) |
+| `{"type":"move","x":…,"y":…}` | voyage, base | world units (the ship map's size in the voyage, 960 × 1680 in base); the server rejects moves that are too far or through a wall. Send about 10 a second |
 | `{"type":"vote","siteId":"ice"|"plain"|"ridge"}` | landing, vote | |
 | `{"type":"brake"}` | landing, brake | once; the server reads the bar itself |
 | `{"type":"task","room":"power-bay"}` | voyage | take the task at the station you stand at (one player per station, two at the gun console in `commons`) |
 | `{"type":"taskDone","room":"power-bay"}` | voyage | finished it; accepted only after the task's minimum time |
 | `{"type":"taskCancel"}` | voyage | closed it; no cooldown starts |
-| `{"type":"aim",…}` / `{"type":"fire"}` | voyage | as in flight, only while holding a gun console seat |
+| `{"type":"aim","x":0..1,"y":0..1}` / `{"type":"fire"}` | voyage | only while holding a gun console seat. Screen units: x left→right, y 0 = top, 1 = the ship. `fire` hits the nearest rock within 0.09 of the aim; 0.25 s between shots |
 | `{"type":"move",…}` | voyage | everyone walks; leaving the station's range cancels a running task |
 | `{"type":"hold","targetId":"<room>-station"}` / `{"type":"release"}` | voyage | repair a broken room: stand at its station and hold for 2 s (any teammate; no points, counts as a fix) |
 | `{"type":"sabotage"}` | any of the 4 | moles only, 20 s recharge. In the voyage it breaks the room the mole stands in (a corridor or an already broken room: nothing, and the recharge is not used) |
 | `{"type":"suspect","playerId":"p3"|null}` | any | mark or clear your suspect (a teammate) |
 
-## Mars base (stages/mars.js; replaces the old base once proven)
+## Mars base (stages/mars.js)
 Phone → server, while the team is in `base`:
 
 | Message | Meaning |
@@ -49,24 +44,22 @@ Events: `placed {team, module, kind, playerId, points}`, `running {team, kind, p
 ## Server → every page, 10 times a second
 ```json
 {"type":"state","phase":"lobby|running|over","clock":12.3,"total":300,
- "teams":[{"id":"red","stage":"lobby|draw|launch|flight|landing|base|done","stageTime":3.1,"progress":2.41,
-   "fuel":0..100,"distance":0..100,"faults":["sick-bay"],
+ "teams":[{"id":"red","stage":"lobby|draw|launch|voyage|landing|base|done","stageTime":3.1,"progress":2.41,
+   "fuel":0..100,
    "voyage":{"points":186,"stations":{"power-bay":{"taken":1},"bridge":{"cooling":6.5},"commons":{"taken":1,"cooling":[2.1]},"lookout":{"broken":true}},"rocks":[{"id":"a9","x":0.4,"y":0.7}]},
-   "asteroids":[{"id":"a9","x":0.4,"y":0.7}],
    "site":null|"ice"|"plain"|"ridge","landing":"vote|brake|touchdown","landingAt":10.0,"votes":[ice,plain,ridge],"braked":4,"shifted":false,
-   "modules":[{"id":0,"kind":"habitat|solar|greenhouse|antenna|garage","x":…,"y":…,"carrier":null|"p3","placed":false}],
-   "plots":[{"id":0,"x":…,"y":…,"module":null|0}],"need":5,"finish":null|187.2,"boosted":false}],
- "players":[{"id":"p7","name":"Ana","team":"red","role":"gunner|engineer|null","x":…,"y":…,"aim":{"x":0.5,"y":0.5},
+   "mars":true, …(the Mars base fields above, in base),"finish":null|187.2,"boosted":false}],
+ "players":[{"id":"p7","name":"Ana","team":"red","x":…,"y":…,"aim":{"x":0.5,"y":0.5},
    "carrying":null|2,"holding":null|"sick-bay-station","task":null|"power-bay","frozen":false,"avatar":null|"/avatar/<uuid>","connected":true,"bot":false}],
  "events":[…]}
 ```
-- `progress` = stage number (draw 0, launch 1, flight 2, landing 3, base 4, done 5) + how far through it: use it for the race strip.
+- `progress` = stage number (draw 0, launch 1, voyage 2, landing 3, base 4, done 5) + how far through it: use it for the race strip.
 - Brake bar: position = triangle wave of `stageTime - landingAt` with period 1.6 s (`barPosition` in game.js); green zone centred on 0.5. While `shifted` is true, phones draw the green zone in the wrong place (a mole's false reading).
-- `voyage` (only while the team is in the voyage): the team's points; only stations that are not free are listed (`taken` = players at it, `cooling` = seconds left; the gun console has one value per cooling seat; `broken` = the room is broken: no task until a teammate repairs it, a cooldown keeps running); `rocks` exist only while someone sits at the gun console (x, y as in flight).
+- `voyage` (only while the team is in the voyage): the team's points; only stations that are not free are listed (`taken` = players at it, `cooling` = seconds left; the gun console has one value per cooling seat; `broken` = the room is broken: no task until a teammate repairs it, a cooldown keeps running); `rocks` exist only while someone sits at the gun console (x, y in screen units, as `aim`).
 - `points` (every team): the team's score for the whole game. **The team with the most points wins.** Leaving launch, landing and base 1st / 2nd / 3rd pays 10 / 5 / 0 (`CONFIG.placePoints`); voyage tasks add theirs.
 - The state never says who the moles are, nor whether a room broke because of a mole or the director: both send `broke` and `sabotaged`.
 
-`events` since the last state, for sounds and animations: `started`, `team {playerId, team}`, `stage {team, stage}`, `fault {team, room}`, `fixed {team, room, playerId}`, `impact {team, asteroid}`, `hit {team, asteroid, playerId}`, `swap {team}`, `site {team, site}`, `touchdown {team, soft, accuracy}`, `placed {team, module, playerId}`, `sabotaged {team, stage}`, `verdict {team, playerId, right}`, `finished {team, time, place}`, `over {result}`.
+`events` since the last state, for sounds and animations: `started`, `team {playerId, team}`, `stage {team, stage}`, `site {team, site}`, `touchdown {team, soft, accuracy}`, `placed {team, module, playerId}`, `sabotaged {team, stage}`, `verdict {team, playerId, right}`, `finished {team, time, place}`, `over {result}`.
 Placing points: `bonus {team, stage, place, points}`. Voyage events: `taskStart {team, playerId, room}`, `taskDone {team, playerId, room, points}`, `ready {team, room}` (a cooldown ended), `broke {team, room}` (then `sabotaged {team, stage}`, whether a mole or the director broke it), `repaired {team, room, playerId}`, and `hit`, `impact` at the gun console.
 `over.result` = `{podium:[{team, place, finish, progress, points}], moles:[{playerId, name, team, forTeam, sabotages, caught, caughtBy, won}], awards:{shaker, gunner, mechanic, builder}}`.
 

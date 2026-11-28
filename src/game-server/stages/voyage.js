@@ -1,6 +1,6 @@
 // Stage 2, Voyage: everyone walks the team's ship and does tasks at the 13 stations, collecting points.
 // No target and no ceiling: the team stays the full cap. A finished task cools down, then pays again.
-// The gun console (Commons) is the old Flight shooting, with two seats. Design: docs/VOYAGE-IMPLEMENTATION.md.
+// The gun console (Commons) is the asteroid shooting, with two seats. Design: docs/VOYAGE-IMPLEMENTATION.md.
 // A mole's sabotage or the director breaks a room; any teammate repairs it by holding 2 s at its station.
 // Sick Bay unfreezes the team, Watch Room gives a private clue, Lookout slows the rocks (3.6-3.9).
 const clamp01 = (v) => Math.min(1, Math.max(0, Number.isFinite(v) ? v : 0));
@@ -105,11 +105,10 @@ export default {
 
   enter(g, team, crew) {
     Object.assign(team, { seats: {}, cooling: {}, rocks: [], nextRock: 0, broken: new Set(), lastSabotage: null, slowUntil: 0 }); // points carry on
-    for (const p of crew) Object.assign(p, { role: null, task: null, seat: null });
+    for (const p of crew) Object.assign(p, { task: null, seat: null });
   },
 
   place(g, p, team, index) {
-    p.role = null;
     if (p.task) end(g, p, team, "cancelled");
     if (g.ship) Object.assign(p, g.ship.spawnPoint(index));
   },
@@ -138,7 +137,7 @@ export default {
       else if (p.task !== GUN && g.clock - seat.since >= cfg.voyage.taskTimeout) end(g, p, team, "timeout");
     }
 
-    // Repairs, as in Flight: hold 2 s at a broken room's station. No points; a running cooldown carries on.
+    // Repairs: hold 2 s at a broken room's station. No points; a running cooldown carries on.
     for (const p of g.members(team)) {
       if (!p.holding || g.frozen(p)) continue;
       const station = g.ship ? g.ship.stationAt(p.x, p.y) : { id: p.holding, room: p.holding.replace("-station", "") };

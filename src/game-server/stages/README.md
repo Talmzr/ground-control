@@ -18,11 +18,12 @@ One file per stage. `index.js` lists them in race order; `game.js` runs them and
 | `place(g, p, team, index)` | no | Where each player starts |
 | `input(g, p, team, msg)` | no | One message from a phone (`msg.type`: see docs/PROTOCOL.md) |
 | `sabotage(g, p, team)` | no | The mole's move here; return `true` if it did something |
-| `director(g, team, ev)` | no | An event from the cloud director for a team in this stage |
+| `director(g, team, ev)` | no | An event from the cloud director for a team in this stage (the voyage: rooms to break) |
+| `freezeSeconds(g)` | no | How long a wrong verdict freezes in this stage (default `CONFIG.freezeSeconds`) |
 | `leave(g, p, team)` | no | A player dropped out |
 
 `g` is the toolbox: `cfg`, `ship`, `players`, `clock`, `random`, `emit(type, data)`, `pick(list)`, `shuffled(list)`, `members(team)`, `boost(team)`, `frozen(p)`, `walk(p, msg, speed, onShip)`, `place(p, team, i)`, `id(prefix)`. Use `g.random`, never `Math.random`, or the tests stop being repeatable.
 
-Shared by all stages and owned by `game.js`: teams, the clock and caps, moles and verdicts, `hull`, the result. A new message type or state field goes into `docs/PROTOCOL.md` in the same commit.
+Shared by all stages and owned by `game.js`: teams, the clock and caps, moles and verdicts, the team's points, private messages to one phone (`g.tell`), the result. A new message type or state field goes into `docs/PROTOCOL.md` in the same commit.
 
-Check: `npm test` in `src/game-server` (a full 30-bot game must still finish inside 5 minutes).
+Check: `npm test` in `src/game-server` (full bot games with 6, 30 and 120 players must finish inside `CONFIG.total`).

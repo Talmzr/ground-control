@@ -7,13 +7,12 @@ export { SITES, barPosition } from "./stages/landing.js";
 export const CONFIG = {
   teams: ["red", "blue", "green"],
   total: 285, // the whole game, seconds: 15 + 30 + 135 + 35 + 70 (docs/VOYAGE-IMPLEMENTATION.md 2)
-  caps: { draw: 15, launch: 30, flight: 90, voyage: 135, landing: 35 }, // base runs until the game ends
+  caps: { draw: 15, launch: 30, voyage: 135, landing: 35 }, // base runs until the game ends
   shakesToFill: 45, // full-power shakes per player to fuel the rocket (was 60 with a 45 s launch)
-  flightSeconds: 55, // flight time with a perfect hull
-  asteroidEvery: 1.2,
-  asteroidFall: 4, // seconds from the top of the lane to the ship
-  hitRadius: 0.09, // crosshair to asteroid, in lane units (0..1)
-  fixSeconds: 2,
+  asteroidEvery: 1.2, // the gun console's rocks (stages/voyage.js)
+  asteroidFall: 4, // seconds from the top of the gun screen to the ship
+  hitRadius: 0.09, // crosshair to rock, in screen units (0..1)
+  fixSeconds: 2, // hold to repair a broken room
   walkSpeed: 120, // world units per second (ship-map README)
   voteSeconds: 10,
   brakeSeconds: 12,
@@ -140,7 +139,7 @@ export function createGame({ ship, config = {}, random = Math.random, stages = S
 
   function join(name, { bot = false } = {}) {
     const p = {
-      id: `p${nextId++}`, name: String(name || "Crew").slice(0, 12), bot, team: null, role: null, mole: false,
+      id: `p${nextId++}`, name: String(name || "Crew").slice(0, 12), bot, team: null, mole: false,
       forTeam: null, moleOff: false, sabotageAt: -Infinity, x: 0, y: 0, aim: { x: 0.5, y: 0.5 }, holding: null,
       holdTime: 0, carrying: null, suspect: null, frozenUntil: 0, lastShake: -1, lastFire: -1, lastMove: 0, task: null, seat: null,
       avatar: null, connected: true, stats: { shakes: 0, hits: 0, fixes: 0, carried: 0, sabotages: 0, brake: null, tasks: 0, points: 0 },
@@ -314,7 +313,7 @@ export function createGame({ ship, config = {}, random = Math.random, stages = S
         { points: t.points },
       )),
       players: [...players.values()].map((p) => ({
-        id: p.id, name: p.name, team: p.team, role: p.role, x: p.x, y: p.y, aim: p.aim, carrying: p.carrying,
+        id: p.id, name: p.name, team: p.team, x: p.x, y: p.y, aim: p.aim, carrying: p.carrying,
         holding: p.holding, task: p.task, frozen: frozen(p), avatar: p.avatar, connected: p.connected, bot: p.bot, taps: p.stats.taps ?? 0,
       })),
     };
