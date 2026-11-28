@@ -7,7 +7,6 @@ import { at as marsAt, drawMap } from "/mars-drafts/art/map.js";
 import { sceneOf } from "/mars/scene.js"; // Tal's stage designs (public/stage-drafts), as on the big screen
 
 export const TEAM = { red: C.red, blue: C.blue, green: C.green };
-export const LANDER = { x: 480, y: 1400 }; // same as game.js
 const SELF = "#ffe14d";
 
 const cache = new Map();
@@ -127,79 +126,6 @@ export function faceElement(player, size = 64) {
 
 // ---------- sprites ----------
 
-const darken = (hex, k) =>
-  `#${[1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * k).toString(16).padStart(2, "0")).join("")}`;
-
-function rocket(team) {
-  return cached(`rocket-${team}`, () => {
-    const [b, l, d] = TEAM[team];
-    const pix = new Pix(15, 21);
-    pix.bitmap([
-      "......R......",
-      ".....RRR.....",
-      ".....RLR.....",
-      "....RRRRD....",
-      "....HWWWS....",
-      "...HWWWWWS...",
-      "...HWBBBWS...",
-      "...HWBTBWS...",
-      "...HWBBBWS...",
-      "...HWWWWWS...",
-      "...HWWWWWS...",
-      "...HRRRRRD...",
-      "...HWWWWWS...",
-      "..RHWWWWWSD..",
-      ".RRHWWWWWSDD.",
-      "RRRHWWWWWSDDD",
-      "RR.GGKKKGG.DD",
-      "R...GKKKG...D",
-      "....G...G....",
-    ], 1, 1, { R: b, L: l, D: d, W: C.white[0], H: C.white[1], S: C.white[2], B: C.teal[2], T: C.teal[1], G: C.steel[0], K: C.steel[2] });
-    return pix.outline(C.ink).canvas();
-  });
-}
-
-function asteroid(n) {
-  return cached(`rock-${n}`, () => {
-    const r = random(n * 977 + 3);
-    const pix = new Pix(20, 20);
-    pix.disc(10, 10, 8 + r(), C.metal[2], 7 + r());
-    pix.disc(9, 9, 6.5, C.metal[0]);
-    pix.disc(7, 7, 2.5, C.metal[1]);
-    for (let i = 0; i < 3; i++) pix.disc(6 + r() * 8, 8 + r() * 6, 1.4 + r(), C.metal[2]);
-    return pix.outline(C.ink).canvas();
-  });
-}
-
-function lander() {
-  return cached("lander", () => {
-    const pix = new Pix(30, 26);
-    pix.line(6, 14, 2, 23, C.steel[2], 2).line(24, 14, 28, 23, C.steel[2], 2);
-    pix.rect(0, 22, 6, 2, C.steel[0]).rect(24, 22, 6, 2, C.steel[0]);
-    pix.disc(15, 10, 10, C.white[0], 8).rect(5, 10, 21, 7, C.white[2]);
-    pix.disc(15, 8, 3.5, C.teal[2]).disc(14, 7, 1.5, C.teal[1]);
-    pix.rect(11, 17, 9, 4, C.steel[2]);
-    return pix.outline(C.ink).canvas();
-  });
-}
-
-/** One icon per base module kind, about 20 art pixels wide. */
-function module(kind) {
-  return cached(`mod-${kind}`, () => {
-    const pix = new Pix(24, 22);
-    if (kind === "habitat") pix.disc(12, 15, 10, C.white[0], 8).rect(2, 15, 21, 5, C.white[2]).rect(9, 13, 6, 7, C.amber[0]).rect(15, 9, 3, 3, C.teal[1]);
-    if (kind === "solar") pix.rect(11, 12, 2, 8, C.steel[2]).poly([[2, 2], [22, 2], [20, 12], [4, 12]], C.blue[2]).path([[7, 2], [7, 12]], C.blue[1]).path([[12, 2], [12, 12]], C.blue[1]).path([[17, 2], [17, 12]], C.blue[1]).rect(6, 19, 12, 2, C.steel[0]);
-    if (kind === "greenhouse") pix.disc(12, 14, 10, C.teal[1], 9).rect(2, 14, 21, 6, C.teal[2]).disc(8, 14, 3, C.green[0]).disc(15, 12, 4, C.green[1]).disc(13, 15, 2, C.green[2]);
-    if (kind === "antenna") pix.rect(11, 8, 2, 12, C.steel[2]).disc(12, 7, 8, C.white[0], 5).disc(12, 5, 5, C.white[2], 2).rect(11, 1, 2, 4, C.red[0]).rect(5, 19, 14, 2, C.steel[0]);
-    if (kind === "garage") pix.rect(1, 6, 22, 15, C.amber[0]).rect(1, 4, 22, 3, C.amber[2]).rect(5, 10, 14, 11, C.dark[0]).path([[5, 13], [18, 13]], C.dark[1]).path([[5, 16], [18, 16]], C.dark[1]);
-    return pix.outline(C.ink).canvas();
-  });
-}
-
-function sprite(ctx, img, x, y, scale = 1) {
-  ctx.drawImage(img, Math.round(x - (img.width * scale) / 2), Math.round(y - (img.height * scale) / 2), img.width * scale, img.height * scale);
-}
-
 const STARS = (() => {
   const r = random(7);
   return Array.from({ length: 90 }, () => ({ x: r(), y: r(), s: r() < 0.2 ? 2 : 1 }));
@@ -211,27 +137,6 @@ function stars(ctx, w, h, scroll = 0) {
   for (const s of STARS) {
     ctx.fillStyle = s.s > 1 ? "#e6ebec" : "#6e727b";
     ctx.fillRect(Math.round(s.x * w), Math.round(((s.y + scroll * s.s) % 1) * h), s.s * 2, s.s * 2);
-  }
-}
-
-function bar(ctx, x, y, w, h, part, color, text) {
-  ctx.fillStyle = C.ink;
-  ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
-  ctx.fillStyle = "#22242e";
-  ctx.fillRect(x, y, w, h);
-  ctx.fillStyle = color;
-  ctx.fillRect(x, y, Math.round(w * Math.max(0, Math.min(1, part))), h);
-  if (text) label(ctx, text, x + w / 2, y + h / 2, 2);
-}
-
-function flame(ctx, x, y, size, time) {
-  for (const [spread, reach, color] of [[1, 1, "#d2521f"], [0.65, 0.7, "#f69a2e"], [0.3, 0.4, "#ffe39a"]]) {
-    for (let dx = -spread * size; dx <= spread * size; dx += 3) {
-      const shape = 1 - (dx / (spread * size + 2)) ** 2;
-      const len = Math.round(size * 2.2 * reach * shape * (0.7 + 0.4 * Math.abs(Math.sin(time * 23 + dx))));
-      ctx.fillStyle = color;
-      ctx.fillRect(Math.round(x + dx), y, 3, len);
-    }
   }
 }
 
@@ -280,43 +185,6 @@ export function drawLaunch(ctx, w, h, { team, time, kick }) {
 }
 
 /** The lane: y = 0 at the top, 1 at the ship. Shared with the aim pad in play.js. */
-export const laneHeight = (h) => h - 64;
-
-export function drawLane(ctx, w, h, { team, color, aim, others, since, time }) {
-  stars(ctx, w, h, time * 0.05);
-  const lh = laneHeight(h);
-  for (const a of team.asteroids) {
-    const y = Math.min(1, a.y + since / 4); // asteroids fall one lane in 4 s (game.js)
-    sprite(ctx, asteroid(Number(a.id.slice(1)) % 3), a.x * w, y * lh, 2);
-  }
-  sprite(ctx, rocket(team.id), w / 2, lh + 20, 2);
-  for (const o of others) {
-    ctx.fillStyle = color;
-    ctx.fillRect(Math.round(o.x * w) - 4, Math.round(o.y * lh) - 1, 8, 2);
-    ctx.fillRect(Math.round(o.x * w) - 1, Math.round(o.y * lh) - 4, 2, 8);
-  }
-  // Your crosshair, sized to the server's hit radius (0.09 lane units).
-  const x = Math.round(aim.x * w);
-  const y = Math.round(aim.y * lh);
-  const rx = Math.round(0.09 * w);
-  const ry = Math.round(0.09 * lh);
-  ctx.strokeStyle = SELF;
-  ctx.lineWidth = 3;
-  ctx.setLineDash([6, 5]);
-  ctx.beginPath();
-  ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.fillStyle = SELF;
-  for (const [dx, dy, bw, bh] of [[-rx - 8, -2, 14, 4], [rx - 6, -2, 14, 4], [-2, -ry - 8, 4, 14], [-2, ry - 6, 4, 14]]) ctx.fillRect(x + dx, y + dy, bw, bh);
-  ctx.fillRect(x - 2, y - 2, 4, 4);
-  flightHud(ctx, w, team);
-}
-
-function flightHud(ctx, w, team) {
-  bar(ctx, 12, 10, w - 24, 18, team.distance / 100, C.blue[0], "PLANET");
-}
-
 /** Voyage: the team's points (the score is all the voyage gives). */
 function voyageHud(ctx, w, team) {
   ctx.fillStyle = C.ink;
@@ -387,12 +255,11 @@ function arrowTo(ctx, from, to, color, time) {
 
 export function drawShipView(ctx, w, h, dpr, { art, pos, crew, team, target, time }) {
   const k = follow(ctx, w, h, dpr, pos, 220);
-  const broken = Object.keys(team.voyage?.stations ?? {}).filter((r) => team.voyage.stations[r].broken);
-  art.draw(ctx, { scale: k, time, players: crew, alarm: new Set(team.voyage ? broken : team.faults ?? []), names: true });
+  const stations = team.voyage?.stations ?? {};
+  art.draw(ctx, { scale: k, time, players: crew, alarm: new Set(Object.keys(stations).filter((r) => stations[r].broken)), names: true });
   if (target) arrowTo(ctx, pos, target, "#e8483a", time);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (team.voyage) voyageHud(ctx, w, team);
-  else flightHud(ctx, w, team);
 }
 
 /** Same triangle wave as barPosition in game.js. */
@@ -477,56 +344,6 @@ export function drawLanding(ctx, w, h, { team, since, touchdown, time }) {
     art(A.chute(team.id), w / 2, ly - 52 * s, s);
     art(A.lander(team.id), w / 2, ly, s);
   }
-}
-
-const GROUND = { ice: ["#cfe3ea", "#a9c6d1"], plain: ["#c98e5a", "#a8734a"], ridge: ["#a8775a", "#86593f"] };
-// The big screen's base lane: 640 x 970 with a 56 header, world 960 x 1680 scaled by k (screen/lanes.js).
-const BASE = (() => {
-  const k = (970 - 56) / 1680;
-  return { k, x: (640 - 960 * k) / 2, top: 56 };
-})();
-const ROCKS = (() => {
-  const r = random(11);
-  return Array.from({ length: 320 }, () => ({ x: r() * 960, y: r() * 1680, s: 2 + Math.floor(r() * 4) }));
-})();
-
-export function drawBase(ctx, w, h, dpr, { team, pos, crew, target, time, meId }) {
-  follow(ctx, w, h, dpr, pos, 300);
-  // The stage design's ground, placed exactly as on the big screen's base lane (screen/lanes.js, base).
-  const bg = A.backdrop("base");
-  ctx.drawImage(bg, -BASE.x / BASE.k, -BASE.top / BASE.k, (bg.width * 2) / BASE.k, (bg.height * 2) / BASE.k);
-  const piece = (art, x, y, scale = 1) => {
-    const pw = (art.width * scale) / BASE.k;
-    const ph = (art.height * scale) / BASE.k;
-    ctx.drawImage(art, Math.round(x - pw / 2), Math.round(y - ph / 2), pw, ph);
-  };
-  for (const p of team.plots) if (p.module === null) piece(A.plot(), p.x, p.y);
-  piece(A.landerTop(team.id), LANDER.x, LANDER.y + 20 / BASE.k);
-  for (const m of team.modules) {
-    if (m.carrier) continue;
-    piece(A.module(m.kind), m.x, m.y);
-  }
-  if (target) arrowTo(ctx, pos, target, SELF, time);
-  for (const p of [...crew].sort((a, b) => a.y - b.y)) {
-    ctx.fillStyle = "rgba(0,0,0,0.25)";
-    ctx.fillRect(p.x - 7, p.y + 6, 14, 4);
-    ctx.fillStyle = p.color;
-    ctx.fillRect(p.x - 6, p.y - 6, 12, 12);
-    ctx.fillStyle = darken(p.color, 0.7);
-    ctx.fillRect(p.x - 6, p.y + 3, 12, 3);
-    drawHead(ctx, p.face, p.x, p.y - 13, 8);
-    if (p.self) {
-      ctx.strokeStyle = SELF;
-      ctx.lineWidth = 2;
-      ctx.strokeRect(p.x - 8, p.y - 8, 16, 16);
-    }
-    const carried = team.modules.find((m) => m.carrier === p.id || (p.self && m.carrier === meId));
-    if (carried) piece(A.module(carried.kind), p.x, p.y - 40, 0.75);
-    label(ctx, p.name, p.x, p.y - 30 - (carried ? 22 : 0), 1, p.self ? SELF : "#ffffff");
-  }
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const placed = team.modules.filter((m) => m.placed).length;
-  bar(ctx, 12, 10, w - 24, 18, placed / team.need, C.green[0], `MODULES ${placed} OF ${team.need}`);
 }
 
 export function drawDone(ctx, w, h, { team, time }) {

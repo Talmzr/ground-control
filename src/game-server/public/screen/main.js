@@ -4,7 +4,7 @@
 import { qrEncode } from "./qr.js";
 import { play, soundOn, unlock } from "./sound.js";
 import { C, NEUTRAL, TEAM, blit, drawCharacter, panel, rocket, sprite, stars, text } from "./art.js";
-import { LH, LW, STAGE_NAME, clock, drawLane, laneToScreen, ordinal } from "./lanes.js";
+import { LH, LW, STAGE_NAME, clock, drawLane, ordinal } from "./lanes.js";
 
 const W = 1920;
 const H = 1080;
@@ -23,7 +23,7 @@ let lanes = {};
 const shown = new Map(); // player id -> interpolated position, and when we first saw them
 const ship = { data: null, art: null, space: null };
 const now = () => performance.now() / 1000;
-const newLane = () => ({ liftoff: null, touch: null, fx: [], banners: [], shakeUntil: 0, fuelUp: 0, rocks: new Map(), fuel: 0, place: null });
+const newLane = () => ({ liftoff: null, touch: null, banners: [], shakeUntil: 0, fuelUp: 0, fuel: 0, place: null });
 const resetView = () => {
   lanes = Object.fromEntries(TEAMS.map((id) => [id, newLane()]));
   result = null;
@@ -68,14 +68,6 @@ function onState(s) {
     const lane = lanes[tm.id];
     if (tm.fuel > lane.fuel + 0.01) lane.fuelUp = t + 0.3;
     lane.fuel = tm.fuel;
-    const rocks = tm.voyage?.rocks ?? tm.asteroids ?? []; // the gun console's rocks (voyage), or flight's
-    const ids = new Set(rocks.map((a) => a.id));
-    for (const id of lane.rocks.keys()) if (!ids.has(id)) lane.rocks.delete(id);
-    for (const a of rocks) {
-      const r = lane.rocks.get(a.id);
-      if (r) r.target = a.y;
-      else lane.rocks.set(a.id, { id: a.id, x: a.x, y: a.y, target: a.y });
-    }
   }
   state = s;
 }
@@ -90,21 +82,13 @@ function onEvent(e, t, teams) {
   switch (e.type) {
     case "started": drawAt = t; play("drumroll"); break;
     case "stage":
-      if (e.stage === "flight") { lane.liftoff = t; play("liftoff"); }
+      if (e.stage === "voyage") { lane.liftoff = t; play("liftoff"); }
       if (e.stage === "landing") lane.touch = null;
       if (e.stage !== "done" && e.stage !== "draw") banner(e.team, STAGE_NAME[e.stage], C.amber[1]);
       break;
-    case "fault": case "broke": play("alarm", 0.4); break;
-    case "fixed": case "repaired": play("fixed"); break;
-    case "impact": {
-      if (teams[e.team]?.stage === "voyage") { play("boom"); break; } // the gun console's rocks are on the phones only
-      const r = lane.rocks.get(e.asteroid);
-      const s = laneToScreen(r ? r.x : 0.5, 1);
-      lane.fx.push({ kind: "boom", x: s.x, y: s.y, t0: t });
-      lane.shakeUntil = t + 0.35;
-      play("boom");
-      break;
-    }
+    case "broke": play("alarm", 0.4); break;
+    case "repaired": play("fixed"); break;
+    case "impact": play("boom"); break; // the gun console's rocks are on the phones only
     case "scored": { // Mars: every point scored, as a feed line and a "+N" rising where it happened
       const who = state?.players.find((q) => q.id === e.playerId);
       lane.feed = [...(lane.feed ?? []), { text: `+${e.points} ${nameOf(e.playerId)}`, t0: t }];
@@ -122,17 +106,7 @@ function onEvent(e, t, teams) {
       play("fixed");
       break;
     }
-    case "hit": {
-      if (teams[e.team]?.stage === "voyage") { play("laser"); break; }
-      const r = lane.rocks.get(e.asteroid);
-      if (!r) break;
-      const s = laneToScreen(r.x, r.y);
-      lane.fx.push({ kind: "laser", from: { x: LW / 2, y: laneToScreen(0, 1).y - 40 }, x: s.x, y: s.y, t0: t });
-      lane.rocks.delete(e.asteroid);
-      play("laser");
-      break;
-    }
-    case "swap": banner(e.team, "ROLES SWAP", C.blue[1], "GUNNERS <> ENGINEERS"); play("blip"); break;
+    case "hit": play("laser"); break;
     case "site": banner(e.team, SITE_NAME[e.site] ?? e.site, "#ffffff"); play("blip"); break;
     case "touchdown":
       lane.touch = { t0: t, soft: e.soft };
@@ -196,20 +170,11 @@ function interpolate(dt) {
   const t = now();
   for (const p of state.players) {
     let d = shown.get(p.id);
-    if (!d) shown.set(p.id, (d = { x: p.x, y: p.y, ax: p.aim.x, ay: p.aim.y, since: t, moving: false }));
+    if (!d) shown.set(p.id, (d = { x: p.x, y: p.y, since: t, moving: false }));
     if (Math.hypot(p.x - d.x, p.y - d.y) > 200) Object.assign(d, { x: p.x, y: p.y }); // a jump: new stage
     d.moving = Math.hypot(p.x - d.x, p.y - d.y) > 1.5;
     d.x += (p.x - d.x) * k;
     d.y += (p.y - d.y) * k;
-    d.ax += (p.aim.x - d.ax) * k;
-    d.ay += (p.aim.y - d.ay) * k;
-  }
-  for (const lane of Object.values(lanes)) {
-    for (const r of lane.rocks.values()) {
-      r.y += dt / 4; // asteroids fall a lane in 4 s (game.js asteroidFall)
-      r.target += dt / 4;
-      r.y += (r.target - r.y) * k;
-    }
   }
 }
 
@@ -315,7 +280,7 @@ function race(t) {
   for (const p of state.players) {
     if (!crewOf[p.team]) continue;
     const d = shown.get(p.id);
-    crewOf[p.team].push({ p, x: d.x, y: d.y, ax: d.ax, ay: d.ay, moving: d.moving });
+    crewOf[p.team].push({ p, x: d.x, y: d.y, moving: d.moving });
   }
   state.teams.forEach((team, i) => {
     const lane = lanes[team.id];
@@ -323,7 +288,7 @@ function race(t) {
     const rank = 1 + state.teams.filter((o) => (o.points ?? 0) > (team.points ?? 0)).length;
     const left = Math.max(0, state.total - state.clock); // game time left (the Mars lane shows it)
     const view = { ...team, crewCount: crewOf[team.id].length, place: lane.place, rank, left };
-    const stage = team.stage === "flight" && lane.liftoff !== null && t - lane.liftoff < 2.6 ? "launch" : team.stage;
+    const stage = team.stage === "voyage" && lane.liftoff !== null && t - lane.liftoff < 2.6 ? "launch" : team.stage;
     ctx.save();
     ctx.translate(laneX(i), STRIP);
     drawLane({ ctx, team: view, lane, t, crew: crewOf[team.id], ship, px: scale }, stage);

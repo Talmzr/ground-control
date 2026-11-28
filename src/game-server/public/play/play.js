@@ -12,13 +12,13 @@ const store = {
   get: (k) => { try { return localStorage.getItem(`gc-${k}`); } catch { return null; } },
   set: (k, v) => { try { v == null ? localStorage.removeItem(`gc-${k}`) : localStorage.setItem(`gc-${k}`, v); } catch {} },
 };
-const CAPS = { draw: 15, launch: 30, flight: 90, voyage: 135, landing: 35 }; // game.js CONFIG.caps
+const CAPS = { draw: 15, launch: 30, voyage: 135, landing: 35 }; // game.js CONFIG.caps
 const SITES = [
   { id: "ice", name: "ICE", perk: "Crater: 4 modules, not 5" },
   { id: "plain", name: "PLAIN", perk: "Flat: walk faster" },
   { id: "ridge", name: "RIDGE", perk: "Lander near the plots" },
 ];
-const STAGE_NAMES = { launch: "LAUNCH", flight: "FLIGHT", voyage: "VOYAGE", landing: "LANDING", base: "BASE", done: "DONE" };
+const STAGE_NAMES = { launch: "LAUNCH", voyage: "VOYAGE", landing: "LANDING", base: "BASE", done: "DONE" };
 // game.js CONFIG.voyage.tasks: points per task (the gun console pays per hit)
 const POINTS = { "commons": 2, "bridge": 15, "port-thruster": 15, "starboard-thruster": 15, "fusion-core": 15, "lookout": 5, "power-bay": 10, "hydroponics": 10, "signal-deck": 5, "chart-room": 10, "sick-bay": 5, "cargo-hold": 5, "watch-room": 5 };
 const buzz = (pattern) => navigator.vibrate?.(pattern);
@@ -124,14 +124,12 @@ function scan() {
   });
 }
 
-const sensors = { motion: false, tilt: false, listening: false };
-let tiltBase = null; // beta when the gunner started: tilt is measured from how the phone is held
+const sensors = { motion: false, listening: false };
 
 function listen() {
   if (sensors.listening) return;
   sensors.listening = true;
   addEventListener("devicemotion", onMotion);
-  addEventListener("deviceorientation", onTilt);
 }
 function armSensors() {
   // iOS asks once, and only from a tap; both requests start inside the same tap.
@@ -159,22 +157,13 @@ function onMotion(e) {
   lastShake = now;
   shake(clamp01(mag / 25));
 }
-function onTilt(e) {
-  if (e.gamma == null || e.beta == null) return;
-  sensors.tilt = true;
-  const { stage, role } = stageKey();
-  if (stage !== "flight" || role !== "gunner" || performance.now() < dragUntil) return;
-  if (tiltBase === null) tiltBase = e.beta;
-  aim = { x: clamp01(0.5 + e.gamma / 35), y: clamp01(0.5 + (e.beta - tiltBase) / 30) };
-}
-
 // ---------- routing ----------
 const me = () => state?.players.find((p) => p.id === playerId);
 const myTeam = () => state?.teams.find((t) => t.id === me()?.team);
 function stageKey() {
   const p = me();
   const t = myTeam();
-  return { stage: t?.stage ?? "lobby", role: p?.role, landing: t?.landing };
+  return { stage: t?.stage ?? "lobby", landing: t?.landing };
 }
 
 function route() {
@@ -250,15 +239,14 @@ fetch("/ship/ship-map.json").then((r) => r.json()).then((map) => {
 function loadArt() {
   if (loadArt.started || !shipMap) return;
   loadArt.started = true;
-  // Painting the pixel ship takes a moment, so start it before the flight stage.
+  // Painting the pixel ship takes a moment, so start it before the voyage.
   setTimeout(() => V.loadShipArt(shipMap).then((a) => (art = a)), 50);
 }
 
 let controlsKey = "";
-let local = null; // predicted position of this player (engineer and base)
+let local = null; // predicted position of this player (voyage and base)
 let localKey = "";
-let aim = { x: 0.5, y: 0.5 };
-let dragUntil = 0;
+let aim = { x: 0.5, y: 0.5 }; // the gun console's crosshair (set by its task screen)
 let fixStart = null;
 let kick = 0; // shake animation strength on the launch view
 let touchdown = null;
@@ -276,15 +264,15 @@ function updateGame(p, team) {
   else setPx($("stage-label"), team.stage === "done" ? label : `${label} ${left}`, 3);
   setPx($("badge-name"), team.id, 3, "#ffffff");
 
-  const { stage, role, landing } = stageKey();
-  const key = `${stage}|${role}|${stage === "landing" ? landing : ""}`;
-  const walkKey = `${stage}|${role}`;
-  const walking = stage === "base" || stage === "voyage" || (stage === "flight" && role === "engineer");
+  const { stage, landing } = stageKey();
+  const key = `${stage}|${stage === "landing" ? landing : ""}`;
+  const walkKey = stage;
+  const walking = stage === "base" || stage === "voyage";
   if (walking && (walkKey !== localKey || !local || Math.hypot(p.x - local.x, p.y - local.y) > 60)) local = { x: p.x, y: p.y };
   localKey = walkKey;
   if (key !== controlsKey) {
     controlsKey = key;
-    buildControls(stage, role, landing, team);
+    buildControls(stage, landing, team);
   }
   if (stage === "landing" && landing === "vote") {
     document.querySelectorAll(".site").forEach((el, i) => (el.querySelector("i").textContent = `${team.votes[i]} votes`));
@@ -370,7 +358,7 @@ function joystick() {
 }
 
 const controls = {};
-function buildControls(stage, role, landing, team) {
+function buildControls(stage, landing, team) {
   const box = $("controls");
   box.replaceChildren();
   for (const k of Object.keys(controls)) delete controls[k];
@@ -389,34 +377,18 @@ function buildControls(stage, role, landing, team) {
     box.append(b);
     note(`SENT ${tapsSent}`);
     box.lastChild.id = "taps-sent";
-  } else if (stage === "flight" && role === "gunner") {
-    tiltBase = null;
-    const fire = bigButton("FIRE", 7);
-    press(fire, () => {
-      send({ type: "fire" });
-      buzz(15);
-    });
-    box.append(fire);
-    if (sensors.tilt) {
-      const centre = document.createElement("button");
-      centre.className = "big grey";
-      centre.style.flex = "0 0 30%";
-      centre.append(V.pxElement("CENTRE", 2));
-      centre.onclick = () => (tiltBase = null);
-      box.append(centre);
-    }
-  } else if (stage === "flight" || stage === "base" || stage === "voyage") {
+  } else if (stage === "base" || stage === "voyage") {
     box.append(joystick());
     const col = document.createElement("div");
     col.className = "col";
-    const act = bigButton(stage === "base" ? "LIFT" : "HOLD TO FIX", stage === "base" ? 5 : 3);
+    const act = bigButton("", 3);
     act.classList.add("ring");
     act.hidden = true;
     col.append(act);
     box.append(col);
     controls.act = act;
     if (stage === "voyage") {
-      // START a task, or HOLD TO REPAIR a broken room (as Flight's hold to fix).
+      // START a task, or HOLD TO REPAIR a broken room.
       press(act, () => {
         const s = ship?.stationAt(local.x, local.y);
         if (s && myTeam()?.voyage?.stations[s.room]?.broken) {
@@ -429,27 +401,10 @@ function buildControls(stage, role, landing, team) {
         fixStart = null;
         send({ type: "release" });
       });
-    } else if (stage === "flight") {
-      press(act, () => {
-        const s = ship?.stationAt(local.x, local.y);
-        if (!s) return;
-        fixStart = performance.now();
-        send({ type: "hold", targetId: s.id });
-      }, () => {
-        fixStart = null;
-        send({ type: "release" });
-      });
     } else {
+      // Mars: the button does what its words say (scene.js action).
       press(act, () => {
-        const p = me();
-        if (myTeam()?.mars) {
-          // Mars: the button does what its words say (scene.js action).
-          if (controls.marsMsg) send(controls.marsMsg);
-          buzz(20);
-          return;
-        }
-        if (p.carrying !== null) send({ type: "release" });
-        else if (controls.module) send({ type: "hold", targetId: controls.module.id });
+        if (controls.marsMsg) send(controls.marsMsg);
         buzz(20);
       });
     }
@@ -496,25 +451,7 @@ function shake(power) {
   kick = 1;
 }
 
-// The lane view doubles as a drag pad for aiming (relative, so the finger never hides the crosshair).
 const viewEl = $("view");
-let dragFrom = null;
-viewEl.onpointerdown = (e) => {
-  if (stageKey().role !== "gunner") return;
-  viewEl.setPointerCapture(e.pointerId);
-  dragFrom = { x: e.clientX, y: e.clientY };
-};
-viewEl.onpointermove = (e) => {
-  if (!dragFrom) return;
-  const r = viewEl.getBoundingClientRect();
-  aim = {
-    x: clamp01(aim.x + ((e.clientX - dragFrom.x) / r.width) * 1.3),
-    y: clamp01(aim.y + ((e.clientY - dragFrom.y) / V.laneHeight(r.height)) * 1.3),
-  };
-  dragFrom = { x: e.clientX, y: e.clientY };
-  dragUntil = performance.now() + 1000; // the finger wins over tilt for a second
-};
-viewEl.onpointerup = viewEl.onpointercancel = () => (dragFrom = null);
 
 // Keyboard walking, for testing on a laptop.
 addEventListener("keydown", (e) => keys.add(e.key));
@@ -526,21 +463,20 @@ function walkVector() {
 }
 
 let lastSent = { move: 0, aim: 0 };
-let sentAim = null;
 let sentPos = null;
 function updateInput(dt, now) {
   const p = me();
   const team = myTeam();
   if (!p || !team) return;
-  const { stage, role } = stageKey();
+  const { stage } = stageKey();
   kick = Math.max(0, kick - dt * 4);
 
-  if (local && (stage === "base" || stage === "voyage" || (stage === "flight" && role === "engineer"))) {
+  if (local && (stage === "base" || stage === "voyage")) {
     const v = walkVector();
     if ((v.x || v.y) && !p.frozen && !fixStart && !taskOpen) {
       const garage = team.mars && team.modules.some((m) => m.kind === "garage" && m.state === "running") ? 1.15 : 1; // CONFIG.mars.garageSpeed
       const step = 120 * (stage === "base" && team.site === "plain" ? 1.4 : 1) * (stage === "base" ? garage : 1) * dt; // game.js walkSpeed
-      local = stage === "flight" || stage === "voyage"
+      local = stage === "voyage"
         ? (ship ? ship.move(local, v.x * step, v.y * step) : local)
         : { x: Math.max(0, Math.min(960, local.x + v.x * step)), y: Math.max(0, Math.min(1680, local.y + v.y * step)) };
     }
@@ -550,13 +486,7 @@ function updateInput(dt, now) {
       lastSent.move = now;
     }
   }
-  if (stage === "flight" && role === "gunner" && now - lastSent.aim >= 100 && (sentAim?.x !== aim.x || sentAim?.y !== aim.y)) {
-    send({ type: "aim", x: Math.round(aim.x * 1000) / 1000, y: Math.round(aim.y * 1000) / 1000 });
-    sentAim = aim;
-    lastSent.aim = now;
-  }
-
-  // Context buttons: FIX at a faulted station, LIFT near a free module, DROP while carrying.
+  // Context button: START or HOLD TO REPAIR at a station; on Mars, what the button will do here.
   const act = controls.act;
   if (!act) return;
   if (stage === "voyage") {
@@ -581,16 +511,7 @@ function updateInput(dt, now) {
     }
     return;
   }
-  if (stage === "flight") {
-    const s = ship?.stationAt(local.x, local.y);
-    const on = !!s && team.faults.includes(s.room);
-    if (!on && fixStart) {
-      fixStart = null;
-      send({ type: "release" });
-    }
-    act.hidden = !on;
-    act.style.setProperty("--p", fixStart ? Math.min(1, (now - fixStart) / 2000) : 0);
-  } else if (team.mars) {
+  if (team.mars) {
     // Mars: one button that says what it will do here.
     const doing = Mars.action(team, { ...p, x: local.x, y: local.y });
     controls.marsMsg = doing?.[1] ?? null;
@@ -605,28 +526,7 @@ function updateInput(dt, now) {
       lines.append(...text.split(" ").map((word) => V.pxElement(word, word.length > 7 ? 3 : 4)));
       act.replaceChildren(lines);
     }
-  } else {
-    const free = team.modules.filter((m) => !m.placed && !m.carrier);
-    const near = free
-      .map((m) => ({ m, d: Math.hypot(m.x - p.x, m.y - p.y) }))
-      .sort((a, b) => a.d - b.d)[0];
-    controls.module = near && near.d <= 50 ? near.m : null; // the server checks 50 from its own position
-    const carrying = p.carrying !== null;
-    const plot = carrying && nearestPlot(team, local);
-    const text = carrying ? (plot && plot.d <= 60 ? "PLACE" : "DROP") : "LIFT";
-    act.hidden = !carrying && !controls.module;
-    if (act.dataset.text !== text) {
-      act.dataset.text = text;
-      act.replaceChildren(V.pxElement(text, 5));
-    }
   }
-}
-
-function nearestPlot(team, pos) {
-  return team.plots
-    .filter((p) => p.module === null)
-    .map((p) => ({ ...p, d: Math.hypot(p.x - pos.x, p.y - pos.y) }))
-    .sort((a, b) => a.d - b.d)[0];
 }
 
 // Other players move 10 times a second; ease their figures between updates.
@@ -641,10 +541,10 @@ function smooth(p, dt) {
   return s;
 }
 
-function crew(team, p, dt, role) {
+function crew(team, p, dt) {
   const color = V.TEAM[team.id][0];
   return state.players
-    .filter((o) => o.team === team.id && o.id !== p.id && (!role || o.role === role) && o.connected)
+    .filter((o) => o.team === team.id && o.id !== p.id && o.connected)
     .map((o) => ({ ...smooth(o, dt), id: o.id, color, name: o.name, face: V.faceOf(o), moving: true }))
     .concat([{ ...local, id: p.id, color, name: p.name, face: V.faceOf(p), moving: !!(joy.x || joy.y), self: true }]);
 }
@@ -670,12 +570,9 @@ function drawGame(now, dt) {
   const { ctx, w, h, dpr } = sizeCanvas(viewEl);
   const since = Math.min(0.3, (now - stateAt) / 1000);
   const time = now / 1000;
-  const { stage, role } = stageKey();
+  const { stage } = stageKey();
   if (stage === "launch") V.drawLaunch(ctx, w, h, { team, time, kick });
-  else if (stage === "flight" && role === "gunner") {
-    const others = state.players.filter((o) => o.team === team.id && o.role === "gunner" && o.id !== p.id).map((o) => o.aim);
-    V.drawLane(ctx, w, h, { team, color: V.TEAM[team.id][1], aim, others, since, time });
-  } else if (stage === "voyage" && art && local) {
+  else if (stage === "voyage" && art && local) {
     // The arrow points at the nearest station that is free now.
     const stations = team.voyage?.stations ?? {};
     const target = shipMap.stations
@@ -687,24 +584,10 @@ function drawGame(now, dt) {
       console.warn("ship art failed, back to the blueprint", e);
       art = V.blueprintArt(shipMap);
     }
-  } else if (stage === "flight" && art && local) {
-    const target = team.faults
-      .map((room) => shipMap.stations.find((s) => s.room === room))
-      .filter(Boolean)
-      .sort((a, b) => Math.hypot(a.x - local.x, a.y - local.y) - Math.hypot(b.x - local.x, b.y - local.y))[0];
-    try {
-      V.drawShipView(ctx, w, h, dpr, { art, pos: local, crew: crew(team, p, dt, "engineer"), team, target, time });
-    } catch (e) {
-      console.warn("ship art failed, back to the blueprint", e);
-      art = V.blueprintArt(shipMap);
-    }
   } else if (stage === "landing") V.drawLanding(ctx, w, h, { team, since, touchdown, time });
-  else if (stage === "base" && local && team.mars) {
+  else if (stage === "base" && local) {
     const arrow = Mars.nextUseful(team, { ...p, x: local.x, y: local.y });
     V.drawMars(ctx, w, h, dpr, { team, players: state.players, pos: local, meId: p.id, time, arrow });
-  } else if (stage === "base" && local) {
-    const target = p.carrying !== null ? nearestPlot(team, local) : null;
-    V.drawBase(ctx, w, h, dpr, { team, pos: local, crew: crew(team, p, dt), target, time, meId: p.id });
   } else if (stage === "done") V.drawDone(ctx, w, h, { team, time });
 }
 
@@ -827,15 +710,14 @@ function onEvent(e) {
   } else if (e.type === "impact") {
     kick = 1;
     buzz(120);
-  } else if (e.type === "fault" || e.type === "broke") buzz(40);
-  else if ((e.type === "fixed" || e.type === "repaired") && e.playerId === p.id) {
+  } else if (e.type === "broke") buzz(40);
+  else if (e.type === "repaired" && e.playerId === p.id) {
     fixStart = null;
     buzz([30, 30, 30]);
   } else if (e.type === "hit" && e.playerId === p.id) buzz(25);
   else if (e.type === "bonus" && e.team === p.team && e.points > 0) flash(`+${e.points}`, translucent("#a4661d"), `${["", "1ST", "2ND", "3RD"][e.place] ?? ""} ${e.stage === "base" ? "BASE BUILT" : `OUT OF ${e.stage.toUpperCase()}`}`);
-  else if (e.type === "swap") flash(p.role === "gunner" ? "GUNNER" : "ENGINEER", translucent("#2f7f86"), "NOW YOU ARE A");
   else if (e.type === "stage" && STAGE_NAMES[e.stage] && e.stage !== "done") {
-    flash(STAGE_NAMES[e.stage], translucent(V.TEAM[p.team][2]), e.stage === "flight" ? `YOU ARE ${p.role === "gunner" ? "A GUNNER" : "AN ENGINEER"}` : "");
+    flash(STAGE_NAMES[e.stage], translucent(V.TEAM[p.team][2]), "");
     touchdown = null;
   } else if (e.type === "touchdown") {
     touchdown = e;

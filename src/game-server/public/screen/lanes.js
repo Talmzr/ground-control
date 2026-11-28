@@ -2,9 +2,9 @@
 // Lane coordinates: 640 x 970, the top 56 are the header. `g` holds everything a scene needs:
 // { ctx, t (seconds), team (state), lane (effects), crew (interpolated players), ship, px }.
 // The art is Tal's stage designs (docs/design/stage-drafts, code in /stage-drafts/art), via ./stage-art.js:
-// each backdrop is drawn at 2x, and the rocket, rocks, lander, modules and crew move on top of it.
+// each backdrop is drawn at 2x, and the rocket, ship, lander and crew move on top of it. Mars uses /mars-drafts/art.
 
-import { C, TEAM, bar, drawCharacter, drawHead, panel, text } from "./art.js";
+import { C, TEAM, bar, drawHead, panel, text } from "./art.js";
 import { A, CARD_LANDER_Y, PAD_TOP, SITES, put } from "./stage-art.js";
 import { at as marsAt, drawMap } from "/mars-drafts/art/map.js";
 import { sceneOf } from "/mars/scene.js";
@@ -13,7 +13,7 @@ export const LW = 640;
 export const LH = 970;
 const TOP = 56;
 const X2 = 2; // screen pixels per design pixel for the backdrops and the big pieces
-const STAGE_NAME = { draw: "TEAM DRAW", launch: "LAUNCH", flight: "FLIGHT", voyage: "VOYAGE", landing: "LANDING", base: "BASE", done: "FINISHED" };
+const STAGE_NAME = { draw: "TEAM DRAW", launch: "LAUNCH", voyage: "VOYAGE", landing: "LANDING", base: "BASE", done: "FINISHED" };
 const SITE_NAME = { ice: "ICE CRATER", plain: "FLAT PLAIN", ridge: "RIDGE" };
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
@@ -27,8 +27,7 @@ export function drawLane(g, shownStage) {
   ctx.rect(0, 0, LW, LH);
   ctx.clip();
   if (lane.shakeUntil > t) ctx.translate(Math.round(Math.sin(t * 90) * 6), Math.round(Math.cos(t * 70) * 4));
-  ({ launch, flight, voyage, landing, base, done: base }[shownStage] ?? (() => {}))(g);
-  effects(g);
+  ({ launch, voyage, landing, base: mars, done: mars }[shownStage] ?? (() => {}))(g);
   ctx.restore();
   header(g, shownStage);
   banner(g);
@@ -88,61 +87,6 @@ function launch({ ctx, team, lane, t }) {
   if (lifting < 0 && Math.floor(t * 2) % 2 === 0) text(ctx, "SHAKE!", 320, 150, 8, C.amber[1]);
 }
 
-// ---------- 2 Flight: the asteroid field ----------
-
-const FLIGHT_SHIP = 200; // rocket height in design pixels
-const SHIP_TOP = (485 - (FLIGHT_SHIP + Math.round(FLIGHT_SHIP * 0.17)) - 3) * X2; // as in the design
-const ZONE_TOP = 130;
-const ZONE_BOTTOM = SHIP_TOP + 24; // asteroid y = 1 reaches the rocket's nose
-export const laneToScreen = (x, y) => ({ x: x * LW, y: ZONE_TOP + y * (ZONE_BOTTOM - ZONE_TOP) });
-const ROCK_SIZE = [14, 10, 7]; // design-pixel radius for asteroid kinds 0, 1, 2
-
-function flight(g) {
-  const { ctx, team, lane, t, crew } = g;
-  ctx.drawImage(A.backdrop("flight"), 0, 0, LW, LH);
-  const off = (t * 320) % LH;
-  ctx.drawImage(A.streaks(), 0, off - LH, LW, LH);
-  ctx.drawImage(A.streaks(), 0, off, LW, LH);
-
-  const bob = Math.round(Math.sin(t * 1.5) * 3);
-  const ship = A.burning(team.id, FLIGHT_SHIP, flicker(t));
-  ctx.drawImage(ship, Math.round(LW / 2 - 4 - ship.width), SHIP_TOP + bob, ship.width * X2, ship.height * X2);
-
-  for (const a of lane.rocks.values()) {
-    const n = Number(a.id.slice(1));
-    const s = laneToScreen(a.x, a.y);
-    put(ctx, A.rock(ROCK_SIZE[n % 3], 1 + (n % 9)), s.x, s.y);
-  }
-
-  // A repair sign for every faulted room, down the left; the engineer at the station shows beside it.
-  const fixing = new Map(crew.filter((c) => c.p.role === "engineer" && c.p.holding).map((c) => [c.p.holding.replace("-station", ""), c]));
-  team.faults.forEach((room, i) => {
-    const y = 560 + i * 80;
-    const lit = Math.floor(t * 3 + i) % 2 === 0;
-    ctx.globalAlpha = lit || fixing.has(room) ? 1 : 0.55;
-    put(ctx, A.badge(room), 52, y);
-    ctx.globalAlpha = 1;
-    const c = fixing.get(room);
-    if (c) {
-      drawHead(ctx, c.p, 112, y, 16, 0, TEAM[team.id].color);
-      if (Math.floor(t * 6) % 2) text(ctx, "+", 140, y - 18, 3, C.amber[1]);
-    }
-  });
-  if (team.faults.length) text(ctx, "REPAIR", 52, 520, 3, C.amber[1]);
-
-  for (const c of crew.filter((c) => c.p.role === "gunner")) {
-    const s = laneToScreen(c.ax, c.ay);
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(Math.round(s.x) - 14, Math.round(s.y) - 1, 10, 3);
-    ctx.fillRect(Math.round(s.x) + 5, Math.round(s.y) - 1, 10, 3);
-    ctx.fillRect(Math.round(s.x) - 1, Math.round(s.y) - 14, 3, 10);
-    ctx.fillRect(Math.round(s.x) - 1, Math.round(s.y) + 5, 3, 10);
-    drawHead(ctx, c.p, s.x + 15, s.y - 15, 8, 0, TEAM[team.id].color);
-  }
-
-  bar(ctx, 20, 70, 600, 22, team.distance / 100, C.blue[0], "DIST");
-}
-
 // ---------- 2 Voyage: the team's ship from inside, its stations and points ----------
 
 const VOYAGE_CAP = 135; // game.js CONFIG.caps.voyage
@@ -154,7 +98,7 @@ const VPOINTS = { "commons": "+2", "bridge": "+15", "port-thruster": "+15", "sta
 
 function voyage(g) {
   const { ctx, team, lane, t, crew, ship } = g;
-  ctx.drawImage(A.backdrop("flight"), 0, 0, LW, LH);
+  ctx.drawImage(A.backdrop("voyage"), 0, 0, LW, LH);
   const v = team.voyage ?? { points: 0, stations: {}, rocks: [] };
   const broken = new Set(Object.keys(v.stations).filter((r) => v.stations[r].broken)); // red alarm until repaired
 
@@ -295,10 +239,6 @@ function touchdown({ ctx, team, lane, t }) {
 
 // ---------- 4 Base (and done): the surface from above ----------
 
-const BS = (LH - TOP) / 1680;
-const BX = (LW - 960 * BS) / 2;
-const world = (x, y) => ({ x: BX + x * BS, y: TOP + y * BS });
-
 /** Mars base: Tal's Mars map (public/mars-drafts) with the live state; points, rank, feed and rising points. */
 function mars(g) {
   const { ctx, team, lane, t, crew } = g;
@@ -320,86 +260,6 @@ function mars(g) {
   for (const f of lane.marsPops) {
     const s = marsAt(f.x, f.y);
     text(ctx, f.text, s.x, s.y - 40 - (t - f.t0) * 50, 4, C.amber[1]);
-  }
-}
-
-function base(g) {
-  const { ctx, team, t, crew } = g;
-  if (team.mars) return mars(g);
-  ctx.drawImage(A.backdrop("base"), 0, 0, LW, LH);
-  const tm = TEAM[team.id];
-
-  const l = world(480, 1400);
-  put(ctx, A.landerTop(team.id), l.x, l.y + 20, 1);
-  for (const plot of team.plots.filter((p) => p.module === null)) {
-    const s = world(plot.x, plot.y);
-    put(ctx, A.plot(), s.x, s.y, 1);
-  }
-  for (const m of team.modules.filter((m) => !m.carrier)) {
-    const s = world(m.x, m.y);
-    put(ctx, A.module(m.kind), s.x, s.y, 1);
-  }
-  // A dust devil wandering the plain.
-  put(ctx, A.devil(Math.floor(t * 8) % 3), 320 + Math.sin(t * 0.31) * 230, 620 + Math.sin(t * 0.53) * 140, 1, 0.5, 1);
-
-  const sorted = [...crew].sort((a, b) => a.y - b.y);
-  for (const c of sorted) {
-    const s = world(c.x, c.y);
-    drawCharacter(ctx, c.p, s.x, s.y, 1.5, tm.color, t, { moving: c.moving });
-  }
-  for (const m of team.modules.filter((m) => m.carrier)) {
-    const s = world(m.x, m.y);
-    put(ctx, A.module(m.kind), s.x, s.y - 34, 0.75);
-  }
-
-  if (team.stage !== "done") {
-    const placed = team.modules.filter((m) => m.placed).length;
-    panel(ctx, 20, 72, 250, 34, "#2a2c35");
-    text(ctx, `MODULES ${placed}/${team.need}`, 32, 89, 3, "#ffffff", "left");
-    return;
-  }
-  const f = world(480, team.plots[0]?.y ?? 320);
-  put(ctx, A.flag(team.id), f.x, f.y + 90, X2, 0.15, 1);
-  fireworks(g);
-  panel(ctx, 120, 76, 400, 100, "#15141bdd");
-  // Base built: the team's rank by points (the winner is the team with the most points).
-  text(ctx, team.rank ? ordinal(team.rank) : "", 200, 126, 9, C.amber[1]);
-  text(ctx, `${team.points ?? 0} PTS`, 400, 126, 6, "#ffffff");
-}
-
-function fireworks({ ctx, t, team }) {
-  const colors = [TEAM[team.id].light, C.amber[1], "#ffffff"];
-  for (let k = 0; k < 4; k++) {
-    const cycle = t * 0.8 + k * 0.37;
-    const n = Math.floor(cycle);
-    const age = (cycle - n) * 1.5;
-    const seed = Math.sin(n * 91.7 + k * 13.1) * 1000;
-    const cx = 100 + (Math.abs(seed) % 440);
-    const cy = 160 + (Math.abs(seed * 7) % 260);
-    ctx.fillStyle = colors[(n + k) % 3];
-    for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * Math.PI * 2;
-      const r = 90 * Math.min(1, age);
-      ctx.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r + age * age * 30), 6, 6);
-    }
-  }
-}
-
-// ---------- Effects and banners ----------
-
-/** Shots and hits from the design: a team-coloured bolt flying to the rock, then the four blast frames. */
-function effects({ ctx, lane, t, team }) {
-  lane.fx = lane.fx.filter((f) => t - f.t0 < 0.6);
-  for (const f of lane.fx) {
-    const age = t - f.t0;
-    if (f.kind === "laser" && age < 0.12) {
-      const k = age / 0.12;
-      put(ctx, A.bolt(team.id), f.from.x + (f.x - f.from.x) * k, f.from.y + (f.y - f.from.y) * k);
-      continue;
-    }
-    const step = Math.min(3, Math.floor((f.kind === "laser" ? age - 0.12 : age) / 0.12));
-    put(ctx, A.blast(step), f.x, f.y);
-    if (f.kind === "boom" && age < 0.3) put(ctx, A.spark(4), f.x + 20, f.y + 30);
   }
 }
 
