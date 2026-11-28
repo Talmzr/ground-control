@@ -16,16 +16,17 @@ function seeded(seed) {
   return () => ((s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296);
 }
 
-/** Six players (three teams of two, no moles), every team already in the voyage. */
-function inVoyage() {
+/** Six players (three teams of two, no moles), every team already in the voyage. n = 9 gives teams of three. */
+function inVoyage(n = 6) {
   const game = createGame({ ship, random: seeded(3), stages: [voyage, ...STAGES.filter((s) => ["landing", "base"].includes(s.id))], config: { caps: { draw: 0.1 } } });
-  for (let i = 0; i < 6; i++) game.join(`p${i}`);
+  for (let i = 0; i < n; i++) game.join(`p${i}`);
   game.start();
   game.tick(0.2);
   const team = game.teams[0];
-  const [a, b] = [...game.players.values()].filter((p) => p.team === team.id);
+  const [a, b, c] = [...game.players.values()].filter((p) => p.team === team.id);
   game.drainPrivate();
-  return { game, team, a, b };
+  game.drain();
+  return { game, team, a, b, c };
 }
 const at = (p, room) => { const s = ship.data.stations.find((s) => s.room === room); Object.assign(p, { x: s.x, y: s.y }); };
 const replies = (game, p) => game.drainPrivate().filter(([id]) => id === p.id).map(([, m]) => m);
@@ -143,4 +144,140 @@ test("voyage: points have no ceiling; every team stays the full 135 s; 30 bots p
     for (const t of podium) assert.ok(t.points > 0, `${n} bots: team ${t.team} scored`);
     if (n === 30) assert.ok(podium.some((t) => t.points > 100), "no ceiling at 100");
   }
+});
+
+/** A spot in a corridor: on the floor, in no room. */
+const corridor = (() => {
+  for (let x = 0; x < ship.data.size.width; x += 10) for (let y = 0; y < ship.data.size.height; y += 10) if (ship.canStand(x, y) && !ship.roomAt(x, y)) return { x, y };
+})();
+const types = (game) => game.drain().map((e) => e.type);
+
+test("voyage sabotage: the mole breaks the room it stands in; a corridor does nothing; a teammate repairs it in 2 s", () => {
+  const { game, team, a, b } = inVoyage();
+  a.mole = true;
+  Object.assign(a, corridor);
+  game.input(a.id, { type: "sabotage" });
+  assert.equal(team.broken.size, 0, "a corridor breaks nothing");
+  assert.equal(a.stats.sabotages, 0, "and keeps the recharge");
+  at(b, "bridge");
+  game.input(b.id, { type: "task", room: "bridge" });
+  replies(game, b);
+  at(a, "bridge");
+  game.input(a.id, { type: "sabotage" });
+  assert.deepEqual([...team.broken], ["bridge"]);
+  assert.equal(b.task, null, "the task running there is cancelled");
+  assert.equal(replies(game, b).at(-1).why, "broke");
+  assert.deepEqual(game.snapshot().teams[0].voyage.stations.bridge, { broken: true });
+  game.input(b.id, { type: "task", room: "bridge" });
+  assert.equal(replies(game, b)[0].why, "broken");
+  at(a, "lookout");
+  game.input(a.id, { type: "sabotage" });
+  assert.equal(team.broken.size, 1, "20 s recharge");
+
+  const points = team.points;
+  game.input(b.id, { type: "hold", targetId: "bridge-station" });
+  run(game, 1.5);
+  assert.equal(team.broken.size, 1);
+  run(game, 0.6);
+  assert.equal(team.broken.size, 0, "repaired after 2 s");
+  assert.equal(b.stats.fixes, 1);
+  assert.equal(b.holding, null);
+  assert.equal(team.points, points, "a repair pays no points");
+  assert.ok(types(game).includes("repaired"));
+  game.input(b.id, { type: "task", room: "bridge" });
+  assert.equal(b.task, "bridge");
+});
+
+test("voyage director: breaks are validated, one per team per event, at most 2, never the gun; it looks like a mole's", () => {
+  const { game, team, a } = inVoyage();
+  const [, blue] = game.teams;
+  assert.equal(game.directorEvent({ breaks: { [team.id]: "bridge" } }), false);
+  assert.equal(game.directorEvent({ breaks: { [team.id]: ["__proto__", "commons", "nowhere"] } }), false);
+  assert.equal(game.directorEvent({ breaks: { [team.id]: ["bridge", "lookout"] } }), true);
+  assert.deepEqual([...team.broken], ["bridge"]);
+  assert.equal(blue.broken.size, 0);
+  const fromDirector = game.drain();
+  game.directorEvent({ breaks: { [team.id]: ["lookout"] } });
+  assert.equal(game.directorEvent({ breaks: { [team.id]: ["power-bay"] } }), false, "never above 2");
+  assert.deepEqual([...team.broken], ["bridge", "lookout"]);
+  game.drain();
+
+  // A mole's break and the director's send the same events with the same fields: nothing tells them apart.
+  a.mole = true;
+  at(a, "hydroponics");
+  team.broken.clear();
+  game.input(a.id, { type: "sabotage" });
+  const fromMole = game.drain();
+  const shape = (evs) => evs.map((e) => [e.type, Object.keys(e).sort().join()]);
+  assert.deepEqual(shape(fromMole), shape(fromDirector));
+  assert.deepEqual(fromMole.map((e) => e.type), ["broke", "sabotaged"]);
+  assert.doesNotMatch(JSON.stringify(game.snapshot()), /mole|forTeam|lastSabotage|where/);
+});
+
+test("voyage: a wrong verdict freezes 15 s; Sick Bay unfreezes the team; a right verdict pays +50 % for 5 s", () => {
+  const { game, team, a, b, c } = inVoyage(9);
+  game.input(a.id, { type: "suspect", playerId: c.id });
+  game.input(b.id, { type: "suspect", playerId: c.id });
+  assert.ok(c.frozenUntil - game.clock > 14.9, "15 s in the voyage");
+  at(a, "sick-bay");
+  game.input(a.id, { type: "task", room: "sick-bay" });
+  run(game, 3.1);
+  game.input(a.id, { type: "taskDone", room: "sick-bay" });
+  assert.equal(game.snapshot().players.find((p) => p.id === c.id).frozen, false);
+  team.boostUntil = game.clock + 5;
+  at(b, "power-bay");
+  game.input(b.id, { type: "task", room: "power-bay" });
+  run(game, 1.1);
+  const before = team.points;
+  game.input(b.id, { type: "taskDone", room: "power-bay" });
+  assert.equal(team.points - before, 15);
+});
+
+test("voyage: Watch Room sends one phone a clue: the room a mole broke and who stood where", () => {
+  const { game, team, a, b } = inVoyage();
+  at(a, "watch-room");
+  at(b, "bridge");
+  game.input(a.id, { type: "task", room: "watch-room" });
+  let [clue, ok] = replies(game, a);
+  assert.equal(clue.type, "clue");
+  assert.equal(clue.room, null, "no sabotage yet: where everyone is now");
+  assert.equal(clue.feeds.length, 4);
+  assert.deepEqual(clue.feeds.find((f) => f.room === "bridge").players.map((p) => p.id), [b.id]);
+  assert.equal(ok.ok, true);
+  game.input(a.id, { type: "taskCancel" });
+  replies(game, a);
+
+  b.mole = true;
+  at(b, "power-bay");
+  game.input(b.id, { type: "sabotage" });
+  at(b, "lookout"); // walks away afterwards: the clue shows where it stood
+  game.input(a.id, { type: "task", room: "watch-room" });
+  const sent = game.drainPrivate();
+  assert.ok(sent.every(([id]) => id === a.id), "only the player at the Watch Room hears it");
+  [clue] = sent.map(([, m]) => m);
+  assert.equal(clue.room, "power-bay");
+  assert.equal(new Set(clue.feeds.map((f) => f.room)).size, 4);
+  assert.deepEqual(clue.feeds.find((f) => f.room === "power-bay").players.map((p) => p.id), [b.id]);
+  assert.deepEqual(clue.feeds.find((f) => f.room === "watch-room").players.map((p) => p.id), [a.id]);
+});
+
+test("voyage: after Lookout the team's rocks fall 30 % slower for 20 s", () => {
+  const fall = (lookout) => {
+    const { game, team, a, b } = inVoyage();
+    if (lookout) {
+      at(a, "lookout");
+      game.input(a.id, { type: "task", room: "lookout" });
+      run(game, 0.6);
+      game.input(a.id, { type: "taskDone", room: "lookout" });
+    }
+    at(b, "commons");
+    game.input(b.id, { type: "task", room: "commons" });
+    run(game, 0.6);
+    const rock = team.rocks[0];
+    const y0 = rock.y;
+    run(game, 1);
+    return rock.y - y0;
+  };
+  assert.ok(Math.abs(fall(false) - 0.25) < 0.01);
+  assert.ok(Math.abs(fall(true) - 0.175) < 0.01);
 });

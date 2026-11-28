@@ -114,26 +114,6 @@ test("a player who joins late lands in the smallest team", () => {
   assert.ok(late.team);
 });
 
-test("director events: a wave adds clamped asteroids only to teams in flight; room events are announced", async () => {
-  // Flight is no longer in the race (the voyage replaced it); this still checks flight.js while it exists.
-  const { default: flight } = await import("./stages/flight.js");
-  const { STAGES } = await import("./stages/index.js");
-  const game = createGame({ ship, random: seeded(1), stages: STAGES.map((s) => (s.id === "voyage" ? flight : s)) });
-  for (let i = 0; i < 9; i++) game.join(`bot${i}`, { bot: true });
-  assert.equal(game.directorEvent({ waves: { red: 3 } }), false); // lobby: ignored
-  game.start();
-  game.tick(15.1);
-  const [red, blue] = game.teams;
-  red.stage = "flight";
-  game.drain();
-  assert.equal(game.directorEvent({ waves: { red: 99, blue: 3 }, room: "flare" }), true);
-  assert.equal(red.asteroids.length, 6);
-  assert.equal(blue.asteroids.length, 0); // blue is still in launch
-  for (const a of red.asteroids) assert.ok(a.x >= 0.1 && a.x <= 0.9 && a.y === 0);
-  assert.deepEqual(game.drain().map((e) => e.type), ["wave", "room"]);
-  assert.equal(game.directorEvent({ waves: { red: "x" }, room: "party" }), false);
-});
-
 test("stages are plug-in: the race still finishes with the voyage stage taken out", async () => {
   const { STAGES } = await import("./stages/index.js");
   const random = seeded(3);

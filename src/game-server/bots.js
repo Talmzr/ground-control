@@ -66,11 +66,12 @@ export function createBots(game, ship, random = Math.random) {
     } else if (!p.holding) game.input(p.id, { type: "hold", targetId: `${m.room}-station` });
   }
 
-  /** Voyage: walk to a free station (worth more and nearer is better), do its task for 5-10 s, finish 85% of the time. */
+  /** Voyage: walk to a free station (worth more and nearer is better), do its task for 5-10 s, finish 85% of the time.
+   *  About a third of the bots go and repair a broken room first. */
   function voyager(p, team, m) {
     const tasks = game.cfg.voyage.tasks;
     const gunSeat = (k) => !team.seats[`commons#${k}`] && !(team.cooling[`commons#${k}`] > 0);
-    const free = (room) => (room === "commons" ? gunSeat(0) || gunSeat(1) : !team.seats[room] && !(team.cooling[room] > 0));
+    const free = (room) => !team.broken.has(room) && (room === "commons" ? gunSeat(0) || gunSeat(1) : !team.seats[room] && !(team.cooling[room] > 0));
     if (p.task === "commons") {
       const target = [...team.rocks].sort((a, b) => b.y - a.y)[0];
       if (!target) return;
@@ -82,8 +83,16 @@ export function createBots(game, ship, random = Math.random) {
       if (game.clock >= m.doneAt) game.input(p.id, random() < 0.85 ? { type: "taskDone", room: p.task } : { type: "taskCancel" });
       return;
     }
-    if (m.goal && !free(m.goal)) m.goal = m.path = null; // someone else got there first
+    if (p.holding) return; // repairing: the server lets go once the room works again
+    if (m.goal && !(m.repair ? team.broken.has(m.goal) : free(m.goal))) m.goal = m.path = null; // someone else got there first
+    if (!m.goal && m.fixer && team.broken.size) {
+      m.goal = [...team.broken][0];
+      m.repair = true;
+      m.path = path(p, (x, y) => ship.stationAt(x, y)?.room === m.goal);
+      if (!m.path) m.goal = null;
+    }
     if (!m.goal) {
+      m.repair = false;
       const worth = (room) => (room === "commons" ? 10 : tasks[room].points);
       const best = ship.data.stations
         .filter((s) => free(s.room))
@@ -98,6 +107,10 @@ export function createBots(game, ship, random = Math.random) {
       game.input(p.id, { type: "move", ...m.path[0] });
       if (p.x === m.path[0].x && p.y === m.path[0].y) m.path.shift();
       return;
+    }
+    if (m.repair) {
+      game.input(p.id, { type: "hold", targetId: `${m.goal}-station` });
+      return void (m.goal = m.path = null);
     }
     game.input(p.id, { type: "task", room: m.goal });
     if (p.task === m.goal) m.doneAt = game.clock + Math.max(tasks[m.goal].minSeconds + 0.2, 5 + random() * 5);
@@ -162,7 +175,7 @@ export function createBots(game, ship, random = Math.random) {
       if (!p.bot) continue;
       const team = game.teams.find((t) => t.id === p.team);
       if (!team) continue;
-      if (!memory.has(p.id)) memory.set(p.id, { path: null, room: null, brakeAfter: 1 + random() * 4 });
+      if (!memory.has(p.id)) memory.set(p.id, { path: null, room: null, brakeAfter: 1 + random() * 4, fixer: random() < 0.3 });
       const m = memory.get(p.id);
       if (p.mole && random() < 0.1 * dt) game.input(p.id, { type: "sabotage" });
 

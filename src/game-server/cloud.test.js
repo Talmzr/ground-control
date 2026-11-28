@@ -9,8 +9,9 @@ test("cloud: off without Azure settings; the director's summary never names play
   for (let i = 0; i < 12; i++) game.join(`p${i}`);
   game.start();
   game.tick(1);
-  const s = summary(game, "m1", null);
-  assert.deepEqual(Object.keys(s.teams[0]), ["id", "stage", "progress", "hull"]);
+  const s = summary(game, "m1");
+  assert.deepEqual(Object.keys(s.teams[0]), ["id", "stage", "stageTime", "progress", "points", "broken", "open"]);
+  assert.deepEqual([s.teams[0].broken, s.teams[0].open], [[], []], "only a team in the voyage has rooms that can break");
   assert.doesNotMatch(JSON.stringify(s), /mole|forTeam|name/);
   assert.ok(JSON.stringify(s).length < 2048, "a game-tick message stays tiny");
   const ended = missionEnded(game, "m1", game.result());

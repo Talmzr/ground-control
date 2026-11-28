@@ -26,7 +26,7 @@ const TYPES = {
 };
 
 const ship = createShip(JSON.parse(readFileSync(join(PUBLIC, "ship/ship-map.json"))));
-let game, bots, missionId, lastRoomAt;
+let game, bots, missionId;
 const cloud = await createCloud(); // null unless the Azure settings are present (local runs, tests)
 const tokens = new Map(); // token -> playerId, so a phone that reconnects is the same player
 // Selfies are served from memory: the raw photo at once, replaced by the face texture when the avatar
@@ -43,7 +43,6 @@ function newGame() {
   game.setTeams(teamCount);
   bots = createBots(game, ship);
   missionId = randomUUID();
-  lastRoomAt = null;
   tokens.clear();
   selfies.clear();
   photoKeys.clear();
@@ -174,7 +173,7 @@ wss.on("connection", (ws) => {
 
 cloud?.onDirector((ev) => {
   if (ev.missionId !== missionId || !(Date.now() - ev.at < 20_000)) return; // another game's, or too old
-  if (game.directorEvent(ev) && ev.room) lastRoomAt = game.clock;
+  game.directorEvent(ev);
 });
 cloud?.onAvatar(async ({ missionId: mission, playerId }) => {
   if (mission !== missionId || !game.players.has(playerId)) return;
@@ -189,7 +188,7 @@ setInterval(() => {
   game.tick(TICK);
   const events = game.drain();
   const over = events.find((e) => e.type === "over");
-  cloud?.tick(game, missionId, lastRoomAt);
+  cloud?.tick(game, missionId);
   if (over) cloud?.missionEnded(missionEnded(game, missionId, over.result));
   const state = JSON.stringify({ type: "state", ...game.snapshot(), events });
   const privates = game.drainPrivate(); // replies for one phone (voyage tasks)

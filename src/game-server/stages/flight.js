@@ -15,8 +15,8 @@ function startFault(g, team) {
 
 export default {
   id: "flight",
-  fields: () => ({ distance: 0, faults: new Set(), asteroids: [], nextAsteroid: 0, swapped: false }),
-  view: (team) => ({ distance: team.distance, faults: [...team.faults], asteroids: team.asteroids }),
+  fields: () => ({ hull: 100, distance: 0, faults: new Set(), asteroids: [], nextAsteroid: 0, swapped: false }),
+  view: (team) => ({ hull: team.hull, distance: team.distance, faults: [...team.faults], asteroids: team.asteroids }),
   progress: (team) => team.distance / 100,
 
   enter(g, team, crew) {

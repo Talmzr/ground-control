@@ -70,6 +70,11 @@ export const CONFIG = {
     hitPoints: 2,
     missPoints: 5, // a rock that reaches the ship
     taskTimeout: 30, // a task still open after this is dropped
+    // Step 5 (docs/VOYAGE-IMPLEMENTATION.md 3.6-3.9), all proposed: a wrong verdict freezes longer here so Sick Bay matters.
+    freezeSeconds: 15,
+    maxBroken: 2, // the director never breaks a third room (a mole can)
+    lookoutSeconds: 20, // after Lookout, the team's rocks fall slower for this long
+    lookoutSlow: 0.7, // ... at this share of their speed (30% slower)
   },
 };
 
@@ -83,7 +88,7 @@ export function createGame({ ship, config = {}, random = Math.random, stages = S
   const cfg = { ...CONFIG, ...config, caps: { ...CONFIG.caps, ...config.caps } };
   const players = new Map();
   const makeTeam = (id) => Object.assign(
-    { id, stage: "lobby", stageTime: 0, hull: 100, finish: null, verdictAt: null, boostUntil: 0 },
+    { id, stage: "lobby", stageTime: 0, finish: null, verdictAt: null, boostUntil: 0 },
     ...stages.map((s) => s.fields?.() ?? {}),
     { points: 0 }, // the team's score for the whole game: placing points plus voyage tasks
   );
@@ -243,7 +248,7 @@ export function createGame({ ship, config = {}, random = Math.random, stages = S
       target.caughtBy = target.caughtBy ?? p.id;
       team.boostUntil = clock + cfg.boostSeconds;
     } else {
-      target.frozenUntil = clock + cfg.freezeSeconds;
+      target.frozenUntil = clock + (stageOf(team)?.freezeSeconds?.(g) ?? cfg.freezeSeconds);
       if (mole) mole.sabotageAt = -Infinity; // a wrong verdict recharges the mole at once
     }
     crew.forEach((c) => (c.suspect = null));
@@ -262,17 +267,12 @@ export function createGame({ ship, config = {}, random = Math.random, stages = S
     stageOf(team)?.input?.(g, p, team, msg);
   }
 
-  /** An event from the cloud director (docs/PROTOCOL.md "Cloud messages"): something for each team's current
-   *  stage (today: extra asteroids in flight), or a whole-room event for the pages to show. True if anything happened. */
+  /** An event from the cloud director (docs/PROTOCOL.md "Cloud messages"), handed to each team's current stage
+   *  (today: rooms that break in the voyage). True if anything happened. */
   function directorEvent(ev) {
     if (phase !== "running" || !ev) return false;
     let applied = false;
     for (const team of teams) if (stageOf(team)?.director?.(g, team, ev)) applied = true;
-    // shortcut: flare/silent are announced only; the phone check (face down / still) is not in the rules yet
-    if (["flare", "silent"].includes(ev.room)) {
-      emit("room", { kind: ev.room });
-      applied = true;
-    }
     return applied;
   }
 
@@ -309,7 +309,7 @@ export function createGame({ ship, config = {}, random = Math.random, stages = S
     return {
       phase, clock, total: cfg.total,
       teams: teams.map((t) => Object.assign(
-        { id: t.id, stage: t.stage, stageTime: t.stageTime, progress: progress(t), hull: t.hull, finish: t.finish, boosted: t.boostUntil > clock },
+        { id: t.id, stage: t.stage, stageTime: t.stageTime, progress: progress(t), finish: t.finish, boosted: t.boostUntil > clock },
         ...stages.map((s) => s.view?.(t, g) ?? {}),
         { points: t.points },
       )),

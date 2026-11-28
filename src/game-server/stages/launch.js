@@ -8,9 +8,7 @@ export default {
   progress: (team) => team.fuel / 100,
 
   tick(g, team, dt, late) {
-    if (team.fuel < 100 && !late) return false;
-    if (team.fuel < 100) team.hull = 70; // launched on the cap: the ship starts damaged
-    return true;
+    return team.fuel >= 100 || late;
   },
 
   input(g, p, team, msg) {

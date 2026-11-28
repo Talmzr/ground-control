@@ -8,11 +8,17 @@ export const TICK_MS = 10_000; // how often the director hears about a running g
 const TICK_TTL_S = 60; // an unread summary is useless after a minute: let the queue drop it
 const SEND_TRIES = 3;
 
-/** What the director reads: no names, no moles, just where each team is. */
-export function summary(game, missionId, lastRoomAt) {
+/** What the director reads: no names, no moles, just where each team is and, in the voyage, what could break. */
+export function summary(game, missionId) {
+  const rooms = Object.keys(game.cfg.voyage.tasks);
   return {
-    missionId, phase: game.phase, clock: game.clock, updatedAt: Date.now(), lastRoomAt,
-    teams: game.snapshot().teams.map((t) => ({ id: t.id, stage: t.stage, progress: t.progress, hull: t.hull })),
+    missionId, phase: game.phase, clock: game.clock, updatedAt: Date.now(),
+    teams: game.snapshot().teams.map((t) => {
+      const stations = t.stage === "voyage" ? t.voyage?.stations ?? {} : null;
+      const broken = stations ? rooms.filter((r) => stations[r]?.broken) : [];
+      const open = stations ? rooms.filter((r) => r !== "commons" && !broken.includes(r)) : []; // never the gun console
+      return { id: t.id, stage: t.stage, stageTime: Math.round(t.stageTime * 10) / 10, progress: t.progress, points: t.points, broken, open };
+    }),
   };
 }
 
@@ -85,10 +91,10 @@ export async function createCloud({ env = process.env, log = console } = {}) {
       Promise.all(playerIds.flatMap((p) => ["raw", "face"].map((dir) =>
         selfies.getBlockBlobClient(`${dir}/${missionId}.${p}.jpg`).deleteIfExists().catch(warn("photo delete"))))),
     /** Called every game tick; tells the director about a running game at most every TICK_MS. */
-    tick(game, missionId, lastRoomAt) {
+    tick(game, missionId) {
       if (game.phase !== "running" || Date.now() - lastTick < TICK_MS) return;
       lastTick = Date.now();
-      queue("game-tick").sendMessage(JSON.stringify(summary(game, missionId, lastRoomAt)), { messageTimeToLive: TICK_TTL_S })
+      queue("game-tick").sendMessage(JSON.stringify(summary(game, missionId)), { messageTimeToLive: TICK_TTL_S })
         .catch(warn("game-tick"));
     },
     /** The result is sent once per game, so a failed send is retried before it is given up (and logged). */
