@@ -872,7 +872,10 @@ document.querySelectorAll(".px[data-px]").forEach((el) => el.replaceChildren(V.p
 if (store.get("name") && token) {
   if (store.get("ready")) {
     listen(); // Android keeps sensor access; iOS must ask again after a reload, from a tap
-    addEventListener("pointerdown", armSensors, { once: true });
+    // iOS grants the sensor only from a touchend or click, not from a pointerdown.
+    const armOnce = () => (removeEventListener("touchend", armOnce), removeEventListener("click", armOnce), armSensors());
+    addEventListener("touchend", armOnce);
+    addEventListener("click", armOnce);
     show("lobby");
   }
   connect();

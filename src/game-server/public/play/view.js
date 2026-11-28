@@ -254,7 +254,7 @@ function arrowTo(ctx, from, to, color, time) {
 }
 
 export function drawShipView(ctx, w, h, dpr, { art, pos, crew, team, target, time }) {
-  const k = follow(ctx, w, h, dpr, pos, 220);
+  const k = follow(ctx, w, h, dpr, pos, 320); // Yasen, 28 Nov: 220 felt too zoomed in on a real phone
   const stations = team.voyage?.stations ?? {};
   art.draw(ctx, { scale: k, time, players: crew, alarm: new Set(Object.keys(stations).filter((r) => stations[r].broken)), names: true });
   if (target) arrowTo(ctx, pos, target, "#e8483a", time);
@@ -272,7 +272,7 @@ export function barPosition(t, period = 1.6) {
 export function drawMars(ctx, w, h, dpr, { team, players, pos, meId, time, arrow }) {
   const scene = sceneOf(team, players, { selfId: meId, time, pos: { [meId]: pos } });
   const s = marsAt(pos.x, pos.y);
-  const k = (dpr * Math.min(w, h)) / 170; // about 300 world units across the short side
+  const k = (dpr * Math.min(w, h)) / 250; // world units across the short side (was 170: too zoomed in on a real phone)
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = "#090a11";
   ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
