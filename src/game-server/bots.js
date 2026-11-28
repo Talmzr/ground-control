@@ -104,6 +104,45 @@ export function createBots(game, ship, random = Math.random) {
     m.goal = m.path = null;
   }
 
+  /** Mars: finish what is in hand, then start placed modules, then fetch modules, then keep the supply chain going. */
+  function marsBot(p, team, m, dt) {
+    const c = game.cfg.mars;
+    const speed = game.cfg.walkSpeed * (team.site === "plain" ? c.plainSpeed : 1);
+    const go = (to) => walkTowards(p, to, speed, dt) < c.reach - 10;
+    const byKind = (kind) => team.modules.find((x) => x.kind === kind);
+    const runs = (kind) => byKind(kind)?.state === "running";
+    const nearest = (list) => list.sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+    if (p.task) {
+      if (game.clock >= m.doneAt) game.input(p.id, random() < 0.9 ? { type: "taskDone", room: p.task } : { type: "taskCancel" });
+      return;
+    }
+    const held = p.carrying && (team.modules.find((x) => x.id === p.carrying) ?? team.items.find((x) => x.id === p.carrying));
+    if (held) {
+      let to = null;
+      if (held.state) to = nearest(team.plots.filter((pl) => pl.module === null));
+      else if (held.kind === "food") to = runs("habitat") ? byKind("habitat") : null;
+      else to = runs("greenhouse") && !team.greenhouse[held.kind] && team.greenhouse.grow === null ? byKind("greenhouse") : null;
+      if (!to || go(to)) game.input(p.id, { type: "release" });
+      return;
+    }
+    const startTask = (room, spot) => {
+      if (!go(spot)) return true;
+      game.input(p.id, { type: "task", room });
+      if (p.task === room) m.doneAt = game.clock + Math.max(c.tasks[room].minSeconds + 0.2, 5 + random() * 3);
+      return true;
+    };
+    const waiting = nearest(team.modules.filter((x) => x.state === "placed" && !x.seat));
+    if (waiting && random() < 0.7) return startTask(waiting.kind, waiting);
+    const loose = nearest(team.modules.filter((x) => (x.state === "lander" || x.state === "ground") && !x.carrier));
+    if (loose) return go(loose) && game.input(p.id, { type: "hold", targetId: loose.id });
+    const gh = team.greenhouse;
+    const want = (kind) => runs("greenhouse") && !gh[kind] && gh.grow === null && !team.items.some((i) => i.kind === kind && i.carrier);
+    const item = nearest(team.items.filter((i) => !i.carrier && (i.kind === "food" ? runs("habitat") : want(i.kind))));
+    if (item) return go(item) && game.input(p.id, { type: "hold", targetId: item.id });
+    const drill = nearest(team.drills.filter((d) => !d.seat));
+    if (drill && want("ice")) return startTask("drill", drill);
+  }
+
   function builder(p, team, dt) {
     const speed = game.cfg.walkSpeed * (team.site === "plain" ? 1.4 : 1);
     const near = (list) => list.sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
@@ -141,7 +180,7 @@ export function createBots(game, ship, random = Math.random) {
       } else if (team.stage === "landing" && team.landing === "brake") {
         const t = team.stageTime - team.landingAt;
         if (t > m.brakeAfter && Math.abs(barPosition(t, game.cfg.barPeriod) - 0.5) < 0.3) game.input(p.id, { type: "brake" });
-      } else if (team.stage === "base") builder(p, team, dt);
+      } else if (team.stage === "base") (team.greenhouse ? marsBot(p, team, m, dt) : builder(p, team, dt));
     }
   }
 
