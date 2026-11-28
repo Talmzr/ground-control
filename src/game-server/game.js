@@ -6,9 +6,9 @@ export { SITES, barPosition } from "./stages/landing.js";
 
 export const CONFIG = {
   teams: ["red", "blue", "green"],
-  total: 300, // the whole game, seconds
-  caps: { draw: 15, launch: 45, flight: 90, voyage: 135, landing: 45 }, // base runs until the game ends
-  shakesToFill: 60, // full-power shakes per player to fuel the rocket
+  total: 285, // the whole game, seconds: 15 + 30 + 135 + 35 + 70 (docs/VOYAGE-IMPLEMENTATION.md 2)
+  caps: { draw: 15, launch: 30, flight: 90, voyage: 135, landing: 35 }, // base runs until the game ends
+  shakesToFill: 45, // full-power shakes per player to fuel the rocket (was 60 with a 45 s launch)
   flightSeconds: 55, // flight time with a perfect hull
   asteroidEvery: 1.2,
   asteroidFall: 4, // seconds from the top of the lane to the ship

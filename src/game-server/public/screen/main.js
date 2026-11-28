@@ -68,9 +68,10 @@ function onState(s) {
     const lane = lanes[tm.id];
     if (tm.fuel > lane.fuel + 0.01) lane.fuelUp = t + 0.3;
     lane.fuel = tm.fuel;
-    const ids = new Set(tm.asteroids.map((a) => a.id));
+    const rocks = tm.voyage?.rocks ?? tm.asteroids ?? []; // the gun console's rocks (voyage), or flight's
+    const ids = new Set(rocks.map((a) => a.id));
     for (const id of lane.rocks.keys()) if (!ids.has(id)) lane.rocks.delete(id);
-    for (const a of tm.asteroids) {
+    for (const a of rocks) {
       const r = lane.rocks.get(a.id);
       if (r) r.target = a.y;
       else lane.rocks.set(a.id, { id: a.id, x: a.x, y: a.y, target: a.y });
@@ -96,6 +97,7 @@ function onEvent(e, t, teams) {
     case "fault": play("alarm", 0.4); break;
     case "fixed": play("fixed"); break;
     case "impact": {
+      if (teams[e.team]?.stage === "voyage") { play("boom"); break; } // the gun console's rocks are on the phones only
       const r = lane.rocks.get(e.asteroid);
       const s = laneToScreen(r ? r.x : 0.5, 1);
       lane.fx.push({ kind: "boom", x: s.x, y: s.y, t0: t });
@@ -112,6 +114,7 @@ function onEvent(e, t, teams) {
       break;
     }
     case "hit": {
+      if (teams[e.team]?.stage === "voyage") { play("laser"); break; }
       const r = lane.rocks.get(e.asteroid);
       if (!r) break;
       const s = laneToScreen(r.x, r.y);
@@ -336,7 +339,7 @@ function raceStrip() {
   blit(ctx, goal(), 1620, 55, 4);
   ctx.fillStyle = "#ffffff44";
   for (let x = x0; x < x1; x += 16) ctx.fillRect(x, 54, 8, 3);
-  ["LAUNCH", "FLIGHT", "LANDING", "BASE"].forEach((name, i) => {
+  ["LAUNCH", "VOYAGE", "LANDING", "BASE"].forEach((name, i) => {
     const x = x0 + ((i + 1) / 5) * (x1 - x0);
     ctx.fillStyle = "#ffffff66";
     ctx.fillRect(x - 1, 14, 3, 82);

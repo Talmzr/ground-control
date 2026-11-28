@@ -52,7 +52,7 @@ test("30 bots play a whole game: every team builds its base inside 5 minutes, an
   assert.equal(leaked, false);
   const { podium, moles } = game.result();
   assert.deepEqual(podium.map((p) => p.place), [1, 2, 3]);
-  for (const p of podium) assert.ok(p.finish !== null && p.finish <= 300, `${p.team} finished at ${p.finish}`);
+  for (const p of podium) assert.ok(p.finish !== null && p.finish <= game.cfg.total, `${p.team} finished at ${p.finish}`);
   assert.equal(moles.length, 3);
 });
 
@@ -102,7 +102,7 @@ test("the server times the brake itself, and counts at most one shake per 0.08 s
   const p = [...game.players.values()][0];
   const team = game.teams.find((t) => t.id === p.team);
   for (let i = 0; i < 50; i++) game.input(p.id, { type: "shake", power: 99 });
-  assert.ok(team.fuel > 0 && team.fuel < 2, `fuel ${team.fuel}`);
+  assert.ok(team.fuel > 0 && team.fuel <= 100 / game.cfg.shakesToFill + 1e-9, `fuel ${team.fuel}: one shake counted`);
 });
 
 test("a player who joins late lands in the smallest team", () => {
@@ -114,8 +114,12 @@ test("a player who joins late lands in the smallest team", () => {
   assert.ok(late.team);
 });
 
-test("director events: a wave adds clamped asteroids only to teams in flight; room events are announced", () => {
-  const { game } = lobby(9);
+test("director events: a wave adds clamped asteroids only to teams in flight; room events are announced", async () => {
+  // Flight is no longer in the race (the voyage replaced it); this still checks flight.js while it exists.
+  const { default: flight } = await import("./stages/flight.js");
+  const { STAGES } = await import("./stages/index.js");
+  const game = createGame({ ship, random: seeded(1), stages: STAGES.map((s) => (s.id === "voyage" ? flight : s)) });
+  for (let i = 0; i < 9; i++) game.join(`bot${i}`, { bot: true });
   assert.equal(game.directorEvent({ waves: { red: 3 } }), false); // lobby: ignored
   game.start();
   game.tick(15.1);
@@ -130,10 +134,10 @@ test("director events: a wave adds clamped asteroids only to teams in flight; ro
   assert.equal(game.directorEvent({ waves: { red: "x" }, room: "party" }), false);
 });
 
-test("stages are plug-in: the race still finishes with the flight stage taken out", async () => {
+test("stages are plug-in: the race still finishes with the voyage stage taken out", async () => {
   const { STAGES } = await import("./stages/index.js");
   const random = seeded(3);
-  const game = createGame({ ship, random, stages: STAGES.filter((s) => s.id !== "flight") });
+  const game = createGame({ ship, random, stages: STAGES.filter((s) => s.id !== "voyage") });
   for (let i = 0; i < 12; i++) game.join(`bot${i}`, { bot: true });
   const bots = createBots(game, ship, random);
   game.start();

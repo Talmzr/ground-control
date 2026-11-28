@@ -21,3 +21,4 @@ GenAI is allowed in this project with acknowledgement (handout, Rules). Every AI
 | 2026-11-28 | Tal | Claude Code (Claude Sonnet 5.5) | The 13 ship task screens: drawing and input code (public/tasks) and pictures (docs/design/ship-tasks) |
 | 2026-11-28 | Tal | Claude Code (Claude Sonnet 5.5) | Game ship back to Ship design V1 and its floor plan (public/ship, walking bounds in game.js, ship map on the task sheet) |
 | 2026-11-28 | Tal | Claude Code (Claude Sonnet 5.5) | Implementation brief for the ship voyage (docs/VOYAGE-IMPLEMENTATION.md): rules, protocol proposal, balance simulation, map check |
+| 2026-11-28 | Tal | Claude Code (Claude Opus 5.5) | Ship voyage, steps 0–4 on branch voyage: Commons fix and reach test, stages/voyage.js (tasks, points, cooldowns, gun console), private messages, bots, tests, phone task overlay and walking, big-screen voyage lane, switch from Flight with the new timings |
