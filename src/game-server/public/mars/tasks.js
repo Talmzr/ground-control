@@ -6,7 +6,7 @@ import { TASKS as INFO, POTS, antenna, drill, garage, greenhouse, habitat, marsF
 
 const TAU = Math.PI * 2;
 const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
-export const PLUG_SNAP = 6; // brief: the plug snaps in within 6 art pixels of the socket (tight for a thumb: tune)
+export const PLUG_SNAP = 14; // art pixels from the socket where the plug snaps in (about 27 px on a phone). Brief said 6: too tight for a thumb
 
 /** A task object for createRunner: the ship tasks' frame with the Mars parts painted over it. */
 function task(id, create) {

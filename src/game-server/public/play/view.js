@@ -16,11 +16,24 @@ const cached = (key, make) => (cache.has(key) ? cache.get(key) : cache.set(key, 
 // ---------- pixel text ----------
 
 /** The art's pixel font, outlined in ink, at 1 pixel per art pixel. Unknown characters become spaces. */
+// The ship font (ship/art/pixels.js) has no "+" or ":"; these two are drawn here, so "+5" and "1:04" show on the
+// phone (without them a "+" came out as a space). The "+" is 5 x 5: a 3 x 3 one turned into a blob in the outline.
+const EXTRA = { "+": ".....|..#..|..#..|#####|..#..|..#..|.....".split("|"), ":": ".|.|#|.|#|.|.".split("|") };
+// One more pixel after a "+": with the black outline, one pixel of space let it run into the digit.
+const charWidth = (ch) => (EXTRA[ch] ? EXTRA[ch][0].length : textWidth(ch)) + (ch === "+" ? 1 : 0);
+const pxWidth = (text) => [...text].reduce((sum, ch) => sum + charWidth(ch) + 1, 0) - 1;
+
 export function pxCanvas(text, color = "#ffffff", outline = C.ink) {
-  const clean = String(text).toUpperCase().replace(/[^A-Z0-9 !-]/g, " ");
+  const clean = String(text).toUpperCase().replace(/[^A-Z0-9 !+:-]/g, " ");
   return cached(`t|${clean}|${color}|${outline}`, () => {
-    const pix = new Pix(textWidth(clean) + 4, 11);
-    writeText(pix, clean, pix.width / 2, 5.5, color);
+    const pix = new Pix(pxWidth(clean) + 4, 11);
+    let x = 2;
+    for (const ch of clean) {
+      const w = charWidth(ch);
+      if (EXTRA[ch]) pix.bitmap(EXTRA[ch], x, 2, { "#": color }, 1);
+      else writeText(pix, ch, x + w / 2, 5.5, color);
+      x += w + 1;
+    }
     if (outline) pix.outline(outline);
     return pix.canvas();
   });
@@ -389,7 +402,7 @@ export function barPosition(t, period = 1.6) {
   return p < 0.5 ? p * 2 : 2 - p * 2;
 }
 
-/** Mars base: Tal's Mars map (public/mars-drafts) following the player, with the arrow and the team's points. */
+/** Mars base: Tal's Mars map (public/mars-drafts) following the player, with the arrow. */
 export function drawMars(ctx, w, h, dpr, { team, players, pos, meId, time, arrow }) {
   const scene = sceneOf(team, players, { selfId: meId, time, pos: { [meId]: pos } });
   const s = marsAt(pos.x, pos.y);
@@ -399,10 +412,7 @@ export function drawMars(ctx, w, h, dpr, { team, players, pos, meId, time, arrow
   ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
   ctx.setTransform(k, 0, 0, k, Math.round(ctx.canvas.width / 2 - s.x * k), Math.round(ctx.canvas.height / 2 - s.y * k));
   drawMap(ctx, scene, { arrow });
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.fillStyle = C.ink;
-  ctx.fillRect(8, 6, w - 16, 34);
-  label(ctx, `${team.points ?? 0} POINTS`, w / 2, 23, 3, "#ffd57d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); // the points are in the top bar now (play.js marsBar), as in the phone design
 }
 
 /** A DOM canvas with a site card from the stage design (the phone's vote buttons). */

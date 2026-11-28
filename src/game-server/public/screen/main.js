@@ -321,7 +321,8 @@ function race(t) {
     const lane = lanes[team.id];
     // Rank by points: the winner is the team with the most points.
     const rank = 1 + state.teams.filter((o) => (o.points ?? 0) > (team.points ?? 0)).length;
-    const view = { ...team, crewCount: crewOf[team.id].length, place: lane.place, rank };
+    const left = Math.max(0, state.total - state.clock); // game time left (the Mars lane shows it)
+    const view = { ...team, crewCount: crewOf[team.id].length, place: lane.place, rank, left };
     const stage = team.stage === "flight" && lane.liftoff !== null && t - lane.liftoff < 2.6 ? "launch" : team.stage;
     ctx.save();
     ctx.translate(laneX(i), STRIP);

@@ -269,7 +269,8 @@ function updateGame(p, team) {
   loadArt();
   const label = STAGE_NAMES[team.stage] ?? team.stage.toUpperCase();
   const left = CAPS[team.stage] ? Math.max(0, Math.ceil(CAPS[team.stage] - team.stageTime)) : Math.max(0, Math.ceil(state.total - state.clock));
-  setPx($("stage-label"), team.stage === "done" ? label : `${label} ${left}`, 3);
+  if (team.mars && team.stage === "base") marsBar(team);
+  else setPx($("stage-label"), team.stage === "done" ? label : `${label} ${left}`, 3);
   setPx($("badge-name"), team.id, 3, "#ffffff");
 
   const { stage, role, landing } = stageKey();
@@ -286,6 +287,23 @@ function updateGame(p, team) {
     document.querySelectorAll(".site").forEach((el, i) => (el.querySelector("i").textContent = `${team.votes[i]} votes`));
   }
   if (!$("roster").hidden) renderRoster();
+}
+
+/** The Mars top bar, as in the phone design (public/mars-drafts/art/phone.js): the points largest, then time left. */
+function marsBar(team) {
+  const el = $("stage-label");
+  const s = Math.max(0, Math.ceil(state.total - state.clock));
+  const time = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  const key = `mars|${team.points ?? 0}|${time}`;
+  if (el.dataset.text === key) return;
+  el.dataset.text = key;
+  const points = document.createElement("div");
+  points.className = "mars-points";
+  points.append(V.pxElement(String(team.points ?? 0), 4, "#ffd57d"), V.pxElement("POINTS", 2, "#ffffff"));
+  const clock = document.createElement("div");
+  clock.className = "mars-time";
+  clock.append(V.pxElement(time, 3, "#ffffff"));
+  el.replaceChildren(points, clock);
 }
 
 function setPx(el, text, scale, color) {
@@ -564,7 +582,11 @@ function updateInput(dt, now) {
     act.classList.toggle("grey", text === "BUSY");
     if (text && act.dataset.text !== text) {
       act.dataset.text = text;
-      act.replaceChildren(V.pxElement(text, text.length > 10 ? 2 : 3));
+      // One word a line, as in the phone design: PLACE / +5, DELIVER / FOOD / +15.
+      const lines = document.createElement("div");
+      lines.className = "lines";
+      lines.append(...text.split(" ").map((word) => V.pxElement(word, word.length > 7 ? 3 : 4)));
+      act.replaceChildren(lines);
     }
   } else {
     const free = team.modules.filter((m) => !m.placed && !m.carrier);
@@ -777,7 +799,8 @@ function onEvent(e) {
   const translucent = (hex) => `${hex}e6`;
   if (e.type === "sabotaged") {
     if (performance.now() - sabotageTry < 1500) sabotageReady = performance.now() + 20000; // it was ours
-    flash("SABOTAGE!", translucent(V.TEAM.red[2]));
+    if (myTeam()?.mars) flash("SABOTAGE!", "#8a2926db", "LOOSE BOLTS"); // Mars: the phone design's red screen
+    else flash("SABOTAGE!", translucent(V.TEAM.red[2]));
     buzz([80, 50, 80, 50, 80]);
   } else if (e.type === "impact") {
     kick = 1;
@@ -787,7 +810,7 @@ function onEvent(e) {
     fixStart = null;
     buzz([30, 30, 30]);
   } else if (e.type === "hit" && e.playerId === p.id) buzz(25);
-  else if (e.type === "bonus" && e.team === p.team && e.points > 0) flash(`+${e.points}`, translucent("#a4661d"), `${["", "1ST", "2ND", "3RD"][e.place] ?? ""} OUT OF ${e.stage.toUpperCase()}`);
+  else if (e.type === "bonus" && e.team === p.team && e.points > 0) flash(`+${e.points}`, translucent("#a4661d"), `${["", "1ST", "2ND", "3RD"][e.place] ?? ""} ${e.stage === "base" ? "BASE BUILT" : `OUT OF ${e.stage.toUpperCase()}`}`);
   else if (e.type === "swap") flash(p.role === "gunner" ? "GUNNER" : "ENGINEER", translucent("#2f7f86"), "NOW YOU ARE A");
   else if (e.type === "stage" && STAGE_NAMES[e.stage] && e.stage !== "done") {
     flash(STAGE_NAMES[e.stage], translucent(V.TEAM[p.team][2]), e.stage === "flight" ? `YOU ARE ${p.role === "gunner" ? "A GUNNER" : "AN ENGINEER"}` : "");
