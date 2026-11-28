@@ -188,8 +188,6 @@
     {"id": "commons-table-2-stools-4", "x": 1188, "y": 343, "rx": 7.5, "ry": 7.5},
     {"id": "commons-table-3-stools-1", "x": 1032, "y": 364, "rx": 7.5, "ry": 7.5},
     {"id": "commons-table-3-stools-2", "x": 1112, "y": 364, "rx": 7.5, "ry": 7.5},
-    {"id": "commons-table-3-stools-3", "x": 1032, "y": 426, "rx": 7.5, "ry": 7.5},
-    {"id": "commons-table-3-stools-4", "x": 1112, "y": 426, "rx": 7.5, "ry": 7.5},
     {"id": "commons-table-4-stools-1", "x": 954, "y": 444, "rx": 7.5, "ry": 7.5},
     {"id": "commons-table-4-stools-2", "x": 1034, "y": 444, "rx": 7.5, "ry": 7.5},
     {"id": "commons-table-4-stools-3", "x": 954, "y": 506, "rx": 7.5, "ry": 7.5},
@@ -261,7 +259,7 @@
     {"id": "signal-deck-station", "room": "signal-deck", "name": "Antenna relay", "x": 710, "y": 605},
     {"id": "hydroponics-station", "room": "hydroponics", "name": "Water pump", "x": 850, "y": 645},
     {"id": "cargo-hold-station", "room": "cargo-hold", "name": "Cargo hatch", "x": 770, "y": 735},
-    {"id": "commons-station", "room": "commons", "name": "Air filter", "x": 1220, "y": 390},
+    {"id": "commons-station", "room": "commons", "name": "Gun console", "x": 1078, "y": 540},
     {"id": "lookout-station", "room": "lookout", "name": "Telescope", "x": 1325, "y": 318},
     {"id": "chart-room-station", "room": "chart-room", "name": "Star charts", "x": 1345, "y": 505},
     {"id": "bridge-station", "room": "bridge", "name": "Helm", "x": 1540, "y": 390}
