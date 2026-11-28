@@ -29,4 +29,4 @@ Checked on 28 Nov 2026 in headless Chrome at 390 × 844 (`tools/phone-check.mjs`
 
 - **Real phones.** The shake thresholds (`onMotion`), the tilt tasks (Helm, gun console) and the iOS permission prompts have never run on a device. Vibration and the phone sounds were never felt or heard.
 - **Real camera.** Only Chrome's fake camera was tested: the crop maths and the mirroring need one look on a real front camera.
-- A tap on the launch button counts as one full shake: balance against real shaking.
+- Launch fuels only from real shaking (Yasen, 29 Nov); the button only asks iOS for the motion sensor.

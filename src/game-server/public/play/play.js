@@ -199,6 +199,11 @@ function showDraw(team) {
     $("team-name").dataset.team = team.id;
     $("team-name").replaceChildren(V.pxElement(`TEAM ${team.id}`, 7, "#ffffff"));
   }
+  const left = Math.max(0, Math.ceil(CAPS.draw - team.stageTime)); // so people know the next step is coming
+  if ($("draw-count").dataset.left !== String(left)) {
+    $("draw-count").dataset.left = left;
+    $("draw-count").replaceChildren(V.pxElement(`LAUNCH IN ${left}`, 3, "#ffffff"));
+  }
   if (flash && !showDraw.buzzed) buzz([80, 60, 80]);
   showDraw.buzzed = flash;
 }
@@ -375,8 +380,9 @@ function buildControls(stage, landing, team) {
   };
 
   if (stage === "launch") {
-    const b = bigButton(sensors.motion ? "SHAKE" : "TAP TAP TAP", 5);
-    press(b, () => shake(1)); // a tap counts as one full shake (Tal, 28 Nov: taps did not register well at 0.7)
+    // Only real shaking fuels (Yasen, 29 Nov: no tapping). A tap here just asks iOS for the motion sensor.
+    const b = bigButton("SHAKE!", 5);
+    press(b, armSensors);
     box.append(b);
     note(`SENT ${tapsSent}`);
     box.lastChild.id = "taps-sent";

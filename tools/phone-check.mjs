@@ -115,6 +115,8 @@ await sleep(500);
 const asked = await evaluate("JSON.stringify(window.__asked)");
 check("permission: both sensor permissions asked once, inside the tap", JSON.parse(asked).length === 2 && JSON.parse(asked).every((a) => a.inTap), asked);
 hostDo("start"); // alone: no bots, so everything that happens is this phone's doing
+await sleep(1500); await shot("1c-team-countdown");
+await sleep(3000); await shot("1d-card-countdown");
 await until(() => team()?.stage === "launch", 20000);
 const fuel0 = team().fuel;
 const shakeUntil = Date.now() + 40000;
