@@ -1,6 +1,8 @@
 // Real-browser checks of the phone page, the big screen and the host page, in headless Chrome:
-// camera crop, sensor permission, shake, tilt, hold-to-fix, the mole's hidden press.
-// Run: node tools/phone-check.mjs   (needs Google Chrome and ffmpeg; pictures land in the system temp folder)
+// camera crop, sensor permission, shake, a voyage task, the mole breaking a room, hold to repair,
+// the Watch Room clue, the Mars action button, and no page errors. Starts its own server.
+// Run: node tools/phone-check.mjs   (PORT=8820 node tools/phone-check.mjs to leave a server on 8810 alone)
+// Needs Google Chrome and ffmpeg; pictures land in the system temp folder. Takes about 6 minutes.
 import { spawn, spawnSync } from "node:child_process";
 import { writeFileSync, readFileSync, mkdirSync, existsSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -18,14 +20,16 @@ rmSync(`${DIR}profile`, { recursive: true, force: true }); // a fresh phone: no 
 if (!existsSync(`${DIR}cam.y4m`)) spawnSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i",
   "color=c=0x777777:s=1280x720:r=10,drawbox=x=440:y=110:w=400:h=500:color=0xE0B080:t=fill,drawbox=x=460:y=260:w=110:h=70:color=red:t=fill,drawbox=x=710:y=260:w=110:h=70:color=blue:t=fill,drawbox=x=560:y=130:w=160:h=50:color=green:t=fill,drawbox=x=540:y=480:w=200:h=40:color=black:t=fill",
   "-frames:v", "10", "-pix_fmt", "yuv420p", `${DIR}cam.y4m`]);
-const BASE = "http://localhost:8810";
+const PORT = Number(process.env.PORT) || 8810;
+const CDP = PORT + 645; // Chrome's debugging port, kept apart per server port
+const BASE = `http://localhost:${PORT}`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const results = [];
 const check = (name, ok, detail = "") => { results.push({ name, ok, detail }); console.log(ok ? "PASS" : "FAIL", name, detail); };
 
-const server = spawn("node", ["server.js"], { cwd: REPO, env: { ...process.env, PORT: "8810" }, stdio: "ignore" });
+const server = spawn("node", ["server.js"], { cwd: REPO, env: { ...process.env, PORT: String(PORT) }, stdio: "ignore" });
 const chrome = spawn("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", [
-  "--headless=new", "--remote-debugging-port=9455", `--user-data-dir=${DIR}profile`, "--window-size=390,844",
+  "--headless=new", `--remote-debugging-port=${CDP}`, `--user-data-dir=${DIR}profile`, "--window-size=390,844",
   "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--use-file-for-fake-video-capture=${DIR}cam.y4m`,
   "--no-first-run", "about:blank",
 ], { stdio: "ignore" });
@@ -33,7 +37,7 @@ const stop = () => { chrome.kill(); server.kill(); };
 process.on("exit", stop);
 
 let targets;
-for (let i = 0; i < 50; i++) { try { targets = await (await fetch("http://127.0.0.1:9455/json")).json(); if (targets.length) break; } catch {} await sleep(200); }
+for (let i = 0; i < 50; i++) { try { targets = await (await fetch(`http://127.0.0.1:${CDP}/json`)).json(); if (targets.length) break; } catch {} await sleep(200); }
 const cdp = new WebSocket(targets.find((t) => t.type === "page").webSocketDebuggerUrl);
 await new Promise((r) => cdp.on("open", r));
 let id = 0;
@@ -61,7 +65,7 @@ async function keys(want) {
 }
 
 // Host socket: state + every event.
-const host = new WebSocket("ws://localhost:8810/ws");
+const host = new WebSocket(`ws://localhost:${PORT}/ws`);
 let state = null;
 const events = [];
 host.on("message", (raw) => { const m = JSON.parse(raw); if (m.type === "state") { state = m; for (const e of m.events) events.push({ ...e, at: m.clock }); } });
@@ -76,6 +80,10 @@ await call("Runtime.enable");
 await call("Page.enable");
 // Stand-in for iOS: the permission functions exist and record whether they were called from a tap.
 await call("Page.addScriptToEvaluateOnNewDocument", { source: `
+  window.__msgs = []; // what the server told this phone alone (task, taskEnd, clue, secret)
+  const WS = window.WebSocket;
+  window.WebSocket = function (...a) { const ws = new WS(...a); ws.addEventListener("message", (e) => { const m = JSON.parse(e.data); if (m.type !== "state") window.__msgs.push(m); }); return ws; };
+  window.WebSocket.prototype = WS.prototype;
   window.__asked = [];
   for (const E of [window.DeviceMotionEvent, window.DeviceOrientationEvent]) if (E) E.requestPermission = () => { window.__asked.push({ name: E.name, inTap: navigator.userActivation.isActive }); return Promise.resolve("granted"); };` });
 await call("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
@@ -122,33 +130,27 @@ while (team().stage === "launch" && Date.now() < shakeUntil) {
   await sleep(60);
 }
 const shakeSecs = ((Date.now() - globalThis.t0) / 1000).toFixed(1);
-check(`shake: motion readings fuel the rocket (${virtual ? "browser sensor pipeline" : "synthetic events only"})`, team().fuel > fuel0 + 20 || team().stage === "flight", `fuel ${fuel0.toFixed(0)} -> ${team().fuel.toFixed(0)}, stage ${team().stage}, after ${shakeSecs} s of shaking alone`);
+check(`shake: motion readings fuel the rocket (${virtual ? "browser sensor pipeline" : "synthetic events only"})`, team().fuel > fuel0 + 20 || team().stage === "voyage", `fuel ${fuel0.toFixed(0)} -> ${team().fuel.toFixed(0)}, stage ${team().stage}, after ${shakeSecs} s of shaking alone`);
 await shot("2-after-shake");
-await until(() => team().stage === "flight", 50000);
-const role0 = mine().role;
-if (role0 === "gunner") {
-  const tilt = async (beta, gamma) => { await call("DeviceOrientation.setDeviceOrientationOverride", { alpha: 0, beta, gamma }); await sleep(500); return mine().aim; };
-  await tilt(40, 0);
-  const right = await tilt(40, 17.5);
-  const left = await tilt(40, -17.5);
-  const downAim = await tilt(55, 0);
-  check("tilt: leaning right/left/forward moves the crosshair right/left/down", right.x > 0.9 && left.x < 0.1 && downAim.y > 0.9, JSON.stringify({ right, left, downAim }));
-  await shot("2-gunner-tilted");
-  await call("DeviceOrientation.clearDeviceOrientationOverride");
-} else check("tilt: (player started as engineer, tilt checked after swap)", true);
+const voyageOn = () => team()?.stage === "voyage";
+const broken = () => Object.keys(team()?.voyage?.stations ?? {}).filter((r) => team().voyage.stations[r].broken);
+const msgs = async () => JSON.parse((await evaluate("JSON.stringify(window.__msgs)")) ?? "[]");
+const actText = () => evaluate(`document.querySelector('#controls .big.ring')?.dataset.text ?? null`);
 
-// ---- 3. hold to fix ----
-await until(() => mine().role === "engineer" && team().faults.length > 0, 70000);
-let fixedOk = false, sawButton = false;
-if (mine().role === "engineer" && team().stage === "flight") {
-  const room = team().faults[0];
-  const route = pathfinder.path(mine(), (x, y) => ship.stationAt(x, y)?.room === room) ?? [];
-  const goal = route.at(-1);
-  const end = Date.now() + 60000;
+/** Walk this phone to a room's station with the arrow keys, steering by the server's position. */
+async function walkTo(room) {
+  const plan = () => pathfinder.path(mine(), (x, y) => ship.stationAt(x, y)?.room === room) ?? [];
+  let route = plan();
+  const end = Date.now() + 40000;
   let i = 0;
-  while (goal && Date.now() < end && team().stage === "flight") {
+  let still = 0;
+  let was = null;
+  while (route.length && Date.now() < end && voyageOn()) {
     const p = mine();
-    if (ship.stationAt(p.x, p.y)?.room === room) break; // close enough for the FIX button
+    if (ship.stationAt(p.x, p.y)?.room === room) break;
+    still = was && was.x === p.x && was.y === p.y ? still + 1 : 0;
+    was = { x: p.x, y: p.y };
+    if (still > 12) (route = plan()), (i = 0), (still = 0); // stuck on a corner: plan again from here
     while (i < route.length - 1 && Math.hypot(route[i].x - p.x, route[i].y - p.y) < 10) i++;
     const dx = route[i].x - p.x, dy = route[i].y - p.y;
     await keys([Math.abs(dx) > 3 ? (dx > 0 ? "ArrowRight" : "ArrowLeft") : null, Math.abs(dy) > 3 ? (dy > 0 ? "ArrowDown" : "ArrowUp") : null].filter(Boolean));
@@ -157,32 +159,34 @@ if (mine().role === "engineer" && team().stage === "flight") {
     await sleep(110);
   }
   await keys([]);
-  await sleep(400);
-  const at = ship.stationAt(mine().x, mine().y);
-  const label = await evaluate(`[...document.querySelectorAll('#controls .big')].map((b) => b.getAttribute('aria-label') || b.textContent || b.dataset.px || b.innerHTML.match(/data-px="([^"]+)"/)?.[1] || '').join('|')`);
-  sawButton = /FIX/i.test(label ?? "");
-  await shot("3-at-station");
-  const before = events.length;
-  const btn = await centre("#controls .big.ring") ?? await centre("#controls .big");
-  if (btn && team().faults.includes(room)) {
-    await mouse("mousePressed", btn);
-    await sleep(1200);
-    await shot("3-holding");
-    await until(() => events.slice(before).some((e) => e.type === "fixed" && e.room === room && e.playerId === mine().id), 3000, 50);
-    await mouse("mouseReleased", btn);
-  }
-  fixedOk = events.slice(before).some((e) => e.type === "fixed" && e.room === room && e.playerId === mine().id);
-  check("hold to fix: walk to the faulted room's station, button appears, 2-second hold repairs it", fixedOk && sawButton, `room ${room}, at station ${at?.id ?? "none"}, button "${label}", holding now ${mine().holding}`);
-  await sleep(300);
-  check("hold to fix: releasing clears the hold on the server", mine().holding === null, `holding ${mine().holding}`);
-} else check("hold to fix: reached the engineer role with a fault open", false, `role ${mine().role}, stage ${team().stage}, faults ${team().faults}`);
+  await sleep(500);
+  return ship.stationAt(mine().x, mine().y)?.room === room;
+}
 
-// ---- 4. the mole's hidden press ----
+// ---- 3. a voyage task (alone in the game) ----
+await until(voyageOn, 50000);
+await sleep(1500);
+{
+  const there = await walkTo("bridge");
+  const label = await actText();
+  await press("#controls .big.ring");
+  await sleep(1200);
+  const opened = !!(await centre("#task canvas"));
+  await shot("3-task-open");
+  const ok = (await msgs()).some((m) => m.type === "task" && m.room === "bridge" && m.ok);
+  check("voyage: walk to the Helm, START opens its task screen", there && /^START/.test(label ?? "") && ok && opened, `at station ${there}, button "${label}", task ok ${ok}, overlay ${opened}`);
+  await press("#task button");
+  await sleep(600);
+  check("voyage: Close ends the task on the server", mine().task === null && !(await centre("#task canvas")), `task ${mine().task}`);
+}
+
+// ---- 4. the mole in the voyage: the hidden press breaks the room it stands in ----
 let mole = false;
 for (let attempt = 1; attempt <= 25 && !mole; attempt++) {
   hostDo("reset");
   await until(() => state.phase === "lobby" && mine(), 6000);
-  hostDo("addBots", 11);
+  hostDo("teams", 2); // lobby only
+  hostDo("addBots", 7); // 8 players, 4 a team: each team has a mole
   await sleep(500);
   hostDo("start");
   await until(() => state.phase === "running", 3000);
@@ -191,35 +195,83 @@ for (let attempt = 1; attempt <= 25 && !mole; attempt++) {
   console.log("attempt", attempt, "mole:", mole);
 }
 if (mole) {
-  const card = await centre("#card");
-  if (card) { await mouse("mousePressed", card); await sleep(600); await shot("4-mole-card"); await mouse("mouseReleased", card); }
-  await until(() => team().stage === "launch", 20000);
-  await sleep(2500);
-  const mark = events.length;
-  const fuelBefore = team().fuel;
-  const short = await centre("#badge");
-  await mouse("mousePressed", short); await sleep(400); await mouse("mouseReleased", short); // too short: must do nothing
+  await until(voyageOn, 60000);
+  await sleep(1500);
+  const room = ship.roomAt(mine().x, mine().y); // the voyage starts in Commons
+  await walkTo(room); // stand at its station first, so the repair below starts before a bot can get there
+  const badge = await centre("#badge");
+  let mark = events.length;
+  await mouse("mousePressed", badge); await sleep(400); await mouse("mouseReleased", badge); // too short: must do nothing
   await sleep(700);
-  const earlyFire = events.slice(mark).some((e) => e.type === "sabotaged" && e.team === mine().team);
-  await mouse("mousePressed", short); await sleep(1300); await mouse("mouseReleased", short);
-  await until(() => events.slice(mark).some((e) => e.type === "sabotaged" && e.team === mine().team), 1500, 50);
-  const fired = events.slice(mark).filter((e) => e.type === "sabotaged" && e.team === mine().team).length;
-  const dim = await evaluate(`document.getElementById('badge-dot').classList.contains('dim')`);
-  await shot("4-after-sabotage");
-  check("mole: a 0.4 s press does nothing, a 1.3 s press on the team badge sabotages", !earlyFire && fired === 1, `fuel ${fuelBefore.toFixed(0)} -> ${team().fuel.toFixed(0)}, events ${fired}`);
-  check("mole: the recharge lamp dims on the mole's phone", dim === true, `dim ${dim}`);
-  await mouse("mousePressed", short); await sleep(1300); await mouse("mouseReleased", short);
-  await sleep(1200);
-  const again = events.slice(mark).filter((e) => e.type === "sabotaged" && e.team === mine().team).length;
-  check("mole: a second press inside 20 s does nothing", again === 1, `events ${again}`);
+  const early = events.slice(mark).some((e) => e.type === "broke" && e.team === mine().team);
+  mark = events.length;
+  await mouse("mousePressed", badge); await sleep(1300); await mouse("mouseReleased", badge);
+  await until(() => events.slice(mark).some((e) => e.type === "broke" && e.team === mine().team), 2000, 50);
+  const broke = events.slice(mark).find((e) => e.type === "broke" && e.team === mine().team);
+  await shot("4-broken-room");
+  check("mole: a 0.4 s press does nothing, a 1.3 s press breaks the room the mole stands in", !early && broke?.room === room, `room ${room}, broke ${broke?.room}`);
+  check("mole: the recharge lamp dims on the mole's phone", (await evaluate(`document.getElementById('badge-dot').classList.contains('dim')`)) === true);
+
+  // ---- 5. hold to repair ----
+  if (broken().includes(room)) {
+    const there = await walkTo(room);
+    const label = await actText();
+    const before = events.length;
+    const btn = await centre("#controls .big.ring");
+    if (btn && broken().includes(room)) {
+      await mouse("mousePressed", btn);
+      await sleep(1000);
+      await shot("5-holding");
+      await until(() => events.slice(before).some((e) => e.type === "repaired" && e.room === room), 3000, 50);
+      await mouse("mouseReleased", btn);
+    }
+    const by = events.slice(before).find((e) => e.type === "repaired" && e.room === room);
+    check("repair: HOLD TO REPAIR at the broken station, a 2 s hold repairs it", there && label === "HOLD TO REPAIR" && by?.playerId === mine().id, `label ${label}, repaired by ${by?.playerId}, me ${mine().id}`);
+  } else check("repair: the room was still broken when the phone got there", false, `a bot repaired it first? broken ${broken()}`);
+
+  // ---- 6. Watch Room: a private clue, then its screen ----
+  const there = await walkTo("watch-room");
+  await press("#controls .big.ring");
+  await sleep(1500);
+  const list = (await msgs()).filter((m) => m.type === "clue" || m.type === "task");
+  const at = list.findIndex((m) => m.type === "clue");
+  check("watch room: a clue with 4 feeds arrives just before task ok, and the screen opens",
+    at >= 0 && list[at + 1]?.ok && list[at].feeds.length === 4 && !!(await centre("#task canvas")), `at station ${there}, clue room ${list[at]?.room}`);
+  await shot("6-watch-room");
+  await press("#task button");
+
+  // ---- 7. Mars: walk to a module or item nobody holds, the button says LIFT, and lifting works ----
+  await until(() => team().stage === "base", 200000, 500);
+  await sleep(2000);
+  // Head for the nearest module (or item) nobody holds; the bots take them fast, so pick again every step.
+  let label = null;
+  const end = Date.now() + 25000;
+  while (Date.now() < end && !/LIFT/.test((label = await actText()) ?? "")) {
+    const p = mine();
+    const free = [...team().modules.filter((m) => (m.state === "lander" || m.state === "ground") && !m.carrier), ...team().items.filter((i) => !i.carrier)]
+      .sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+    if (!free) { await sleep(200); continue; }
+    const dx = free.x - p.x, dy = free.y - p.y;
+    await keys([Math.abs(dx) > 8 ? (dx > 0 ? "ArrowRight" : "ArrowLeft") : null, Math.abs(dy) > 8 ? (dy > 0 ? "ArrowDown" : "ArrowUp") : null].filter(Boolean));
+    await sleep(80);
+    await keys([]);
+    await sleep(80);
+  }
+  await keys([]);
+  await sleep(400);
+  await shot("7-mars");
+  label = await actText();
+  await press("#controls .big.ring");
+  await until(() => mine().carrying, 2000);
+  check("mars: the action button offers to lift a module, and lifting works", /LIFT/.test(label ?? "") && !!mine().carrying, `button "${label}", carrying ${mine().carrying}`);
 } else check("mole: this phone was drawn as the mole within 25 games", false);
 
-// ---- 5. big screen + host load cleanly against the same server ----
+// ---- 8. big screen + host load cleanly against the same server ----
 for (const page of ["screen", "host"]) {
   await call("Emulation.setDeviceMetricsOverride", { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
   await call("Page.navigate", { url: `${BASE}/${page}/` });
   await sleep(6000);
-  await shot(`5-${page}`);
+  await shot(`8-${page}`);
 }
 check("no page errors", problems.length === 0, problems.slice(0, 3).join(" | "));
 writeFileSync(`${DIR}results.json`, JSON.stringify(results, null, 1));
