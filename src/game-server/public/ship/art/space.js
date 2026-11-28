@@ -3,9 +3,8 @@
 
 import { Pix, random, rgba } from "./pixels.js";
 
-// Sized for the tall rocket (960 x 1680) plus room around it for the flames and a wide screen.
-export const SPACE = { left: -600, top: -300, width: 2160, height: 2300, color: "#090a11" };
-const PLANET = { x: 1260, y: 1420, r: 390 };
+export const SPACE = { left: -400, top: -400, width: 2400, height: 1760, color: "#090a11" };
+const PLANET = { x: 1590, y: 1080, r: 390 };
 
 function noise(seed) {
   const rand = random(seed);

@@ -78,13 +78,13 @@ One palette for the whole game, plus one accent colour per team (red, blue, gree
 |--|--|--|--|--|
 | Join + draw | Lobby of characters; the 3-team shuffle | Name, face oval, face reveal, "CLASSIFIED" card | Round 2D head with the selfie on it, pixel body in 3 colours, team badges | Blip per face, drum roll, stamp |
 | 1 Launch | Launch pad, tower, sky turning to stars | Fuel gauge, beat pulse, big SHAKE | Rocket (3 colours), flame, smoke, countdown digits | Rumble, beat, lift-off |
-| 2 Flight | Ship cut-away (our 13-room rocket) flying through asteroids | Gunner: crosshair pad + FIRE. Engineer: joystick + FIX | Asteroids in 3 sizes + fragments, laser, explosion, room alarm stripes, sparks, repair icons per station | Laser, hit, alarm, fixed |
+| 2 Flight | Ship cut-away (our 13-room ship) flying through asteroids | Gunner: crosshair pad + FIRE. Engineer: joystick + FIX | Asteroids in 3 sizes + fragments, laser, explosion, room alarm stripes, sparks, repair icons per station | Laser, hit, alarm, fixed |
 | 3 Landing | Planet from orbit with 3 sites, then the descent | 3 site cards, brake bar | Lander, parachute, dust, crater | Wind, thrusters, thud |
 | 4 Base | Planet surface: lander, 5 plots | Joystick + LIFT | 5 modules (habitat, solar panel, greenhouse, antenna, rover garage), flag, dust devil | Clank, storm, fanfare |
 | Finish | Podium, mole reveal, awards | Hero card | Mask-off animation, fireworks, poster frame | Fanfare, sting |
 | Always | Race strip: Earth, route, planet, 3 ship icons | Roster with suspect marks, hidden mole gesture | "SABOTAGE!" flash, frozen and boost effects | Sabotage sting |
 
-**The pixel-art style is Tal's Ship design V1** (`src/game-server/public/ship-design-v1`, pictures in `docs/design/ship-design-v1`): layered hull plates, tiled floors, sliding orange doors, furniture in all 13 rooms, small crew, red alarm rooms. Every other scene (launch pad, asteroids, planet, base) is drawn with the same tools (`art/pixels.js`, `art/kit.js`) and palette. One step left on the ship: move that design from the first-draft floor plan onto our own (the rocket in `public/ship`); floors, walls, doors, crew and alarms follow the map by themselves, hull plates and furniture are placed again.
+**The pixel-art style is Tal's Ship design V1** (`src/game-server/public/ship-design-v1`, pictures in `docs/design/ship-design-v1`): layered hull plates, tiled floors, sliding orange doors, furniture in all 13 rooms, small crew, red alarm rooms. Every other scene (launch pad, asteroids, planet, base) is drawn with the same tools (`art/pixels.js`, `art/kit.js`) and palette. The game's ship in `public/ship` uses that design and its floor plan (28 Nov).
 
 ## Build order (the top of the list always demos)
 1. Join, heads with the selfie, 3-team draw, 3 lanes, race strip, bots

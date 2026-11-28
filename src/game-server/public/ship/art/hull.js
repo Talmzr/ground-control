@@ -1,60 +1,64 @@
-// The outside of the ship: the map's hull and thruster outlines turned into
+// The outside of the ship: the blueprint's hull and thruster outlines turned into
 // layered plates, with stripes, vents, guns and engine nozzles.
-// Tal's V1 hull, re-placed for the rocket: nose cone up, three engine bells down.
 
 import { C, Mask, Pix } from "./pixels.js";
 
-/** The three engine bells: centre x, exit y (the flames start there and point down), half width of the exit. */
+/** Where the engine flames start: rear edge x, centre y, half height. */
 export const NOZZLES = [
-  { x: 265, y: 1655, h: 75 },
-  { x: 480, y: 1655, h: 85 },
-  { x: 695, y: 1655, h: 75 },
+  { x: 184, y: 108, h: 22 },
+  { x: 122, y: 287, h: 34 },
+  { x: 124, y: 556, h: 34 },
+  { x: 202, y: 804, h: 20 },
 ];
 
 /** Blinking lamps on the hull. */
 export const NAV_LIGHTS = [
-  { x: 480, y: 36, color: "#fff2c4" },
-  { x: 186, y: 962, color: "#ff5d4d" }, { x: 774, y: 962, color: "#57e07c" },
-  { x: 178, y: 1520, color: "#ff5d4d" }, { x: 782, y: 1520, color: "#57e07c" },
-  { x: 238, y: 336, color: "#ff5d4d" }, { x: 722, y: 336, color: "#57e07c" },
+  { x: 214, y: 42, color: "#ff5d4d" }, { x: 232, y: 842, color: "#57e07c" },
+  { x: 1396, y: 262, color: "#ff5d4d" }, { x: 1428, y: 610, color: "#57e07c" },
+  { x: 1583, y: 419, color: "#fff2c4" }, { x: 862, y: 62, color: "#fff2c4" },
 ];
 
-const mirror = (points) => points.map(([x, y]) => [960 - x, y]).reverse();
-const both = (list) => list.flatMap((points) => [points, mirror(points)]);
-
-// Darker plates layered on the hull (most of each lies under the rooms; the edges show).
+// Darker plates layered on the hull.
 const PLATES = [
-  [[480, 25], [526, 72], [434, 72]], // nose cap
-  ...both([
-    [[176, 646], [306, 646], [306, 796], [176, 796]], // waist, upper
-    [[176, 806], [306, 806], [306, 966], [176, 966]], // waist, lower
-    [[226, 244], [372, 244], [372, 336], [226, 336]], // shoulder
-    [[170, 1336], [196, 1336], [196, 1534], [170, 1534]], // engine section side
-  ]),
-  [[172, 1532], [788, 1532], [712, 1580], [248, 1580]], // tail
+  [[200, 207], [372, 207], [346, 300], [200, 300]],
+  [[200, 580], [352, 580], [380, 672], [200, 672]],
+  [[868, 207], [942, 207], [866, 330], [838, 300]],
+  [[846, 562], [896, 540], [990, 670], [880, 670]],
+  [[1405, 262], [1520, 336], [1448, 372], [1384, 330]],
+  [[1384, 486], [1505, 490], [1440, 598], [1388, 603]],
+  [[640, 30], [790, 30], [760, 78], [660, 78]],
+  [[640, 850], [790, 850], [768, 828], [662, 828]],
 ];
 
 // Accent stripes. One colour per ship, so each team can have its own.
 const STRIPES = [
-  [[452, 42], [508, 42], [516, 52], [444, 52]], // across the nose
-  ...both([
-    [[176, 690], [306, 756], [306, 786], [176, 720]], // waist, a band rising to the nose
-    [[176, 860], [306, 926], [306, 956], [176, 890]],
-    [[232, 300], [300, 252], [326, 252], [232, 330]], // shoulder
-    [[300, 1530], [330, 1530], [356, 1580], [326, 1580]], // tail, between the bells
-  ]),
+  [[296, 30], [326, 30], [356, 207], [326, 207]],
+  [[318, 705], [348, 705], [334, 850], [304, 850]],
+  [[268, 205], [298, 205], [252, 345], [222, 345]],
+  [[222, 545], [252, 545], [310, 672], [280, 672]],
+  [[1196, 200], [1224, 200], [1296, 278], [1268, 278]],
+  [[1236, 576], [1264, 576], [1196, 674], [1168, 674]],
+  [[1400, 250], [1420, 250], [1420, 380], [1400, 380]],
+  [[1400, 470], [1420, 470], [1420, 625], [1400, 625]],
 ];
 
 const SEAMS = [
-  ...both([
-    [[186, 646], [300, 646]], [[186, 800], [300, 800]], [[186, 970], [300, 970]],
-    [[260, 252], [260, 330]], [[186, 1140], [196, 1140]], [[400, 1546], [400, 1576]],
-  ]),
+  [[210, 62], [364, 62]], [[560, 52], [864, 70]], [[780, 40], [780, 78]],
+  [[230, 820], [380, 820]], [[820, 710], [820, 848]], [[580, 838], [880, 826]],
+  [[370, 215], [370, 300]], [[550, 215], [590, 300]], [[760, 210], [760, 300]],
+  [[860, 300], [940, 210]], [[860, 330], [900, 360]], [[800, 430], [900, 430]], [[800, 545], [905, 520]],
+  [[900, 520], [900, 668]], [[1010, 582], [1010, 668]], [[1140, 580], [1140, 668]], [[1190, 560], [1300, 668]],
+  [[1262, 208], [1262, 200]], [[1380, 355], [1448, 300]], [[1390, 470], [1520, 520]], [[1300, 590], [1390, 600]],
+  [[240, 300], [370, 345]], [[205, 440], [378, 440]], [[240, 570], [378, 545]],
 ];
 
-const VENTS = [[196, 664, 40, 24], [724, 664, 40, 24], [196, 918, 36, 22], [728, 918, 36, 22], [454, 1552, 52, 20]];
+const VENTS = [
+  [236, 232, 44, 26], [236, 592, 44, 26], [884, 262, 40, 30], [930, 590, 46, 26],
+  [1176, 594, 40, 22], [820, 470, 42, 34], [776, 100, 40, 24], [812, 770, 34, 26],
+  [1388, 530, 28, 34],
+];
 
-const HATCHES = [[262, 836], [698, 836], [216, 744], [744, 744], [480, 58]];
+const HATCHES = [[330, 262], [870, 392], [1070, 640], [830, 128], [850, 790], [330, 616], [1402, 316], [496, 696]];
 
 export function paintHull(data, floor) {
   const { width, height } = data.size;
@@ -88,16 +92,11 @@ export function paintHull(data, floor) {
     const ys = points.map((p) => p[1]);
     hull.clip = Mask.from(width, height, (p) => p.poly(points, C.ink)).shrink(4).has;
     for (let y = Math.min(...ys) + 8; y < Math.max(...ys); y += 14) {
-      hull.rect(0, y, width, 2, C.engineLo).rect(0, y + 2, width, 1, C.engineHi);
+      hull.rect(100, y, 260, 2, C.engineLo).rect(100, y + 2, 260, 1, C.engineHi);
     }
     hull.clip = outer.has;
   }
-  for (const { x, y, h } of NOZZLES) {
-    // The exit rim of each bell, glowing amber on the inside.
-    hull.rect(x - h - 4, y - 7, h * 2 + 8, 9, C.ink).rect(x - h - 2, y - 6, h * 2 + 4, 6, C.dark[0]);
-    hull.rect(x - h - 2, y - 6, h * 2 + 4, 2, C.engineHi).rect(x - h + 6, y - 1, h * 2 - 12, 2, C.amber[0]);
-  }
-  for (const [x, y, w, h] of [[236, 1590, 58, 22], [446, 1590, 68, 22], [666, 1590, 58, 22]]) {
+  for (const [x, y, w, h] of [[150, 400, 52, 74], [214, 62, 36, 28], [232, 756, 36, 24]]) {
     hull.rect(x - 2, y - 2, w + 4, h + 4, C.ink).rect(x, y, w, h, C.engineHi).rect(x, y + h - 4, w, 4, C.engineLo);
     for (let i = 6; i < w - 4; i += 8) hull.rect(x + i, y + 5, 3, h - 12, C.engineLo);
   }
@@ -123,23 +122,26 @@ export function paintHull(data, floor) {
 
   // Equipment that sticks out past the hull.
   const gear = new Pix(width, height);
-  // `dir` 1 points right, -1 points left (drawn mirrored about x).
-  const gun = (x, y, dir) => {
-    const r = (dx, dy, w, h, color) => gear.rect(dir > 0 ? x + dx : x - dx - w, y + dy, w, h, color);
-    r(14, -10, 22, 18, C.steel[2]);
-    r(0, 0, 62, 18, C.steel[0]);
-    r(0, 0, 62, 3, C.steel[1]);
-    r(62, 4, 34, 10, C.dark[0]);
-    r(96, 3, 7, 12, C.dark[2]);
-    r(8, 4, 12, 10, C.red[0]);
-    for (const dx of [28, 38, 48]) r(dx, 3, 4, 12, C.dark[1]);
+  const gun = (x, y, flip) => {
+    const at = (dy, h) => (flip ? y - dy - h : y + dy);
+    gear.rect(x + 14, at(10, 18), 22, 18, C.steel[2]);
+    gear.rect(x, at(0, 18), 62, 18, C.steel[0]).rect(x, at(0, 3), 62, 3, C.steel[1]);
+    gear.rect(x + 62, at(4, 10), 34, 10, C.dark[0]).rect(x + 96, at(3, 12), 7, 12, C.dark[2]);
+    gear.rect(x + 8, at(4, 10), 12, 10, C.red[0]);
+    for (const dx of [28, 38, 48]) gear.rect(x + dx, at(3, 12), 4, 12, C.dark[1]);
   };
-  gun(744, 736, 1);
-  gun(216, 736, -1);
-  gun(748, 1240, 1);
-  gun(212, 1240, -1);
-  // Sensor booms on the nose shoulders.
-  for (const [x0, y0, x1, y1] of [[590, 200, 646, 168], [370, 200, 314, 168]]) {
+  gun(838, 188, false);
+  gun(918, 697, true);
+  gun(1100, 168, false);
+  gun(1096, 697, true);
+  for (const { x, y, h } of NOZZLES) {
+    gear.poly([[x, y - h], [x + 22, y - h * 0.62], [x + 22, y + h * 0.62], [x, y + h]], C.engine);
+    gear.rect(x, y - h, 5, h * 2, C.dark[0]).rect(x + 9, y - h * 0.78, 3, h * 1.56, C.engineLo);
+    gear.line(x + 1, y - h + 1, x + 21, y - h * 0.62 + 1, C.engineHi, 2);
+    gear.rect(x, y - h + 5, 3, h * 2 - 10, C.amber[0]).rect(x, y - h * 0.4, 3, h * 0.8, C.amber[1]);
+  }
+  // Sensor booms on the nose.
+  for (const [x0, y0, x1, y1] of [[1436, 276, 1486, 244], [1430, 596, 1472, 628]]) {
     gear.line(x0, y0, x1, y1, C.steel[2], 8).line(x0, y0 - 1, x1, y1 - 1, C.steel[0], 4);
     gear.disc(x1, y1, 10, C.steel[1]).disc(x1, y1, 6.5, C.dark[0]).disc(x1 - 1, y1 - 1, 2.5, C.teal[0]);
   }

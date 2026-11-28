@@ -1,4 +1,3 @@
-// Ship design V1 by Tal, moved onto the rocket floor plan.
 // Puts the ship together: still layers are painted once, and everything
 // that moves (doors, flames, lamps, alarms, crew) is drawn on top each frame.
 
@@ -31,21 +30,19 @@ const jitter = (a, b) => {
   return v - Math.floor(v);
 };
 
-/** Exhaust from the three bells, pointing down (the rocket flies nose up). */
 function drawFlames(ctx, time) {
   const tick = Math.floor(time * 18);
-  NOZZLES.forEach(({ x, y, h: exit }, n) => {
-    const h = Math.round(exit * 0.6);
-    const glow = ctx.createRadialGradient(x, y + 14, 2, x, y + 14, h * 2.4);
+  NOZZLES.forEach(({ x, y, h }, n) => {
+    const glow = ctx.createRadialGradient(x - 14, y, 2, x - 14, y, h * 2.4);
     glow.addColorStop(0, "rgba(255,150,60,0.35)");
     glow.addColorStop(1, "rgba(255,120,40,0)");
-    box(ctx, x - h * 2.4, y - h, h * 4.8, h * 4, glow);
+    box(ctx, x - h * 3, y - h * 2.4, h * 4, h * 4.8, glow);
     const layers = [[0.8, 1, "#d2521fcc"], [0.55, 0.72, "#f69a2e"], [0.3, 0.42, "#ffe39a"]];
     for (const [spread, reach, color] of layers) {
-      for (let dx = -Math.round(h * spread); dx < h * spread; dx += 3) {
-        const shape = 1 - (dx / (h * spread)) ** 2;
-        const length = Math.round((14 + h * 1.7 * shape) * reach * (0.75 + 0.4 * jitter(tick + n * 7, dx)));
-        box(ctx, x + dx, y, 3, length, color);
+      for (let dy = -Math.round(h * spread); dy < h * spread; dy += 3) {
+        const shape = 1 - (dy / (h * spread)) ** 2;
+        const length = Math.round((14 + h * 1.7 * shape) * reach * (0.75 + 0.4 * jitter(tick + n * 7, dy)));
+        box(ctx, x - length, y + dy, length, 3, color);
       }
     }
   });

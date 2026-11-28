@@ -39,31 +39,35 @@ function legend() {
 async function shipMap() {
   const data = await (await fetch(new URL("../../ship/ship-map.json", import.meta.url))).json();
   const canvas = document.createElement("canvas");
-  canvas.width = W * 2;
+  canvas.width = W * 4 + GAP * 2; // two slots and the gap between them
   canvas.height = H * 2;
   const ctx = canvas.getContext("2d");
-  const scale = canvas.width / data.size.width;
-  const top = (canvas.height - data.size.height * scale) / 2;
+  // The part of the map with the ship on it, fitted to the width.
+  const view = { x: 70, y: -5, w: 1555, h: 900 };
+  const scale = canvas.width / view.w;
+  const left = -view.x * scale;
+  const top = (canvas.height - view.h * scale) / 2 - view.y * scale;
   ctx.fillStyle = "#090a11";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.setTransform(scale, 0, 0, scale, 0, top);
+  ctx.setTransform(scale, 0, 0, scale, left, top);
   createShipArt(data).draw(ctx, { scale, time: 1, names: true });
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.imageSmoothingEnabled = false;
   for (const task of TASKS) {
     // The gun console is new: the alcove at the bottom of Commons, by the hull guns.
-    const at = task.id === "commons" ? { x: 480, y: 925 } : data.stations.find((s) => s.room === task.id);
+    const at = task.id === "commons" ? { x: 1078, y: 600 } : data.stations.find((s) => s.room === task.id);
     const chip = new Pix(25, 13);
     const [base, light, shade] = TIERS[task.tier].tones;
     chip.rect(1, 1, 23, 11, base).rect(1, 1, 23, 2, light).rect(1, 10, 23, 2, shade).outline(C.ink);
     title(chip, task.tier === "gunnery" ? "+2" : String(task.points), 12.5, 6.5);
-    ctx.drawImage(chip.canvas(), Math.round(at.x * scale - 25), Math.round(at.y * scale + top - 13), 50, 26);
+    ctx.drawImage(chip.canvas(), Math.round(at.x * scale + left - 25), Math.round(at.y * scale + top - 13), 50, 26);
   }
   return canvas;
 }
 
 export async function sheet(number) {
-  const cards = number === 2 ? [...TASKS.slice(7).map(posed), await shipMap(), legend()] : [...TASKS.slice(0, 7).map(posed), legend()];
+  // Sheet 1: seven tasks and the key. Sheet 2: six tasks and the ship, which is two slots wide.
+  const cards = number === 2 ? [...TASKS.slice(7).map(posed), await shipMap()] : [...TASKS.slice(0, 7).map(posed), legend()];
   const view = document.createElement("canvas");
   view.width = 4 * W * 2 + 5 * GAP * 2;
   view.height = 2 * H * 2 + 3 * GAP * 2;
@@ -74,11 +78,12 @@ export async function sheet(number) {
   cards.forEach((card, i) => {
     const x = GAP * 2 + (i % 4) * (W * 2 + GAP * 2);
     const y = GAP * 2 + Math.floor(i / 4) * (H * 2 + GAP * 2);
+    const wide = card.width > W * 2 ? card.width : W * 2;
     g.fillStyle = C.frameHi;
-    g.fillRect(x - 4, y - 4, W * 2 + 8, H * 2 + 8);
+    g.fillRect(x - 4, y - 4, wide + 8, H * 2 + 8);
     g.fillStyle = C.ink;
-    g.fillRect(x - 2, y - 2, W * 2 + 4, H * 2 + 4);
-    g.drawImage(card, x, y, W * 2, H * 2);
+    g.fillRect(x - 2, y - 2, wide + 4, H * 2 + 4);
+    g.drawImage(card, x, y, wide, H * 2);
   });
   return view;
 }

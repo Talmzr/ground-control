@@ -1,5 +1,4 @@
 // The inside of the ship: floors, walls, windows, room symbols and room names.
-// Ship design V1 by Tal, moved onto the rocket floor plan: only SIGNS and WINDOWS are placed for it.
 
 import { C, Mask, Pix, textWidth, writeText } from "./pixels.js";
 
@@ -8,19 +7,19 @@ const WALL = 4;
 
 /** Where each room's symbol sits, and its name split into lines. */
 export const SIGNS = {
-  "bridge": { icon: [480, 174], name: [480, 205], lines: ["BRIDGE"], symbol: "wheel" },
-  "lookout": { icon: [345, 369], name: [345, 400], lines: ["LOOKOUT"], symbol: "scope" },
-  "chart-room": { icon: [615, 369], name: [615, 400], lines: ["CHART ROOM"], symbol: "compass" },
-  "sick-bay": { icon: [320, 569], name: [320, 600], lines: ["SICK BAY"], symbol: "cross" },
-  "hydroponics": { icon: [640, 569], name: [640, 600], lines: ["HYDROPONICS"], symbol: "leaf" },
-  "commons": { icon: [480, 869], name: [480, 900], lines: ["COMMONS"], symbol: "crew" },
-  "cargo-hold": { icon: [320, 1064], name: [320, 1095], lines: ["CARGO HOLD"], symbol: "crate" },
-  "watch-room": { icon: [640, 1064], name: [640, 1095], lines: ["WATCH ROOM"], symbol: "eye" },
-  "power-bay": { icon: [320, 1254], name: [320, 1285], lines: ["POWER BAY"], symbol: "bolt" },
-  "signal-deck": { icon: [640, 1254], name: [640, 1285], lines: ["SIGNAL DECK"], symbol: "antenna" },
-  "fusion-core": { icon: [480, 1474], name: [480, 1505], lines: ["FUSION CORE"], symbol: "trefoil" },
-  "port-thruster": { icon: [265, 1440], name: [265, 1470], lines: ["PORT", "THRUSTER"], symbol: "engine" },
-  "starboard-thruster": { icon: [695, 1440], name: [695, 1470], lines: ["STARBOARD", "THRUSTER"], symbol: "engine" },
+  "port-thruster": { icon: [470, 112], name: [470, 141], lines: ["PORT", "THRUSTER"], symbol: "engine" },
+  "starboard-thruster": { icon: [490, 723], name: [490, 754], lines: ["STARBOARD", "THRUSTER"], symbol: "engine" },
+  "sick-bay": { icon: [652, 156], name: [652, 187], lines: ["SICK BAY"], symbol: "cross" },
+  "fusion-core": { icon: [276, 360], name: [276, 391], lines: ["FUSION", "CORE"], symbol: "trefoil" },
+  "watch-room": { icon: [521, 468], name: [521, 499], lines: ["WATCH", "ROOM"], symbol: "eye" },
+  "power-bay": { icon: [668, 466], name: [668, 497], lines: ["POWER", "BAY"], symbol: "bolt" },
+  "signal-deck": { icon: [658, 624], name: [658, 652], lines: ["SIGNAL", "DECK"], symbol: "antenna" },
+  "hydroponics": { icon: [812, 593], name: [818, 624], lines: ["HYDROPONICS"], symbol: "leaf" },
+  "cargo-hold": { icon: [710, 752], name: [710, 783], lines: ["CARGO", "HOLD"], symbol: "crate" },
+  "commons": { icon: [1071, 502], name: [1071, 531], lines: ["COMMONS"], symbol: "crew" },
+  "lookout": { icon: [1297, 263], name: [1300, 296], lines: ["LOOKOUT"], symbol: "scope" },
+  "chart-room": { icon: [1322, 524], name: [1314, 546], lines: ["CHART", "ROOM"], symbol: "compass" },
+  "bridge": { icon: [1496, 396], name: [1496, 427], lines: ["BRIDGE"], symbol: "wheel" },
 };
 
 /** The three-bladed radiation sign. */
@@ -85,12 +84,11 @@ const SYMBOLS = {
 
 /** Panes of glass set into the frame: lines just outside the outer walls. */
 const WINDOWS = [
-  [[389, 152], [465, 76]], [[571, 152], [495, 76]], // bridge, both sides of the nose
-  [[253, 313], [287, 274]], [[707, 313], [673, 274]], // lookout, chart room
-  [[203, 490], [221, 466]], [[757, 490], [739, 466]], // sick bay, hydroponics
-  [[317, 717], [367, 667]], [[643, 717], [593, 667]], // commons, upper corners
-  [[317, 883], [367, 933]], [[643, 883], [593, 933]], // commons, lower corners
-  [[196, 1195], [196, 1265]], [[764, 1195], [764, 1265]], // power bay, signal deck
+  [[1303, 213], [1366, 275]],
+  [[1523, 336], [1573, 377]],
+  [[1576.5, 390], [1576.5, 440]],
+  [[1573, 452], [1525, 491]],
+  [[1084, 209], [1150, 209]],
 ];
 
 function paintFloor(pix, area, color, line, step) {

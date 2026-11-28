@@ -117,7 +117,7 @@ Back-end refinement (cleanup + asteroid-feed functions, kill-a-replica test, X-r
 1. **Flight stage:** gunners shoot, engineers fix, roles swap at half time.
 2. **5-minute game in the 8-minute slot:** stays 5 minutes; we have some leeway on time.
 3. **Faces (changed 27 Nov, late):** 2D. The selfie is drawn flat on a round head, in every stage, on a pixel-art body. (3D heads were built and then dropped.)
-4. **Ship layout:** replaced with our own design (a tail-sitter rocket, `src/game-server/public/ship`); drawing style kept for now.
+4. **Ship layout (changed 28 Nov, Tal):** the game uses Ship design V1 and its floor plan, nose to the right (`src/game-server/public/ship`), in place of the upright rocket plan of 27 Nov. The V1 plan was traced from a reference image: record and cite it before submission.
 5. **Azure account:** Yasen's. The handout requires ONE member's subscription, so if the credit runs short we move everything to Tal's with `terraform apply` there; we do not split across two.
 6. **Group:** the two of us.
 

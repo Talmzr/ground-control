@@ -2,7 +2,7 @@
 
 Our ship drawn with an FTL-inspired look: layered hull plates, tiled floors, sliding orange doors, furniture in all 13 rooms, small crew and a fault alarm.
 
-**Status:** saved as version 1. The game's current ship in [`../ship/`](../ship/) uses a newer floor plan, and this design is not applied to it yet.
+**Status:** saved as version 1. Since 28 Nov the game's ship in [`../ship/`](../ship/) uses this design and floor plan, with solid furniture.
 
 ## Run it
 

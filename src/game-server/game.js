@@ -25,7 +25,7 @@ export const CONFIG = {
   boostSeconds: 5,
 };
 
-const WORLD = { width: 960, height: 1680 }; // the planet surface uses the ship's world size
+const WORLD = { width: 960, height: 1680 }; // the planet surface (the ship has its own size, in ship-map.json)
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, Number.isFinite(v) ? v : lo));
 
 export function createGame({ ship, config = {}, random = Math.random, stages = STAGES } = {}) {
@@ -61,7 +61,8 @@ export function createGame({ ship, config = {}, random = Math.random, stages = S
 
   /** A player walks to msg.x, msg.y if that is within reach since their last step (and, on the ship, not through a wall). */
   function walk(p, msg, speed, onShip) {
-    const to = { x: clamp(msg.x, 0, WORLD.width), y: clamp(msg.y, 0, WORLD.height) };
+    const area = onShip && ship ? ship.data.size : WORLD;
+    const to = { x: clamp(msg.x, 0, area.width), y: clamp(msg.y, 0, area.height) };
     const reach = speed * Math.min(1, clock - p.lastMove) * 1.5 + 10; // slack for network jitter
     const ok = onShip && ship ? ship.isValidMove(p, to, reach) : Math.hypot(to.x - p.x, to.y - p.y) <= reach;
     if (!ok) return;

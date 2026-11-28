@@ -28,7 +28,7 @@
   <button id="debug" type="button" aria-pressed="false">Debug (G)</button>
 </div>
 <script type="module">
-// Walk-around demo of the ship, drawn in Ship design V1 (Tal) on our rocket floor plan.
+// Walk-around demo of the ship: Ship design V1 (Tal), nose to the right.
 // The crew and the two rooms in alarm are samples.
 import { createShip } from "./ship-map.js";
 import { drawDebug } from "./ship-render.js";
@@ -37,13 +37,13 @@ import { testFace } from "../common/head.js";
 
 const SPEED = 120; // world units per second
 const ALARM_ROOMS = ["fusion-core", "sick-bay"];
-// Fixed views for saving pictures: ?shot=ship, alarm, nose, middle or tail ([x, y, width, height] in world units).
+// Fixed views for saving pictures: ?shot=ship, alarm, front, middle or rear ([x, y, width, height] in world units).
 const SHOTS = {
-  ship: [-40, -10, 1040, 1800],
-  alarm: [-40, -10, 1040, 1800],
-  nose: [170, 20, 620, 640],
-  middle: [170, 620, 620, 720],
-  tail: [150, 1120, 660, 640],
+  ship: [70, -5, 1555, 900],
+  alarm: [70, -5, 1555, 900],
+  front: [880, 175, 730, 460],
+  middle: [405, 250, 520, 600],
+  rear: [105, 10, 560, 560],
 };
 
 const canvas = document.getElementById("screen");
@@ -65,13 +65,13 @@ const ship = createShip(data);
 
 const player = { ...ship.spawnPoint(0), color: "#e8604c", name: "YOU", self: true };
 const crew = [
-  { name: "MIRA", color: "#4f9fe0", x: 262, y: 1405 },
-  { name: "NOAH", color: "#68b552", x: 300, y: 520 },
-  { name: "IVY", color: "#e8b53e", path: [[480, 300], [480, 600]], x: 480, y: 300 },
-  { name: "ZOE", color: "#e57fa8", path: [[360, 860], [430, 860]], x: 430, y: 860 },
-  { name: "LEO", color: "#a97bd8", x: 452, y: 160 },
-  { name: "MAX", color: "#42b9ad", x: 262, y: 1030 },
-  { name: "ADA", color: "#d9d9d2", x: 470, y: 1420 },
+  { name: "MIRA", color: "#4f9fe0", x: 505, y: 88 },
+  { name: "NOAH", color: "#68b552", x: 668, y: 218 },
+  { name: "IVY", color: "#e8b53e", path: [[450, 342], [610, 342]], x: 450, y: 342 },
+  { name: "ZOE", color: "#e57fa8", path: [[952, 395], [1018, 395]], x: 1018, y: 395 },
+  { name: "LEO", color: "#a97bd8", x: 1519, y: 398 },
+  { name: "MAX", color: "#42b9ad", x: 752, y: 742 },
+  { name: "ADA", color: "#d9d9d2", x: 238, y: 330 },
 ];
 
 // ?faces gives everyone a made-up selfie on a 3D head; ?follow puts the phone's follow camera on.
