@@ -47,7 +47,12 @@ function newGame() {
   tokens.clear();
   selfies.clear();
   photoKeys.clear();
-  for (const ws of sockets) ws.playerId = null;
+  // Every phone must join the new game. Player ids start again at p1, so a phone that kept its old id could
+  // mistake someone else (often a bot) for itself and never rejoin: its taps then went nowhere (28 Nov).
+  for (const ws of sockets) {
+    if (ws.role === "player") send(ws, { type: "rejoin" });
+    ws.playerId = null;
+  }
 }
 newGame();
 

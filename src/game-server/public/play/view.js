@@ -2,7 +2,7 @@
 // Stage views draw in CSS pixels (the caller sets the device-pixel transform); world views take `dpr`.
 import { C, Pix, random, textWidth, writeText } from "/ship/art/pixels.js";
 import { drawBackground, drawPlayer, drawShip } from "/ship/ship-render.js";
-import { A, PAD_TOP } from "/screen/stage-art.js"; // Tal's stage designs (public/stage-drafts), as on the big screen
+import { A, CARD_LANDER_Y, PAD_TOP } from "/screen/stage-art.js"; // Tal's stage designs (public/stage-drafts), as on the big screen
 
 export const TEAM = { red: C.red, blue: C.blue, green: C.green };
 export const LANDER = { x: 480, y: 1400 }; // same as game.js
@@ -387,18 +387,41 @@ export function barPosition(t, period = 1.6) {
   return p < 0.5 ? p * 2 : 2 - p * 2;
 }
 
+/** A DOM canvas with a site card from the stage design (the phone's vote buttons). */
+export function siteCard(site, team) {
+  const src = A.siteCard(site, team);
+  const el = document.createElement("canvas");
+  el.width = src.width;
+  el.height = src.height;
+  el.getContext("2d").drawImage(src, 0, 0);
+  el.setAttribute("aria-hidden", "true");
+  return el;
+}
+
 export function drawLanding(ctx, w, h, { team, since, touchdown, time }) {
-  stars(ctx, w, h);
-  // The planet below, with the three sites.
-  const r = w * 1.1;
-  ctx.fillStyle = "#a8775a";
-  ctx.beginPath();
-  ctx.arc(w / 2, h + r * 0.55, r, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "#c98e5a";
-  ctx.beginPath();
-  ctx.arc(w / 2, h + r * 0.6, r, 0, Math.PI * 2);
-  ctx.fill();
+  // The planet from low orbit with its three marked sites, from the stage design (as on the big screen).
+  const bg = A.backdrop("landing");
+  const k = Math.max(w / bg.width, h / bg.height);
+  ctx.fillStyle = "#090a11";
+  ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(bg, Math.round((w - bg.width * k) / 2), Math.round(h - bg.height * k), bg.width * k, bg.height * k);
+  const art = (img, x, y, scale) => ctx.drawImage(img, Math.round(x - (img.width * scale) / 2), Math.round(y - img.height * scale), img.width * scale, img.height * scale);
+  const s = Math.max(1, Math.floor(Math.min(w / 160, h / 240))); // whole pixels for the lander
+  if (team.landing === "touchdown") {
+    // The chosen site, big, with the team's lander upright or tipped over.
+    const card = A.card(team.site ?? "plain");
+    const cs = Math.max(1, Math.floor((w - 24) / card.width));
+    const cx = Math.round((w - card.width * cs) / 2);
+    const cy = Math.round(h * 0.32);
+    ctx.drawImage(card, cx, cy, card.width * cs, card.height * cs);
+    const lx = cx + 66 * cs;
+    const ly = cy + (CARD_LANDER_Y[team.site ?? "plain"] + 28) * cs;
+    if (touchdown?.soft === false) art(A.hardLanding(team.id), lx, ly + 6, cs / 2);
+    else art(A.lander(team.id), lx, ly, cs / 2);
+    label(ctx, touchdown?.soft === false ? "HARD LANDING" : "TOUCHDOWN", w / 2, h * 0.18, 4, touchdown?.soft === false ? C.red[1] : C.green[1]);
+    if (touchdown?.soft === false) label(ctx, "DIGGING OUT", w / 2, h * 0.18 + 44, 2);
+    return;
+  }
   if (team.landing === "vote") {
     label(ctx, "PICK A SITE", w / 2, 40, 3);
     label(ctx, String(Math.max(0, Math.ceil(10 - team.stageTime - since))), w / 2, h * 0.42, 8, "#ffe14d");
@@ -422,11 +445,10 @@ export function drawLanding(ctx, w, h, { team, since, touchdown, time }) {
     ctx.fillStyle = C.ink;
     ctx.fillRect(Math.round(x0 + pos * bw) - 1, y - 14, 2, 84);
     label(ctx, "BRAKE IN THE GREEN", w / 2, y - 40, 2);
-    sprite(ctx, lander(), w / 2, y + 120 + Math.sin(time * 3) * 4, 3);
-  } else {
-    sprite(ctx, lander(), w / 2, h * 0.72, 3);
-    label(ctx, touchdown?.soft === false ? "HARD LANDING" : "TOUCHDOWN", w / 2, h * 0.3, 4, touchdown?.soft === false ? C.red[1] : C.green[1]);
-    if (touchdown?.soft === false) label(ctx, "DIGGING OUT", w / 2, h * 0.3 + 44, 2);
+    // The team's lander coming down under its parachute.
+    const ly = y + 90 + 56 * s + Math.sin(time * 3) * 4;
+    art(A.chute(team.id), w / 2, ly - 52 * s, s);
+    art(A.lander(team.id), w / 2, ly, s);
   }
 }
 

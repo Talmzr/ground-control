@@ -61,6 +61,11 @@ function onMessage(msg) {
       if (face) fetch(face).then((r) => r.blob()).then(upload).catch(() => {});
     }
     if (screen === "join") scan();
+  } else if (msg.type === "rejoin") {
+    // The host started a new game: forget our old player id (it may now be someone else's) and join again.
+    playerId = null;
+    secret = null;
+    hello();
   } else if (msg.type === "secret") {
     secret = msg;
     renderSecret();
@@ -414,7 +419,10 @@ function buildControls(stage, role, landing, team) {
       const b = document.createElement("button");
       b.className = "big site";
       b.setAttribute("aria-label", `${site.name}: ${site.perk}`);
-      b.append(V.pxElement(site.name, 3));
+      // The site's card from the stage design, with the team's lander on it.
+      const card = V.siteCard(site.id, team.id);
+      card.className = "site-card";
+      b.append(card, V.pxElement(site.name, 3));
       b.insertAdjacentHTML("beforeend", `<span>${site.perk}</span><i>${team.votes[i]} votes</i>`);
       b.onclick = () => {
         send({ type: "vote", siteId: site.id });

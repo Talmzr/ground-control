@@ -67,6 +67,8 @@ Voyage, to the phone that asked:
 ```
 `seed` starts the task screen (`createRunner(task, seed)`). `taskEnd` comes after `taskDone` (with the points paid) and whenever the server ends a task itself.
 
+`{"type":"rejoin"}` when the host resets the game: the phone forgets its player id and sends `hello` again (ids start again at `p1`, so an old one may now be someone else's).
+
 ## Selfie
 `POST /selfie` with headers `content-type: image/jpeg`, `x-token: <token>`, body = a JPEG up to 300 KB → `204`. The player's `avatar` in the state then points at the picture, at an unguessable address (`/avatar/<uuid>`, a new one for every picture; the old one stops working). In Azure the server also copies it to Blob Storage; when the avatar function has made the 256 px head texture, `avatar` changes to the texture's new address and the server deletes both copies from Blob Storage.
 
