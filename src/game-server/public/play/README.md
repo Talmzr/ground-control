@@ -9,6 +9,7 @@ What each player opens on their phone. It follows the WebSocket contract in [doc
 | `scan.js` | Front camera with the oval guide, crop to the oval, JPEG under 300 KB, file-picker fallback |
 | `view.js` | Canvas drawing: pixel text, sprites, faces, and one view per stage |
 | `style.css` | Pixel look in the ship art's palette |
+| (`/screen/sound.js`) | Sound shared with the big screen: tap, confirm, task done, broken-room alarm, secret card (the same for crew and moles). Quiet (page volume 0.12), on from the first tap, off with the SND button (remembered on the phone); vibration stays |
 
 It reads these, read-only: `/ship/art/pixels.js` (palette, pixel font), `/ship/ship-map.js` + `ship-map.json` (voyage walking, same collision code as the server), `/ship/ship-render.js` (blueprint fallback), `/ship/art/renderer.js` (pixel-art ship), `/tasks/art/` (the 13 voyage task screens), `/mars/` and `/mars-drafts/art/` (the Mars view and task screens), `/screen/stage-art.js` (Tal's stage designs).
 

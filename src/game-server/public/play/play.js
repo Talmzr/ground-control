@@ -6,6 +6,7 @@ import * as V from "./view.js";
 import { TASKS, createRunner } from "/tasks/art/index.js";
 import { MARS_TASKS } from "/mars/tasks.js";
 import * as Mars from "/mars/scene.js";
+import * as Sound from "/screen/sound.js";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -73,13 +74,13 @@ function onMessage(msg) {
     secret = msg;
     renderSecret();
   } else if (msg.type === "task") {
-    if (msg.ok) openTask(msg.room, msg.seed);
+    if (msg.ok) openTask(msg.room, msg.seed), Sound.play("confirm");
     else flash({ cooling: "NOT YET", busy: "TAKEN", far: "TOO FAR", broken: "BROKEN" }[msg.why] ?? "NOT NOW", "#8a2926e6");
   } else if (msg.type === "clue") {
     clue = msg;
   } else if (msg.type === "taskEnd") {
     closeTask();
-    if (msg.why === "done") flash(`+${msg.points}`, "#2f5a28e6");
+    if (msg.why === "done") flash(`+${msg.points}`, "#2f5a28e6"), Sound.play("done");
   } else if (msg.type === "error") {
     $("conn").hidden = false;
     $("conn").textContent = msg.message;
@@ -221,6 +222,7 @@ card.onpointerdown = (e) => {
   $("card-secret").hidden = false;
   if (!secret) $("secret-text").textContent = "Decoding…";
   buzz(20);
+  Sound.play("secret", 1); // the same sound for crew and moles
 };
 card.onpointerup = card.onpointercancel = () => {
   $("card-hidden").hidden = false;
@@ -317,6 +319,7 @@ function press(el, onDown, onUp) {
     e.preventDefault();
     el.setPointerCapture?.(e.pointerId);
     el.classList.add("down");
+    Sound.play("tap");
     onDown();
   };
   el.onpointerup = el.onpointercancel = () => {
@@ -710,10 +713,11 @@ function onEvent(e) {
   } else if (e.type === "impact") {
     kick = 1;
     buzz(120);
-  } else if (e.type === "broke") buzz(40);
+  } else if (e.type === "broke") buzz(40), Sound.play("alarm", 0.5);
   else if (e.type === "repaired" && e.playerId === p.id) {
     fixStart = null;
     buzz([30, 30, 30]);
+    Sound.play("confirm");
   } else if (e.type === "hit" && e.playerId === p.id) buzz(25);
   else if (e.type === "bonus" && e.team === p.team && e.points > 0) flash(`+${e.points}`, translucent("#a4661d"), `${["", "1ST", "2ND", "3RD"][e.place] ?? ""} ${e.stage === "base" ? "BASE BUILT" : `OUT OF ${e.stage.toUpperCase()}`}`);
   else if (e.type === "stage" && STAGE_NAMES[e.stage] && e.stage !== "done") {
@@ -735,6 +739,16 @@ function onEvent(e) {
 }
 
 // ---------- roster and suspects ----------
+// ---------- sound: light and quiet, on from the first tap (iOS needs a tap), off with the SND button ----------
+Sound.setup({ volume: 0.12, muteKey: "gc-phone-mute" });
+for (const type of ["pointerdown", "touchend"]) addEventListener(type, Sound.unlock, { capture: true, passive: true });
+const soundBtn = $("sound-btn");
+soundBtn.setAttribute("aria-pressed", String(!Sound.isMuted()));
+soundBtn.onclick = () => {
+  soundBtn.setAttribute("aria-pressed", String(!Sound.toggleMute()));
+  Sound.play("tap");
+};
+
 $("roster-btn").onclick = () => {
   $("roster").hidden = false;
   renderRoster();

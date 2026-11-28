@@ -2,7 +2,7 @@
 // Talks to the server as role "screen" (docs/PROTOCOL.md). Design space 1920 x 1080, letterboxed.
 
 import { qrEncode } from "./qr.js";
-import { play, soundOn, unlock } from "./sound.js";
+import { ambient, isMuted, play, setup, soundOn, toggleMute, unlock } from "./sound.js";
 import { C, NEUTRAL, TEAM, blit, drawCharacter, panel, rocket, sprite, stars, text } from "./art.js";
 import { LH, LW, STAGE_NAME, clock, drawLane, ordinal } from "./lanes.js";
 
@@ -82,31 +82,32 @@ function onEvent(e, t, teams) {
   switch (e.type) {
     case "started": drawAt = t; play("drumroll"); break;
     case "stage":
-      if (e.stage === "voyage") { lane.liftoff = t; play("liftoff"); }
-      if (e.stage === "landing") lane.touch = null;
+      if (e.stage === "launch") play("countdown", 1);
+      if (e.stage === "voyage") { lane.liftoff = t; play("liftoff", 1); }
+      if (e.stage === "landing") { lane.touch = null; play("descent", 1); }
       if (e.stage !== "done" && e.stage !== "draw") banner(e.team, STAGE_NAME[e.stage], C.amber[1]);
       break;
     case "broke": play("alarm", 0.4); break;
-    case "repaired": play("fixed"); break;
-    case "impact": play("boom"); break; // the gun console's rocks are on the phones only
+    case "repaired": play("repaired", 0.3); break;
+    case "impact": play("miss", 0.3); break; // a rock reached a ship: the gun console's rocks are on the phones only
     case "scored": { // Mars: every point scored, as a feed line and a "+N" rising where it happened
       const who = state?.players.find((q) => q.id === e.playerId);
       lane.feed = [...(lane.feed ?? []), { text: `+${e.points} ${nameOf(e.playerId)}`, t0: t }];
       if (who) lane.marsPops = [...(lane.marsPops ?? []), { text: `+${e.points}`, x: who.x, y: who.y, t0: t }];
-      play("clank");
+      play("coin", 0.15);
       break;
     }
-    case "running": play("fixed"); break;
+    case "running": play("powerup", 0.3); break; // a Mars module started
     case "taskDone": {
       if (teams[e.team]?.stage === "base") break; // Mars tasks are in the "scored" feed
       const who = nameOf(e.playerId);
       const station = ship.data?.stations.find((s) => s.room === e.room);
       lane.feed = [...(lane.feed ?? []), { text: `+${e.points} ${who}`, t0: t }];
       if (station) lane.pops = [...(lane.pops ?? []), { text: `+${e.points}`, x: station.x, y: station.y, t0: t }];
-      play("fixed");
+      play(e.points >= 15 ? "task15" : "task", 0.15);
       break;
     }
-    case "hit": play("laser"); break;
+    case "hit": play("hit", 0.12); break;
     case "site": banner(e.team, SITE_NAME[e.site] ?? e.site, "#ffffff"); play("blip"); break;
     case "touchdown":
       lane.touch = { t0: t, soft: e.soft };
@@ -122,9 +123,9 @@ function onEvent(e, t, teams) {
       break;
     case "finished": lane.place = e.place; banner(e.team, "BASE BUILT!", C.amber[1]); play("fanfare"); break;
     case "bonus": // placing points for leaving a race stage first, second, ...
-      if (e.points > 0) banner(e.team, `+${e.points} POINTS`, C.amber[1], `${ordinal(e.place)} OUT OF ${e.stage.toUpperCase()}`);
+      if (e.points > 0) banner(e.team, `+${e.points} POINTS`, C.amber[1], `${ordinal(e.place)} OUT OF ${e.stage.toUpperCase()}`), play("points", 0.3);
       break;
-    case "over": result = e.result; overAt = t; play("fanfare"); break;
+    case "over": result = e.result; overAt = t; play("podium", 1); break;
   }
 }
 
@@ -158,12 +159,27 @@ function frame() {
   else if (state.teams.some((tm) => tm.stage === "draw")) teamDraw(t);
   else race(t, dt);
 
-  if (!soundOn()) text(ctx, "CLICK FOR SOUND", W - 20, H - 24, 2, "#ffffff99", "right");
+  ambient(roomStage());
+  if (!soundOn()) text(ctx, isMuted() ? "SOUND OFF - PRESS M" : "CLICK FOR SOUND", W - 20, H - 24, 2, "#ffffff99", "right");
   requestAnimationFrame(frame);
 }
+
+/** The stage most teams are in, for the ambient bed (silent once the game is over). */
+function roomStage() {
+  if (!state || state.phase === "over") return null;
+  if (state.phase === "lobby") return "lobby";
+  const count = {};
+  for (const tm of state.teams) count[tm.stage] = (count[tm.stage] ?? 0) + 1;
+  return Object.keys(count).sort((a, b) => count[b] - count[a])[0];
+}
+
+setup({ volume: 0.18, muteKey: "gc-screen-mute" });
 requestAnimationFrame(frame);
 addEventListener("pointerdown", unlock);
-addEventListener("keydown", unlock);
+addEventListener("keydown", (e) => {
+  unlock();
+  if (e.key === "m" || e.key === "M") toggleMute();
+});
 
 function interpolate(dt) {
   const k = 1 - Math.exp(-dt * 14);
