@@ -344,11 +344,14 @@ resource "azurerm_eventgrid_system_topic" "data" {
   tags = local.tags
 }
 
+# Scoped to the data storage account, not the one queue: with a queue-scoped role, Event Grid's delivery check
+# kept failing ("Managed Identity Authorization Error", first deploy 28 Nov, still failing after 15 minutes).
+# Send-only, and only into this account's queues; the subscription below delivers only to selfie-uploaded.
 resource "azurerm_role_assignment" "eventgrid" {
   principal_id         = azurerm_eventgrid_system_topic.data.identity[0].principal_id
   principal_type       = "ServicePrincipal"
   role_definition_name = "Storage Queue Data Message Sender"
-  scope                = local.q["selfie-uploaded"]
+  scope                = azurerm_storage_account.data.id
 }
 
 resource "azurerm_eventgrid_system_topic_event_subscription" "selfie" {

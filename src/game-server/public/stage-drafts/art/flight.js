@@ -6,7 +6,7 @@ import {
 import { burning } from "./rocket.js";
 
 /** A laser bolt pointing up. */
-function bolt(team) {
+export function bolt(team) {
   const [base, light] = C[team];
   return sprite(9, 24, (p) => {
     p.poly([[4.5, 0], [8, 6], [6, 23], [3, 23], [1, 6]], `${base}77`);
@@ -16,7 +16,7 @@ function bolt(team) {
 }
 
 /** Four moments of an asteroid blowing apart. */
-function blast(step) {
+export function blast(step) {
   const rand = random(step * 13 + 2);
   return sprite(56, 56, (p) => {
     const ring = (r, colour, lumps, size) => {
@@ -51,7 +51,7 @@ function blast(step) {
   }, { outline: step === 0 ? null : C.ink });
 }
 
-function spark(seed) {
+export function spark(seed) {
   const rand = random(seed);
   return sprite(24, 24, (p) => {
     for (let i = 0; i < 7; i++) {
@@ -80,8 +80,15 @@ const SIGNS = {
   VALVE: ["....#####....", "..##..#..##..", ".#....#....#.", "#.....#.....#", "#....###....#", "#############", "#....###....#", "#.....#.....#", ".#....#....#.", "..##..#..##..", "....#####....", "............."],
 };
 
+/** Which sign each ship room shows when it needs a repair (ship-map.json room ids, in the same order as SIGNS). */
+export const ROOM_SIGN = {
+  "bridge": "HELM", "lookout": "SCOPE", "chart-room": "CHARTS", "sick-bay": "SCANNER", "hydroponics": "PUMP",
+  "commons": "FILTER", "cargo-hold": "HATCH", "watch-room": "CAMERA", "power-bay": "BREAKER", "signal-deck": "RELAY",
+  "fusion-core": "REACTOR", "port-thruster": "INJECTOR", "starboard-thruster": "VALVE",
+};
+
 /** A repair badge: the station's sign inside a warning frame. */
-function badge(name) {
+export function badge(name) {
   return sprite(31, 31, (p) => {
     p.rect(2, 1, 27, 29, C.amber[0]).rect(1, 2, 29, 27, C.amber[0]).rect(2, 1, 27, 2, C.amber[1]).rect(2, 28, 27, 2, C.amber[2]);
     p.rect(4, 4, 23, 23, C.ink).rect(5, 5, 21, 21, C.metal[1]).rect(5, 24, 21, 2, C.metal[0]);
@@ -89,7 +96,8 @@ function badge(name) {
   });
 }
 
-function scene() {
+/** Deep space with the destination planet, speed lines and far rocks: the flight lane without the rocket. */
+export function flightBackdrop() {
   const back = new Pix(LANE.w, LANE.h);
   space(back, 0, 0, LANE.w, LANE.h, { seed: 23 });
   stars(back, 0, 0, LANE.w, LANE.h, 420, 14);
@@ -110,7 +118,11 @@ function scene() {
   for (const [x, y, r, s] of [[24, 40, 10, 61], [150, 24, 7, 62], [196, 96, 5, 63], [18, 262, 8, 64], [280, 360, 11, 65], [36, 420, 6, 66]]) {
     stamp(back, rock(r, s, dim), x, y);
   }
+  return back;
+}
 
+function scene() {
+  const back = flightBackdrop();
   const front = new Pix(LANE.w, LANE.h);
   // Thin streaks behind each rock, showing which way it flies.
   const trail = (x, y, r) => {

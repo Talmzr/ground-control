@@ -33,7 +33,7 @@ export function lander(team) {
 }
 
 /** A striped parachute with its lines. 84 x 62. */
-function parachute(team) {
+export function parachute(team) {
   const paint = C[team];
   return sprite(84, 62, (p) => {
     for (const x of [4, 22, 42, 62, 80]) p.line(x, 28, 42, 61, "#c9c3d0", 1);
@@ -52,8 +52,9 @@ function parachute(team) {
   });
 }
 
-function hardLanding() {
-  const upright = lander("red");
+/** The lander tipped over in a cloud of dust. */
+export function hardLanding(team = "red") {
+  const upright = lander(team);
   const tilted = new Pix(86, 68);
   // Lean it over by sliding each row sideways.
   for (let y = 0; y < upright.height; y++) {
@@ -68,7 +69,7 @@ function hardLanding() {
 
 const DUST = ["#b9876a", "#d9ab86", "#8f634f", "#4f3232"];
 
-function pit() {
+export function pit() {
   return sprite(72, 40, (p) => {
     p.disc(36, 20, 34, SOIL[4], 18).disc(36, 19, 31, SOIL[5], 15);
     p.disc(36, 21, 26, SOIL[1], 13).disc(36, 23, 22, SOIL[0], 10).disc(36, 26, 16, SOIL[2], 6);
@@ -133,8 +134,11 @@ function pin(colour) {
   });
 }
 
-/** The picture on a phone's site card. 132 x 84. */
-function card(kind) {
+/** Where the lander's top-left corner sits on each site card (at half size). */
+export const CARD_LANDER_Y = { ice: 40, plain: 40, ridge: 34 };
+
+/** The picture on a phone's site card, with the team's lander. 128 x 84. */
+export function card(kind, team = "red") {
   const p = new Pix(128, 84);
   space(p, 0, 0, 128, 52, { seed: kind.length * 7 });
   stars(p, 0, 0, 128, 44, 60, kind.length);
@@ -172,15 +176,21 @@ function card(kind) {
     }
     p.path([[34, 60], [96, 58]], SOIL[5], 2);
   }
-  const small = lander("red");
-  const half = new Pix(32, 28);
-  for (let y = 0; y < 28; y++) for (let x = 0; x < 32; x++) half.data[y * 32 + x] = small.data[y * 2 * 64 + x * 2];
-  stamp(p, half.outline(C.ink), 50, kind === "ridge" ? 34 : 40);
+  if (team) { // team = null: no lander (the big screen draws its own on top)
+    const small = lander(team);
+    const half = new Pix(32, 28);
+    for (let y = 0; y < 28; y++) for (let x = 0; x < 32; x++) half.data[y * 32 + x] = small.data[y * 2 * 64 + x * 2];
+    stamp(p, half.outline(C.ink), 50, CARD_LANDER_Y[kind]);
+  }
   p.rect(0, 0, 128, 2, C.hull).rect(0, 82, 128, 2, C.hullLo).rect(0, 0, 2, 84, C.hull).rect(126, 0, 2, 84, C.hullLo);
   return p.outline(C.ink);
 }
 
-function scene() {
+/** Where each site sits on the landing lane: its mark's top-left corner and its pin colour. */
+export const SITES = { ice: { name: "ICE CRATER", x: 4, y: 306, colour: C.blue[0] }, ridge: { name: "RIDGE", x: 220, y: 300, colour: C.amber[0] }, plain: { name: "FLAT PLAIN", x: 112, y: 388, colour: C.green[0] } };
+
+/** The planet from low orbit with its three marked sites: the landing lane without the descent. */
+export function landingBackdrop() {
   const p = new Pix(LANE.w, LANE.h);
   space(p, 0, 0, LANE.w, LANE.h, { seed: 37 });
   stars(p, 0, 0, LANE.w, 300, 300, 21);
@@ -215,13 +225,17 @@ function scene() {
     p.disc(x, y + 1, r, SOIL[4], r * 0.45).disc(x, y, r - 0.6, SOIL[1], r * 0.36).disc(x + 0.5, y + 0.8, r - 2, SOIL[2], r * 0.2);
   }
 
-  const sites = [["ice", "ICE CRATER", 4, 306, C.blue[0]], ["ridge", "RIDGE", 220, 300, C.amber[0]], ["plain", "FLAT PLAIN", 112, 388, C.green[0]]];
-  for (const [kind, name, x, y, colour] of sites) {
+  for (const [kind, { name, x, y, colour }] of Object.entries(SITES)) {
     stamp(p, siteMark(kind), x, y);
     stamp(p, pin(colour), x + 40, y - 16);
     const words = lettering(name, "#ffffff");
     stamp(p, words, x + 48 - words.width / 2, y + 66);
   }
+  return p;
+}
+
+function scene() {
+  const p = landingBackdrop();
 
   // The way down to the chosen site.
   for (let i = 0; i < 22; i++) {

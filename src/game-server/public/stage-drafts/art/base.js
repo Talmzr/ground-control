@@ -83,7 +83,7 @@ export const moduleArt = (name) => sprite(66, 66, (p) => {
 });
 
 /** An empty plot waiting for its module: corner marks, as around the ship's stations. */
-function plot() {
+export function plot() {
   return sprite(72, 72, (p) => {
     p.rect(8, 8, 56, 56, "#ffffff14");
     for (let i = 10; i < 62; i += 8) {
@@ -97,7 +97,7 @@ function plot() {
 }
 
 /** The lander from above: legs to the corners and a ramp toward the plots. */
-function landerTop(team) {
+export function landerTop(team) {
   const paint = C[team];
   return sprite(80, 84, (p) => {
     for (const [x, y] of [[8, 18], [72, 18], [8, 76], [72, 76]]) {
@@ -114,7 +114,7 @@ function landerTop(team) {
   });
 }
 
-function flag(team) {
+export function flag(team) {
   const paint = C[team];
   return sprite(36, 44, (p) => {
     p.disc(5, 41, 5, C.metal[2], 2.5);
@@ -127,7 +127,7 @@ function flag(team) {
 }
 
 /** A whirl of dust, three frames. */
-function devil(frame) {
+export function devil(frame) {
   const p = new Pix(52, 72);
   const rand = random(frame * 7 + 3);
   for (let i = 0; i < 13; i++) {
@@ -160,7 +160,8 @@ function carriers(p, name, x, y) {
   stamp(p, crew("red", 2), x + 30, y + 16);
 }
 
-function scene() {
+/** The ground from above, with the frozen pool, the cliff, craters and rocks: the base lane before anything is built. */
+export function baseBackdrop() {
   const p = new Pix(LANE.w, LANE.h);
   const wide = noise(91);
   const fine = noise(17);
@@ -192,6 +193,16 @@ function scene() {
     const y = Math.floor(rand() * LANE.h);
     p.rect(x, y, 2, 1, GROUND[4]).rect(x, y + 1, 2, 1, GROUND[1]);
   }
+  for (const [x, y, r, s] of [[8, 160, 11, 101], [270, 150, 7, 102], [132, 246, 4, 103], [300, 330, 13, 104], [8, 456, 15, 105], [228, 452, 6, 106], [170, 40, 9, 107]]) {
+    const stone = rock(r, s, GROUND);
+    shadow(p, stone, x + 4, y + 5, "#2a121966");
+    stamp(p, stone, x, y);
+  }
+  return p;
+}
+
+function scene() {
+  const p = baseBackdrop();
   // Wheel tracks from the lander.
   const track = (points) => {
     for (const dx of [-5, 5]) p.path(points.map(([x, y]) => [x + dx, y]), "#4a243088", 2);
@@ -211,12 +222,6 @@ function scene() {
   place(moduleArt("GREENHOUSE"), 44, 238);
   stamp(p, plot(), 124, 168);
   stamp(p, plot(), 218, 240);
-
-  for (const [x, y, r, s] of [[8, 160, 11, 101], [270, 150, 7, 102], [132, 246, 4, 103], [300, 330, 13, 104], [8, 456, 15, 105], [228, 452, 6, 106], [170, 40, 9, 107]]) {
-    const stone = rock(r, s, GROUND);
-    shadow(p, stone, x + 4, y + 5, "#2a121966");
-    stamp(p, stone, x, y);
-  }
   place(landerTop("red"), 120, 380);
   stamp(p, flag("red"), 102, 52);
   carriers(p, "ANTENNA", 170, 322);

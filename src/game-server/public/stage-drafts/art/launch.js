@@ -71,7 +71,10 @@ function ridge(p, base, height, colour, lit, seed) {
   }
 }
 
-function scene() {
+export const PAD_TOP = 408; // the rocket stands with its base on this row
+
+/** Everything on the launch lane except the rocket and what touches it (the game draws those live). */
+export function launchBackdrop() {
   const p = new Pix(LANE.w, LANE.h);
   gradient(p, 0, 0, LANE.w, 400, [
     [0, "#070918"], [0.3, "#111634"], [0.52, "#2c2a58"], [0.7, "#5c3a64"], [0.84, "#a4525c"], [0.93, "#dc7a52"], [1, "#f6b268"],
@@ -120,6 +123,16 @@ function scene() {
   stamp(p, floodlight(), 279, 300);
   stamp(p, tower(), 62, 136);
   stamp(p, fuelTank(), 245, 374);
+  stamp(p, van(), 14, 434);
+  for (const [team, x, y, step] of [["red", 66, 440, 0], ["blue", 80, 446, 1], ["green", 216, 442, 2], ["red", 232, 450, 0]]) {
+    p.disc(x + 7, y + 15, 7, "#00000055", 2);
+    stamp(p, crew(team, step), x, y);
+  }
+  return p;
+}
+
+function scene() {
+  const p = launchBackdrop();
   const ship = rocket("red");
   const left = Math.round(160 - ship.width / 2);
   stamp(p, ship, left, 408 - ship.height);
@@ -132,12 +145,6 @@ function scene() {
   p.path(hose, C.ink, 6).path(hose, C.teal[0], 4).path(hose.map(([x, y]) => [x - 1, y - 1]), C.teal[1], 1);
   p.rect(left + ship.edge.right - 4, 365, 7, 11, C.ink).rect(left + ship.edge.right - 3, 366, 5, 9, C.metal[0]);
   for (const [r, x, y, s] of [[10, 74, 386, 4], [13, 96, 392, 9], [9, 196, 392, 6], [7, 214, 388, 2]]) stamp(p, puff(r, s), x, y);
-
-  stamp(p, van(), 14, 434);
-  for (const [team, x, y, step] of [["red", 66, 440, 0], ["blue", 80, 446, 1], ["green", 216, 442, 2], ["red", 232, 450, 0]]) {
-    p.disc(x + 7, y + 15, 7, "#00000055", 2);
-    stamp(p, crew(team, step), x, y);
-  }
   return p.canvas();
 }
 

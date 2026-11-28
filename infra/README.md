@@ -91,8 +91,11 @@ of pointing the app at an image that does not exist (the tag in use is in `infra
 ./down.sh
 ```
 
-`terraform destroy` deletes the resource group with everything in it: photos, results, registry, budget.
-Do it after every work session (PLAN.md §5). `up.sh` brings it back in ~15 minutes (an estimate: not yet timed).
+It deletes the resource group with everything in it (photos, results, registry, budget) in one Azure call, which
+removes everything in parallel, and returns at once (`WAIT=1 ./down.sh` waits until it is gone, a few minutes).
+Not `terraform destroy`: it deletes ~50 resources one by one and then refuses to delete the group because Azure
+adds an alert "action group" Terraform did not create (28 Nov: still stuck after 10 minutes). Do it after every
+work session (PLAN.md §5). `up.sh` brings it back in about 20 minutes (first deploy, 28 Nov).
 
 ## Check spend
 
@@ -143,7 +146,7 @@ stored as a Container App secret (and in the local, git-ignored Terraform state)
 | | Storage Blob Data Contributor | container `results` |
 | function host (system identity) | Storage Blob Data Owner, Storage Queue Data Contributor | its own storage account `gcfn…` only |
 | | Monitoring Metrics Publisher | Application Insights |
-| Event Grid topic (system identity) | Storage Queue Data Message Sender | queue `selfie-uploaded` |
+| Event Grid topic (system identity) | Storage Queue Data Message Sender | storage account `gcdata…` (a queue-scoped role was refused by Event Grid's delivery check; it only delivers to `selfie-uploaded`) |
 | the deployer (you) | AcrPush | registry |
 
 One function app hosts three functions, yet each function has its own identity: every binding uses its own
