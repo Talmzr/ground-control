@@ -2,7 +2,7 @@
 // camera crop, sensor permission, shake, tilt, hold-to-fix, the mole's hidden press.
 // Run: node tools/phone-check.mjs   (needs Google Chrome and ffmpeg; pictures land in the system temp folder)
 import { spawn, spawnSync } from "node:child_process";
-import { writeFileSync, readFileSync, mkdirSync, existsSync } from "node:fs";
+import { writeFileSync, readFileSync, mkdirSync, existsSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 const REPO = new URL("../src/game-server", import.meta.url).pathname;
 const { default: WebSocket } = await import(`${REPO}/node_modules/ws/wrapper.mjs`);
@@ -13,6 +13,7 @@ const pathfinder = createBots({}, ship);
 
 const DIR = `${tmpdir()}/ground-control-phone-check/`;
 mkdirSync(`${DIR}shots`, { recursive: true });
+rmSync(`${DIR}profile`, { recursive: true, force: true }); // a fresh phone: no saved name, token or "armed" flag
 // A stand-in camera picture with a left/right marker, so the crop and the mirroring can be judged by eye.
 if (!existsSync(`${DIR}cam.y4m`)) spawnSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i",
   "color=c=0x777777:s=1280x720:r=10,drawbox=x=440:y=110:w=400:h=500:color=0xE0B080:t=fill,drawbox=x=460:y=260:w=110:h=70:color=red:t=fill,drawbox=x=710:y=260:w=110:h=70:color=blue:t=fill,drawbox=x=560:y=130:w=160:h=50:color=green:t=fill,drawbox=x=540:y=480:w=200:h=40:color=black:t=fill",
