@@ -315,6 +315,13 @@ function flightHud(ctx, w, team) {
   bar(ctx, 24 + half, 10, half, 18, team.distance / 100, C.blue[0], "PLANET");
 }
 
+/** Voyage: the team's points (the score is all the voyage gives). */
+function voyageHud(ctx, w, team) {
+  ctx.fillStyle = C.ink;
+  ctx.fillRect(8, 6, w - 16, 34);
+  label(ctx, `${team.voyage.points} POINTS`, w / 2, 23, 3, "#ffd57d");
+}
+
 /** Ship art through one adapter: the pixel art in /ship/art/renderer.js if it loads, else the blueprint. */
 export async function loadShipArt(map) {
   try {
@@ -378,10 +385,11 @@ function arrowTo(ctx, from, to, color, time) {
 
 export function drawShipView(ctx, w, h, dpr, { art, pos, crew, team, target, time }) {
   const k = follow(ctx, w, h, dpr, pos, 220);
-  art.draw(ctx, { scale: k, time, players: crew, alarm: new Set(team.faults), names: true });
+  art.draw(ctx, { scale: k, time, players: crew, alarm: new Set(team.faults ?? []), names: true });
   if (target) arrowTo(ctx, pos, target, "#e8483a", time);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  flightHud(ctx, w, team);
+  if (team.voyage) voyageHud(ctx, w, team);
+  else flightHud(ctx, w, team);
 }
 
 /** Same triangle wave as barPosition in game.js. */

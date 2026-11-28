@@ -155,7 +155,8 @@ export function paintFrame(p, task) {
 }
 
 /** Runs one task: its frame, input, progress bar and the done / try-again endings. */
-export function createRunner(task, seed = 7) {
+/** `data` is optional, for screens that need the game's data (the gun console in the game: see gunnery.js). */
+export function createRunner(task, seed = 7, data = null) {
   const picture = new Pix(W, H);
   let game;
   let back;
@@ -165,7 +166,7 @@ export function createRunner(task, seed = 7) {
   let round = 0;
 
   function reset() {
-    game = task.create(random(seed * 131 + round++ * 17 + 1));
+    game = task.create(random(seed * 131 + round++ * 17 + 1), data);
     back = new Pix(W, H);
     paintFrame(back, task);
     game.paint?.(back);
