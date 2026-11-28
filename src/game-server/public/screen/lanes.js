@@ -195,7 +195,7 @@ function voyage(g) {
 
   // The score: the largest thing in the lane, with the rank and the time left.
   panel(ctx, 20, 72, 600, 150, "#15141bdd");
-  text(ctx, v.points, 320, 140, 12, C.amber[1]);
+  text(ctx, team.points ?? v.points, 320, 140, 12, C.amber[1]); // the whole game's score
   text(ctx, "POINTS", 320, 196, 3, "#ffffff");
   if (team.rank) text(ctx, ordinal(team.rank), 70, 140, 5, "#ffffff");
   text(ctx, Math.max(0, Math.ceil(VOYAGE_CAP - team.stageTime)), 570, 140, 5, "#ffffff");
@@ -334,8 +334,9 @@ function base(g) {
   put(ctx, A.flag(team.id), f.x, f.y + 90, X2, 0.15, 1);
   fireworks(g);
   panel(ctx, 120, 76, 400, 100, "#15141bdd");
-  text(ctx, ordinal(team.place ?? 0), 220, 126, 9, C.amber[1]);
-  text(ctx, team.finish !== null ? clock(team.finish) : "", 400, 126, 7, "#ffffff");
+  // Base built: the team's rank by points (the winner is the team with the most points).
+  text(ctx, team.rank ? ordinal(team.rank) : "", 200, 126, 9, C.amber[1]);
+  text(ctx, `${team.points ?? 0} PTS`, 400, 126, 6, "#ffffff");
 }
 
 function fireworks({ ctx, t, team }) {

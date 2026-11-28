@@ -57,7 +57,7 @@ function done(g, p, team, room) {
 
 export default {
   id: "voyage",
-  fields: () => ({ points: 0, seats: {}, cooling: {}, rocks: [], nextRock: 0 }),
+  fields: () => ({ seats: {}, cooling: {}, rocks: [], nextRock: 0 }), // team.points is the game's (game.js)
   view: (team) => {
     const stations = {};
     for (const [key, seat] of Object.entries(team.seats)) {
@@ -77,7 +77,7 @@ export default {
   progress: (team, g) => team.stageTime / (g?.cfg.caps.voyage ?? 135),
 
   enter(g, team, crew) {
-    Object.assign(team, { points: 0, seats: {}, cooling: {}, rocks: [], nextRock: 0 });
+    Object.assign(team, { seats: {}, cooling: {}, rocks: [], nextRock: 0 }); // points carry on from earlier stages
     for (const p of crew) Object.assign(p, { role: null, task: null, seat: null });
   },
 

@@ -30,7 +30,7 @@ Server → page: `{"type":"welcome","role":"player","playerId":"p7","token":"…
 | `{"type":"suspect","playerId":"p3"|null}` | any | mark or clear your suspect (a teammate) |
 
 ## Host → server
-`{"type":"host","action":"start"}` · `{"type":"host","action":"addBots","n":10}` · `{"type":"host","action":"reset"}`
+`{"type":"host","action":"start"}` · `{"type":"host","action":"addBots","n":10}` · `{"type":"host","action":"reset"}` · `{"type":"host","action":"teams","n":1|2|3}` (lobby only; kept across resets; one team has no mole)
 
 ## Server → every page, 10 times a second
 ```json
@@ -49,10 +49,11 @@ Server → page: `{"type":"welcome","role":"player","playerId":"p7","token":"…
 - `progress` = stage number (draw 0, launch 1, flight 2, landing 3, base 4, done 5) + how far through it: use it for the race strip.
 - Brake bar: position = triangle wave of `stageTime - landingAt` with period 1.6 s (`barPosition` in game.js); green zone centred on 0.5. While `shifted` is true, phones draw the green zone in the wrong place (a mole's false reading).
 - `voyage` (only while the team is in the voyage): the team's points; only stations that are not free are listed (`taken` = players at it, `cooling` = seconds left; the gun console has one value per cooling seat); `rocks` exist only while someone sits at the gun console (x, y as in flight).
+- `points` (every team): the team's score for the whole game. **The team with the most points wins.** Leaving launch, landing and base 1st / 2nd / 3rd pays 10 / 5 / 0 (`CONFIG.placePoints`); voyage tasks add theirs.
 - The state never says who the moles are.
 
 `events` since the last state, for sounds and animations: `started`, `team {playerId, team}`, `stage {team, stage}`, `fault {team, room}`, `fixed {team, room, playerId}`, `impact {team, asteroid}`, `hit {team, asteroid, playerId}`, `swap {team}`, `site {team, site}`, `touchdown {team, soft, accuracy}`, `placed {team, module, playerId}`, `sabotaged {team, stage}`, `verdict {team, playerId, right}`, `finished {team, time, place}`, `over {result}`, `wave {team, n}` (the director sent n extra asteroids), `room {kind: flare|silent}` (a whole-room event from the director; the phone-side check is not in the rules yet).
-Voyage events: `taskStart {team, playerId, room}`, `taskDone {team, playerId, room, points}`, `ready {team, room}` (a cooldown ended), and `hit`, `impact` at the gun console.
+Placing points: `bonus {team, stage, place, points}`. Voyage events: `taskStart {team, playerId, room}`, `taskDone {team, playerId, room, points}`, `ready {team, room}` (a cooldown ended), and `hit`, `impact` at the gun console.
 `over.result` = `{podium:[{team, place, finish, progress, points}], moles:[{playerId, name, team, forTeam, sabotages, caught, caughtBy, won}], awards:{shaker, gunner, mechanic, builder}}`.
 
 ## Server → one phone

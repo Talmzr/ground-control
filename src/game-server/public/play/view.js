@@ -2,6 +2,7 @@
 // Stage views draw in CSS pixels (the caller sets the device-pixel transform); world views take `dpr`.
 import { C, Pix, random, textWidth, writeText } from "/ship/art/pixels.js";
 import { drawBackground, drawPlayer, drawShip } from "/ship/ship-render.js";
+import { A, PAD_TOP } from "/screen/stage-art.js"; // Tal's stage designs (public/stage-drafts), as on the big screen
 
 export const TEAM = { red: C.red, blue: C.blue, green: C.green };
 export const LANDER = { x: 480, y: 1400 }; // same as game.js
@@ -223,43 +224,31 @@ function flame(ctx, x, y, size, time) {
 
 export function drawLaunch(ctx, w, h, { team, time, kick }) {
   const fuel = team.fuel / 100;
-  const bands = ["#1c3557", "#1a2f4c", "#172941", "#132236", "#0f1a2b", "#0b1320"];
-  bands.forEach((c, i) => {
-    ctx.fillStyle = c;
-    ctx.fillRect(0, Math.round((h * (5 - i)) / 6), w, Math.ceil(h / 6));
+  // The launch pad at dusk from the stage design, covering the screen, bottom-aligned.
+  const bg = A.backdrop("launch");
+  const k = Math.max(w / bg.width, h / bg.height);
+  const ox = Math.round((w - bg.width * k) / 2);
+  const oy = Math.round(h - bg.height * k);
+  ctx.fillStyle = "#090a11";
+  ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(bg, ox, oy, bg.width * k, bg.height * k);
+  const at = (x, y) => ({ x: ox + x * k, y: oy + y * k });
+
+  // Venting vapour grows with the fuel; the team's rocket shivers with every shake.
+  [[10, 74, 386, 4], [13, 96, 392, 9], [9, 196, 392, 6], [7, 214, 388, 2]].forEach(([r, x, y, seed], i) => {
+    if (fuel < 0.15) return;
+    const puff = A.puff(r, seed);
+    const c = at(x + r, y + r - Math.sin(time * 2 + i) * 2);
+    ctx.globalAlpha = Math.min(1, (fuel - 0.15) * 2) * (0.7 + 0.3 * Math.sin(time * 3 + i));
+    ctx.drawImage(puff, Math.round(c.x - (puff.width * k) / 2), Math.round(c.y - (puff.height * k) / 2), puff.width * k, puff.height * k);
   });
-  for (const s of STARS.slice(0, 40)) {
-    ctx.fillStyle = "#6e727b";
-    ctx.fillRect(Math.round(s.x * w), Math.round(s.y * h * 0.5), 2, 2);
-  }
-  const ground = Math.round(h * 0.84);
-  ctx.fillStyle = C.dark[0];
-  ctx.fillRect(0, ground, w, h - ground);
-  ctx.fillStyle = C.dark[1];
-  ctx.fillRect(0, ground, w, 4);
+  ctx.globalAlpha = 1;
+  const ship = A.rocket(team.id);
+  const jiggle = Math.round(Math.sin(time * 55) * kick * k * 2);
+  const top = at(160 - ship.width / 2, PAD_TOP - ship.height);
+  ctx.drawImage(ship, Math.round(top.x) + jiggle, Math.round(top.y), ship.width * k, ship.height * k);
 
-  const img = rocket(team.id);
-  const s = Math.max(2, Math.floor((h * 0.55) / img.height));
-  const cx = Math.round(w * 0.4);
-  const top = ground - img.height * s - 3 * s;
-  // Launch tower: a steel lattice beside the rocket.
-  const tx = cx - (img.width * s) / 2 - 7 * s;
-  ctx.fillStyle = C.steel[2];
-  ctx.fillRect(tx, top + 2 * s, 2 * s, ground - top - 2 * s);
-  ctx.fillRect(tx + 4 * s, top + 2 * s, 2 * s, ground - top - 2 * s);
-  for (let y = top + 4 * s; y < ground; y += 5 * s) ctx.fillRect(tx, y, 6 * s, s);
-  ctx.fillStyle = C.dark[1];
-  ctx.fillRect(cx - 9 * s, ground - 3 * s, 18 * s, 3 * s);
-
-  const jiggle = Math.round(Math.sin(time * 55) * kick * s);
-  if (fuel > 0.02) flame(ctx, cx + jiggle, ground - 3 * s, 2.5 * s * (0.4 + fuel), time);
-  sprite(ctx, img, cx + jiggle, top + (img.height * s) / 2, s);
-  for (let i = 0; i < Math.round(fuel * 6); i++) {
-    ctx.fillStyle = "rgba(200,200,210,0.35)";
-    const r = (3 + ((i * 7) % 5)) * s;
-    ctx.fillRect(Math.round(cx + (i % 2 ? 1 : -1) * (6 + i * 3) * s - r / 2), ground - r, r, r);
-  }
-
+  const ground = h - 24;
   // Fuel gauge: twelve segments up the right side.
   const gx = w - 58;
   const gy = 40;
@@ -442,6 +431,11 @@ export function drawLanding(ctx, w, h, { team, since, touchdown, time }) {
 }
 
 const GROUND = { ice: ["#cfe3ea", "#a9c6d1"], plain: ["#c98e5a", "#a8734a"], ridge: ["#a8775a", "#86593f"] };
+// The big screen's base lane: 640 x 970 with a 56 header, world 960 x 1680 scaled by k (screen/lanes.js).
+const BASE = (() => {
+  const k = (970 - 56) / 1680;
+  return { k, x: (640 - 960 * k) / 2, top: 56 };
+})();
 const ROCKS = (() => {
   const r = random(11);
   return Array.from({ length: 320 }, () => ({ x: r() * 960, y: r() * 1680, s: 2 + Math.floor(r() * 4) }));
@@ -449,28 +443,19 @@ const ROCKS = (() => {
 
 export function drawBase(ctx, w, h, dpr, { team, pos, crew, target, time, meId }) {
   follow(ctx, w, h, dpr, pos, 300);
-  const [ground, shade] = GROUND[team.site] ?? GROUND.plain;
-  ctx.fillStyle = ground;
-  ctx.fillRect(0, 0, 960, 1680);
-  ctx.fillStyle = shade;
-  for (const r of ROCKS) ctx.fillRect(Math.round(r.x), Math.round(r.y), r.s * 2, r.s);
-  ctx.strokeStyle = C.ink;
-  ctx.lineWidth = 4;
-  ctx.strokeRect(0, 0, 960, 1680);
-
-  for (const p of team.plots) {
-    ctx.fillStyle = "rgba(21,20,27,0.18)";
-    ctx.fillRect(p.x - 24, p.y - 24, 48, 48);
-    ctx.fillStyle = C.door[0];
-    for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-      ctx.fillRect(p.x + sx * 24 - (sx > 0 ? 8 : 0), p.y + sy * 24 - 1, 8, 3);
-      ctx.fillRect(p.x + sx * 24 - 1, p.y + sy * 24 - (sy > 0 ? 8 : 0), 3, 8);
-    }
-  }
-  sprite(ctx, lander(), LANDER.x, LANDER.y, 3);
+  // The stage design's ground, placed exactly as on the big screen's base lane (screen/lanes.js, base).
+  const bg = A.backdrop("base");
+  ctx.drawImage(bg, -BASE.x / BASE.k, -BASE.top / BASE.k, (bg.width * 2) / BASE.k, (bg.height * 2) / BASE.k);
+  const piece = (art, x, y, scale = 1) => {
+    const pw = (art.width * scale) / BASE.k;
+    const ph = (art.height * scale) / BASE.k;
+    ctx.drawImage(art, Math.round(x - pw / 2), Math.round(y - ph / 2), pw, ph);
+  };
+  for (const p of team.plots) if (p.module === null) piece(A.plot(), p.x, p.y);
+  piece(A.landerTop(team.id), LANDER.x, LANDER.y + 20 / BASE.k);
   for (const m of team.modules) {
     if (m.carrier) continue;
-    sprite(ctx, module(m.kind), m.x, m.y, 2);
+    piece(A.module(m.kind), m.x, m.y);
   }
   if (target) arrowTo(ctx, pos, target, SELF, time);
   for (const p of [...crew].sort((a, b) => a.y - b.y)) {
@@ -487,7 +472,7 @@ export function drawBase(ctx, w, h, dpr, { team, pos, crew, target, time, meId }
       ctx.strokeRect(p.x - 8, p.y - 8, 16, 16);
     }
     const carried = team.modules.find((m) => m.carrier === p.id || (p.self && m.carrier === meId));
-    if (carried) sprite(ctx, module(carried.kind), p.x, p.y - 34, 1.5);
+    if (carried) piece(A.module(carried.kind), p.x, p.y - 40, 0.75);
     label(ctx, p.name, p.x, p.y - 30 - (carried ? 22 : 0), 1, p.self ? SELF : "#ffffff");
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

@@ -159,3 +159,34 @@ test("ship map: every station can be walked to from spawn, the gun console at th
   assert.equal(ship.roomAt(gun.x, gun.y), "commons", "a station must sit inside its room");
   assert.deepEqual(ship.unreachable(), { rooms: [], stations: [] });
 });
+
+test("points decide the winner: leaving a race stage 1st, 2nd, 3rd pays 10, 5, 0", () => {
+  const { game } = lobby(9);
+  game.start();
+  game.tick(15.1); // the draw is over: everyone is in launch
+  const [red, blue, green] = game.teams;
+  for (const team of [blue, red, green]) team.fuel = 100, game.tick(0.1); // blue launches first, then red, then green
+  assert.deepEqual([red.points, blue.points, green.points], [5, 10, 0]);
+  assert.deepEqual(game.drain().filter((e) => e.type === "bonus").map((e) => [e.team, e.place, e.points]),
+    [["blue", 1, 10], ["red", 2, 5], ["green", 3, 0]]);
+  red.points += 20; // say red did more tasks
+  assert.deepEqual(game.result().podium.map((p) => [p.team, p.points]), [["red", 25], ["blue", 10], ["green", 0]]);
+  assert.equal(game.snapshot().teams.find((t) => t.id === "red").points, 25);
+});
+
+test("the host chooses 1, 2 or 3 teams in the lobby; one team plays a whole game without a mole", () => {
+  const { game, bots } = lobby(6, 5);
+  assert.equal(game.setTeams(1), true);
+  assert.deepEqual(game.teams.map((t) => t.id), ["red"]);
+  game.start();
+  assert.equal(game.setTeams(3), false, "not once the game runs");
+  assert.ok([...game.players.values()].every((p) => p.team === "red" && !p.mole));
+  for (let t = 0; t < 3000 && game.phase === "running"; t++) {
+    bots.step(0.1);
+    game.tick(0.1);
+  }
+  assert.equal(game.phase, "over");
+  const [only] = game.result().podium;
+  assert.equal(only.place, 1);
+  assert.ok(only.points >= 30, "first out of launch, landing and base, plus tasks");
+});

@@ -357,7 +357,7 @@ function buildControls(stage, role, landing, team) {
 
   if (stage === "launch") {
     const b = bigButton(sensors.motion ? "SHAKE" : "TAP TAP TAP", 5);
-    press(b, () => shake(0.7)); // shortcut: a tap is worth 0.7 of a full shake; balance against real shaking
+    press(b, () => shake(1)); // a tap counts as one full shake (Tal, 28 Nov: taps did not register well at 0.7)
     box.append(b);
   } else if (stage === "flight" && role === "gunner") {
     tiltBase = null;
@@ -749,6 +749,7 @@ function onEvent(e) {
     fixStart = null;
     buzz([30, 30, 30]);
   } else if (e.type === "hit" && e.playerId === p.id) buzz(25);
+  else if (e.type === "bonus" && e.team === p.team && e.points > 0) flash(`+${e.points}`, translucent("#a4661d"), `${["", "1ST", "2ND", "3RD"][e.place] ?? ""} OUT OF ${e.stage.toUpperCase()}`);
   else if (e.type === "swap") flash(p.role === "gunner" ? "GUNNER" : "ENGINEER", translucent("#2f7f86"), "NOW YOU ARE A");
   else if (e.type === "stage" && STAGE_NAMES[e.stage] && e.stage !== "done") {
     flash(STAGE_NAMES[e.stage], translucent(V.TEAM[p.team][2]), e.stage === "flight" ? `YOU ARE ${p.role === "gunner" ? "A GUNNER" : "AN ENGINEER"}` : "");
@@ -844,7 +845,7 @@ function showResult() {
     const col = document.createElement("div");
     col.style.height = `${[0, 100, 72, 50][place]}%`;
     col.style.background = V.TEAM[t.team][0];
-    col.append(V.pxElement(ordinal[place], 3, "#ffffff"), V.pxElement(t.team, 2, "#ffffff"), t.finish ? `${Math.floor(t.finish / 60)}:${String(Math.round(t.finish % 60)).padStart(2, "0")}` : "DNF");
+    col.append(V.pxElement(ordinal[place], 3, "#ffffff"), V.pxElement(t.team, 2, "#ffffff"), `${t.points ?? 0} PTS`); // the most points wins
     podium.append(col);
   }
   const moles = document.createElement("div");

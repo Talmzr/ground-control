@@ -36,9 +36,11 @@ const selfies = new Map(); // playerId -> JPEG
 const photoKeys = new Map(); // address key -> playerId
 const sockets = new Set();
 
+let teamCount = 3; // chosen on the host page; kept across resets
 function newGame() {
   if (game) cloud?.deletePhotos(missionId, [...selfies.keys()]);
   game = createGame({ ship });
+  game.setTeams(teamCount);
   bots = createBots(game, ship);
   missionId = randomUUID();
   lastRoomAt = null;
@@ -144,6 +146,7 @@ function onMessage(ws, raw) {
   } else if (msg.type === "host" && ws.role === "host") {
     if (msg.action === "start") game.start();
     else if (msg.action === "reset") newGame();
+    else if (msg.action === "teams" && game.setTeams(msg.n)) teamCount = game.teams.length;
     else if (msg.action === "addBots") {
       const n = Math.min(Number(msg.n) || 0, MAX_PLAYERS - game.players.size);
       for (let i = 0; i < n; i++) game.join(`Bot ${game.players.size + 1}`, { bot: true });
