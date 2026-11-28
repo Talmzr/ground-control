@@ -364,6 +364,8 @@ function buildControls(stage, role, landing, team) {
     const b = bigButton(sensors.motion ? "SHAKE" : "TAP TAP TAP", 5);
     press(b, () => shake(1)); // a tap counts as one full shake (Tal, 28 Nov: taps did not register well at 0.7)
     box.append(b);
+    note(`SENT ${tapsSent}`);
+    box.lastChild.id = "taps-sent";
   } else if (stage === "flight" && role === "gunner") {
     tiltBase = null;
     const fire = bigButton("FIRE", 7);
@@ -447,8 +449,13 @@ function buildControls(stage, role, landing, team) {
   }
 }
 
+let tapsSent = 0; // shown under the launch button: compare with the host page to find lost taps
 function shake(power) {
+  const sent = ws?.readyState === 1; // send() itself returns nothing useful
   send({ type: "shake", power });
+  tapsSent += sent ? 1 : 0;
+  const count = document.getElementById("taps-sent");
+  if (count) count.textContent = `SENT ${tapsSent}${sent ? "" : " - NOT CONNECTED"}`;
   kick = 1;
 }
 

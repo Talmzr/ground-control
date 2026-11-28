@@ -291,7 +291,7 @@ export function createGame({ ship, config = {}, random = Math.random, stages = S
       )),
       players: [...players.values()].map((p) => ({
         id: p.id, name: p.name, team: p.team, role: p.role, x: p.x, y: p.y, aim: p.aim, carrying: p.carrying,
-        holding: p.holding, task: p.task, frozen: frozen(p), avatar: p.avatar, connected: p.connected, bot: p.bot,
+        holding: p.holding, task: p.task, frozen: frozen(p), avatar: p.avatar, connected: p.connected, bot: p.bot, taps: p.stats.taps ?? 0,
       })),
     };
   }

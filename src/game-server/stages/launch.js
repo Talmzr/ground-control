@@ -19,6 +19,7 @@ export default {
     p.lastShake = g.clock;
     const power = clamp01(msg.power);
     p.stats.shakes += power;
+    p.stats.taps = (p.stats.taps ?? 0) + 1; // counted shakes, shown on the host page (finding lost taps)
     team.fuel = Math.min(100, team.fuel + ((power * 100) / (g.cfg.shakesToFill * g.members(team).length)) * g.boost(team));
   },
 
