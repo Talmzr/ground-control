@@ -129,3 +129,20 @@ test("director events: a wave adds clamped asteroids only to teams in flight; ro
   assert.deepEqual(game.drain().map((e) => e.type), ["wave", "room"]);
   assert.equal(game.directorEvent({ waves: { red: "x" }, room: "party" }), false);
 });
+
+test("stages are plug-in: the race still finishes with the flight stage taken out", async () => {
+  const { STAGES } = await import("./stages/index.js");
+  const random = seeded(3);
+  const game = createGame({ ship, random, stages: STAGES.filter((s) => s.id !== "flight") });
+  for (let i = 0; i < 12; i++) game.join(`bot${i}`, { bot: true });
+  const bots = createBots(game, ship, random);
+  game.start();
+  const seen = new Set();
+  for (let i = 0; i < 3100 && game.phase !== "over"; i++) {
+    bots.step(0.1);
+    game.tick(0.1);
+    for (const e of game.drain()) if (e.type === "stage") seen.add(e.stage);
+  }
+  assert.deepEqual([...seen], ["draw", "launch", "landing", "base", "done"]);
+  assert.ok(game.result().podium.every((t) => t.finish !== null));
+});

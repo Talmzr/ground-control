@@ -91,10 +91,10 @@ Host → server: `host {start | skip | pause | addBots n}`
 Server → all: `state {clock, players[], teams{}}` (each team carries its own stage and progress) 10x per second, `team {playerId, team}`, `role {playerId, gunner|engineer}`, `secret {crew|mole, forTeam}` (to that one phone only), `sabotaged {team, stage}`, `verdict {team, playerId, right}`, `event {flare|silent}`, `wave [...]`, `fault {faultId, room}`, `stage {n}`, `avatar {playerId, url}`, `result {...}`
 Changes: edit this list first, in the same PR.
 
-## 7. Lanes
-**Tal: front end.** Phone + big-screen pages, pixel art for ship, planet and bodies; round heads with the players' selfies drawn flat (2D), the 4 stages' visuals.
-**Yasen: cloud + back end.** game-server (WebSocket, teams, stage clock, scoring), 3 functions, Blob + queues, Terraform, registry, deploy, budget, load test, report.
-Both: talk, backup recording, Q&A drill (no AI allowed in the questions).
+## 7. Lanes (changed 28 Nov evening)
+**Tal: the game's design.** Stages and how they play, phone + big-screen pages, pixel art. He is replacing the asteroid Flight stage; a stage is one file in `src/game-server/stages/` (see its README).
+**Yasen: the presentation, and cloud + back end.** Slides and talk, game-server, 3 functions, Blob + queues, Terraform, registry, deploy, budget, load test, report.
+Both: backup recording, Q&A drill (no AI allowed in the questions).
 
 ## 8. Tasks for Monday (build order: if time runs out, the top of the list still demos)
 - [x] Y1 game-server: join, 3 random balanced teams, per-team stage machine with caps, race order, test bots, WebSocket server ([PROTOCOL.md](PROTOCOL.md)) · host page still to do

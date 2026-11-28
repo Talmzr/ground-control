@@ -1,6 +1,6 @@
 # Wire protocol (phones, big screen, host ↔ game server)
 
-One WebSocket per page at `/ws`, JSON messages, each with a `type`. Rules live in `src/game-server/game.js`; this file is the contract the pages are built against. Change it here first, in the same PR.
+One WebSocket per page at `/ws`, JSON messages, each with a `type`. Rules live in `src/game-server/game.js` and, per stage, `src/game-server/stages/`; this file is the contract the pages are built against. Change it here first, in the same PR.
 
 ## Connecting
 Page → server, first message:
