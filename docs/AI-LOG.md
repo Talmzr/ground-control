@@ -20,3 +20,4 @@ GenAI is allowed in this project with acknowledgement (handout, Rules). Every AI
 | 2026-11-28 | Tal | Claude Code (Claude Opus 5.5) | Stage designs wired into the big screen (screen/lanes.js, screen/stage-art.js; backdrops and pieces exported from stage-drafts/art); faster teardown (infra/down.sh deletes the resource group in one call); deploy fixes found on the first Azure deploy (provider registration, apply retry, Event Grid role scope) |
 | 2026-11-28 | Tal | Claude Code (Claude Sonnet 5.5) | The 13 ship task screens: drawing and input code (public/tasks) and pictures (docs/design/ship-tasks) |
 | 2026-11-28 | Tal | Claude Code (Claude Sonnet 5.5) | Game ship back to Ship design V1 and its floor plan (public/ship, walking bounds in game.js, ship map on the task sheet) |
+| 2026-11-28 | Tal | Claude Code (Claude Sonnet 5.5) | Implementation brief for the ship voyage (docs/VOYAGE-IMPLEMENTATION.md): rules, protocol proposal, balance simulation, map check |

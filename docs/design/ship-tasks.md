@@ -2,6 +2,8 @@
 
 Ideas only, for Tal to draw the designs. Nothing here is built yet, and the game rules are Yasen's lane: agree before implementing.
 
+**To build this:** [../VOYAGE-IMPLEMENTATION.md](../VOYAGE-IMPLEMENTATION.md) holds the full rules, messages, files and order of work.
+
 ## The designs
 
 Drawn and playable on their own in [src/game-server/public/tasks/](../../src/game-server/public/tasks/) (front end only; no game rules changed). The gun console keeps the old Flight stage shooting as it was, as one 10 second turn.
