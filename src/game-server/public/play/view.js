@@ -189,7 +189,9 @@ export function drawLaunch(ctx, w, h, { team, time, kick }) {
 function voyageHud(ctx, w, team) {
   ctx.fillStyle = C.ink;
   ctx.fillRect(8, 6, w - 16, 34);
-  label(ctx, `${team.voyage.points} POINTS`, w / 2, 23, 3, "#ffd57d");
+  const v = team.voyage;
+  const tasks = v.waiting ? "WAITING FOR THE OTHER TEAMS" : `TASKS ${v.done ?? 0}/${v.tasks ?? 13}`;
+  label(ctx, `${v.points} POINTS · ${tasks}`, w / 2, 23, 2, "#ffd57d");
 }
 
 /** Ship art through one adapter: the pixel art in /ship/art/renderer.js if it loads, else the blueprint. */

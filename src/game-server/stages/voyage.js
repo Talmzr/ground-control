@@ -9,6 +9,8 @@ const GUN_SEATS = [`${GUN}#0`, `${GUN}#1`];
 
 const task = (g, room) => g.cfg.voyage.tasks[room];
 const has = (g, room) => Object.hasOwn(g.cfg.voyage.tasks, room);
+// Yasen, 29 Nov: a team must do every task once, and every team must, before anyone lands.
+const allDone = (g, team) => team.doneRooms?.size === Object.keys(g.cfg.voyage.tasks).length;
 const spots = (g, team) => g.members(team).filter((c) => c.connected).map((c) => ({ id: c.id, x: c.x, y: c.y }));
 const gunners = (team) => GUN_SEATS.filter((k) => team.seats[k]).length;
 
@@ -74,6 +76,7 @@ function done(g, p, team, room) {
   team.points += points;
   p.stats.tasks++;
   p.stats.points += points;
+  team.doneRooms.add(room);
   g.emit("taskDone", { team: team.id, playerId: p.id, room, points });
   end(g, p, team, "done", points);
   if (room === "sick-bay") for (const c of g.members(team)) c.frozenUntil = 0;
@@ -83,7 +86,7 @@ function done(g, p, team, room) {
 export default {
   id: "voyage",
   fields: () => ({ seats: {}, cooling: {}, rocks: [], nextRock: 0, broken: new Set(), lastSabotage: null, slowUntil: 0 }), // team.points is the game's (game.js)
-  view: (team) => {
+  view: (team, g) => {
     const stations = {};
     for (const [key, seat] of Object.entries(team.seats)) {
       const room = key.split("#")[0];
@@ -98,13 +101,14 @@ export default {
       else stations[room].cooling = s;
     }
     for (const room of team.broken) (stations[room] = stations[room] ?? {}).broken = true;
-    return { voyage: { points: team.points, stations, rocks: team.rocks } };
+    for (const room of team.doneRooms ?? []) (stations[room] = stations[room] ?? {}).done = true;
+    return { voyage: { points: team.points, stations, rocks: team.rocks, done: team.doneRooms?.size ?? 0, tasks: Object.keys(g.cfg.voyage.tasks).length, waiting: allDone(g, team) } };
   },
-  progress: (team, g) => team.stageTime / (g?.cfg.caps.voyage ?? 135),
+  progress: (team, g) => (team.doneRooms?.size ?? 0) / Object.keys(g?.cfg.voyage.tasks ?? { a: 0 }).length,
   freezeSeconds: (g) => g.cfg.voyage.freezeSeconds, // a wrong verdict, while in the voyage
 
   enter(g, team, crew) {
-    Object.assign(team, { seats: {}, cooling: {}, rocks: [], nextRock: 0, broken: new Set(), lastSabotage: null, slowUntil: 0 }); // points carry on
+    Object.assign(team, { seats: {}, cooling: {}, rocks: [], nextRock: 0, broken: new Set(), lastSabotage: null, slowUntil: 0, doneRooms: new Set() }); // points carry on
     for (const p of crew) Object.assign(p, { task: null, seat: null });
   },
 
@@ -131,6 +135,7 @@ export default {
       if (!p.connected || g.frozen(p) || (g.ship && g.ship.stationAt(p.x, p.y)?.room !== p.task)) end(g, p, team, "cancelled");
       else if (p.task === GUN && g.clock - seat.since >= cfg.voyage.gunTurn) {
         p.stats.tasks++;
+        team.doneRooms.add(GUN);
         g.emit("taskDone", { team: team.id, playerId: p.id, room: GUN, points: seat.hits * cfg.voyage.hitPoints });
         end(g, p, team, "done", seat.hits * cfg.voyage.hitPoints);
       }
@@ -169,8 +174,9 @@ export default {
       team.rocks = team.rocks.filter((a) => a.y < 1);
     }
 
-    if (late) for (const p of g.members(team)) if (p.task) end(g, p, team, "stageOver");
-    return late; // no target: every team stays the full cap
+    const over = late || g.teams.every((t) => allDone(g, t)); // all teams land together
+    if (over) for (const p of g.members(team)) if (p.task) end(g, p, team, "stageOver");
+    return over;
   },
 
   input(g, p, team, msg) {

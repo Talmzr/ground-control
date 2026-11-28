@@ -89,7 +89,7 @@ function launch({ ctx, team, lane, t }) {
 
 // ---------- 2 Voyage: the team's ship from inside, its stations and points ----------
 
-const VOYAGE_CAP = 135; // game.js CONFIG.caps.voyage
+const VOYAGE_CAP = 180; // game.js CONFIG.caps.voyage
 const VIEW = { x: 70, y: -5, w: 1555 }; // the part of the ship's world shown (ship-map.json, nose to the right)
 const VK = LW / VIEW.w; // screen pixels per world unit
 const VTOP = 250; // where the ship starts on the lane

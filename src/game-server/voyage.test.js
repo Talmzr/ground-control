@@ -122,10 +122,10 @@ test("voyage: gun console has two seats; rocks only while someone shoots; +2 a h
   assert.equal(a.task, "commons");
 });
 
-test("voyage: points have no ceiling; every team stays the full 135 s; 30 bots play a whole game", () => {
+test("voyage: points have no ceiling; 6, 30 and 120 bots play a whole game on time", () => {
   for (const n of [6, 30, 120]) {
     const random = seeded(n);
-    const game = createGame({ ship, random, stages: STAGES, config: { total: 285, shakesToFill: 45, caps: { launch: 30, landing: 35 } } });
+    const game = createGame({ ship, random, stages: STAGES, config: { total: 330, shakesToFill: 45, caps: { launch: 30, landing: 35 } } });
     for (let i = 0; i < n; i++) game.join(`bot${i}`, { bot: true });
     const bots = createBots(game, ship, random);
     game.start();
@@ -136,7 +136,7 @@ test("voyage: points have no ceiling; every team stays the full 135 s; 30 bots p
       for (const e of game.drain()) if (e.type === "stage" && e.stage === "landing") left[e.team] = game.teams.find((t) => t.id === e.team);
       assert.doesNotMatch(JSON.stringify(game.snapshot()), /mole|forTeam/);
     }
-    assert.ok(game.clock <= 285 + 0.1, `${n} bots: the game ends on time`);
+    assert.ok(game.clock <= 330 + 0.1, `${n} bots: the game ends on time`);
     const podium = game.result().podium;
     assert.equal(podium.length, 3);
     for (const t of podium) assert.ok(t.points > 0, `${n} bots: team ${t.team} scored`);
@@ -278,4 +278,17 @@ test("voyage: after Lookout the team's rocks fall 30 % slower for 20 s", () => {
   };
   assert.ok(Math.abs(fall(false) - 0.25) < 0.01);
   assert.ok(Math.abs(fall(true) - 0.175) < 0.01);
+});
+
+test("voyage: a team that has done every task waits; all teams land together once every team has", () => {
+  const { game } = inVoyage();
+  const rooms = ship.data.stations.map((s) => s.room).filter((r, i, a) => a.indexOf(r) === i);
+  const finish = (t) => { for (const r of rooms) t.doneRooms.add(r); };
+  finish(game.teams[0]);
+  game.tick(0.1);
+  assert.equal(game.teams[0].stage, "voyage", "the first team waits for the others");
+  assert.equal(game.snapshot().teams.find((t) => t.id === game.teams[0].id).voyage.waiting, true);
+  finish(game.teams[1]); finish(game.teams[2]);
+  game.tick(0.1);
+  assert.deepEqual(game.teams.map((t) => t.stage), ["landing", "landing", "landing"]);
 });

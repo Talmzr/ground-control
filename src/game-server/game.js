@@ -6,8 +6,8 @@ export { SITES, barPosition } from "./stages/landing.js";
 
 export const CONFIG = {
   teams: ["red", "blue", "green"],
-  total: 285, // the whole game, seconds: 15 + 30 + 135 + 35 + 70 (docs/VOYAGE-IMPLEMENTATION.md 2)
-  caps: { draw: 15, launch: 30, voyage: 135, landing: 35 }, // base runs until the game ends
+  total: 330, // the whole game, seconds: 15 + 30 + 180 + 35 + 70; Mars gets whatever the voyage saves
+  caps: { draw: 15, launch: 30, voyage: 180, landing: 35 }, // voyage: a safety cap, it ends when every team has done every task // base runs until the game ends
   shakesToFill: 45, // full-power shakes per player to fuel the rocket (was 60 with a 45 s launch)
   asteroidEvery: 1.2, // the gun console's rocks (stages/voyage.js)
   asteroidFall: 4, // seconds from the top of the gun screen to the ship
@@ -128,7 +128,7 @@ export function createGame({ ship, config = {}, random = Math.random, stages = S
 
   // What a stage file gets to work with (its first argument, `g`).
   const g = {
-    cfg, ship, players, random, emit, pick, shuffled, members, boost, frozen, walk,
+    cfg, ship, players, teams, random, emit, pick, shuffled, members, boost, frozen, walk,
     tell: (playerId, msg) => privates.push([playerId, msg]),
     /** The next place in an order shared by all teams (1 for the first team to get there, then 2, ...). */
     nextPlace: (key) => (placed[key] = (placed[key] ?? 0) + 1),

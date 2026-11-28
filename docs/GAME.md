@@ -12,7 +12,7 @@ Each stage has a time cap so the game always ends in under 5 minutes (285 s). A 
 |--|--|--|
 | Team draw + secret role | — | 15 s |
 | 1 Launch | Fuel to 100 % | 30 s |
-| 2 Ship voyage | Solo tasks at 13 stations, for points | 135 s |
+| 2 Ship voyage | Every team does all 13 tasks; all land together | ≤ 180 s |
 | 3 Landing | Touch down | 35 s |
 | 4 Mars base | Build the base and keep it running, for points | 70 s (until the game ends) |
 | Finish + mole reveal | — | 15 s |
@@ -50,7 +50,7 @@ Shake to fuel. Team fuel = average shake per player (fair for uneven teams). At 
 ★ **Rhythm bonus:** a beat pulses on the phones; shakes on the beat count double, so a team that finds the rhythm together launches first.
 
 ## Stage 2: Ship voyage
-Rules and numbers: [VOYAGE-IMPLEMENTATION.md](VOYAGE-IMPLEMENTATION.md); code: `stages/voyage.js`; task screens: `public/tasks`. Every team has its own copy of the ship (Tal's Ship design V1) and **everyone walks it** on the phone for 135 s. At each of the 13 stations a solo task of 5-10 s pays 5, 10 or 15 points; then that station cools down (4-30 s, depending on the job) before it pays again. No target and no ceiling: collect as many points as the team can.
+Rules and numbers: [VOYAGE-IMPLEMENTATION.md](VOYAGE-IMPLEMENTATION.md); code: `stages/voyage.js`; task screens: `public/tasks`. Every team has its own copy of the ship (Tal's Ship design V1) and **everyone walks it** on the phone. A team must do all 13 tasks at least once; all teams land together when every team has (or at 180 s, the safety cap; Yasen, 29 Nov). At each of the 13 stations a solo task of 5-10 s pays 5, 10 or 15 points; then that station cools down (4-30 s, depending on the job) before it pays again. No target and no ceiling: collect as many points as the team can.
 - **Gun console** (Commons, two seats): the asteroid shooting, a 10 s turn, +2 a hit, −5 for a rock that reaches the ship.
 - **Broken rooms:** a mole's sabotage or the cloud director breaks a room. Its task stops and nobody can use it until a teammate holds 2 s at its station (no points; counts as a fix). Every screen shows a break the same way, so nobody can tell a mole's from the director's.
 - **Three support tasks do more:** Sick Bay wakes every frozen teammate; Watch Room shows that player alone four camera feeds: who stood where at the last sabotage; Lookout makes the team's rocks fall 30% slower for 20 s.

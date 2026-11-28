@@ -13,7 +13,7 @@ const store = {
   get: (k) => { try { return localStorage.getItem(`gc-${k}`); } catch { return null; } },
   set: (k, v) => { try { v == null ? localStorage.removeItem(`gc-${k}`) : localStorage.setItem(`gc-${k}`, v); } catch {} },
 };
-const CAPS = { draw: 15, launch: 30, voyage: 135, landing: 35 }; // game.js CONFIG.caps
+const CAPS = { draw: 15, launch: 30, voyage: 180, landing: 35 }; // game.js CONFIG.caps
 const SITES = [
   { id: "ice", name: "ICE", perk: "Crater: 4 modules, not 5" },
   { id: "plain", name: "PLAIN", perk: "Flat: walk faster" },

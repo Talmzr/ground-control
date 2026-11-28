@@ -39,11 +39,11 @@ test("teams smaller than 4 get no mole", () => {
   assert.equal([...game.players.values()].filter((p) => p.mole).length, 0);
 });
 
-test("30 bots play a whole game: every team builds its base inside 5 minutes, and no screen learns the moles", () => {
+test("30 bots play a whole game: every team builds its base inside the 330 s game, and no screen learns the moles", () => {
   const { game, bots } = lobby(30, 7);
   game.start();
   let leaked = false;
-  for (let t = 0; t < 3000 && game.phase === "running"; t++) {
+  for (let t = 0; t < 3400 && game.phase === "running"; t++) {
     bots.step(0.1);
     game.tick(0.1);
     if (/mole|forTeam/.test(JSON.stringify(game.snapshot()))) leaked = true;
@@ -122,7 +122,7 @@ test("stages are plug-in: the race still finishes with the voyage stage taken ou
   const bots = createBots(game, ship, random);
   game.start();
   const seen = new Set();
-  for (let i = 0; i < 3100 && game.phase !== "over"; i++) {
+  for (let i = 0; i < 3400 && game.phase !== "over"; i++) {
     bots.step(0.1);
     game.tick(0.1);
     for (const e of game.drain()) if (e.type === "stage") seen.add(e.stage);
@@ -161,7 +161,7 @@ test("the host chooses 1, 2 or 3 teams in the lobby; one team plays a whole game
   game.start();
   assert.equal(game.setTeams(3), false, "not once the game runs");
   assert.ok([...game.players.values()].every((p) => p.team === "red" && !p.mole));
-  for (let t = 0; t < 3000 && game.phase === "running"; t++) {
+  for (let t = 0; t < 3400 && game.phase === "running"; t++) {
     bots.step(0.1);
     game.tick(0.1);
   }
