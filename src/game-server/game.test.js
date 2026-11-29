@@ -278,3 +278,23 @@ test("the host chooses 1, 2 or 3 teams in the lobby; one team plays a whole game
   assert.equal(only.place, 1);
   assert.ok(only.score >= 300 && only.score <= 500, `alone, the best team in every stage it scored in (${only.score})`);
 });
+
+test("suits: a joiner gets a least-used colour (bots too), can change it in the lobby only, and the snapshot shows it", async () => {
+  const { SUIT_NAMES } = await import("./public/suit/art/suits.js");
+  const { game } = lobby(24);
+  const all = [...game.players.values()];
+  assert.ok(all.every((p) => SUIT_NAMES.includes(p.suit)));
+  for (const s of SUIT_NAMES) assert.equal(all.filter((p) => p.suit === s).length, 2); // 24 players, 12 colours: two each
+  assert.deepEqual(all.map((p) => p.suit), lobby(24).game.snapshot().players.map((p) => p.suit)); // repeatable
+  assert.equal(game.join("chosen", { suit: "teal" }).suit, "teal");
+  assert.ok(SUIT_NAMES.includes(game.join("bad", { suit: "red" }).suit)); // no red suits
+  const p = all[0];
+  game.input(p.id, { type: "suit", suit: "black" });
+  assert.equal(game.snapshot().players.find((q) => q.id === p.id).suit, "black");
+  game.input(p.id, { type: "suit", suit: "blue" }); // unknown name: ignored
+  assert.equal(p.suit, "black");
+  game.start();
+  game.input(p.id, { type: "suit", suit: "pink" }); // locked once the game runs
+  assert.equal(p.suit, "black");
+  assert.ok(SUIT_NAMES.includes(game.join("late").suit)); // a late joiner keeps the random colour
+});

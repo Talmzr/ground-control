@@ -138,7 +138,7 @@ function onMessage(ws, raw) {
     let token = msg.token;
     if (!game.players.has(playerId)) {
       if (game.players.size >= MAX_PLAYERS) return send(ws, { type: "error", message: "The game is full" });
-      playerId = game.join(msg.name).id;
+      playerId = game.join(msg.name, { suit: msg.suit }).id;
       token = randomUUID();
       tokens.set(token, playerId);
     }

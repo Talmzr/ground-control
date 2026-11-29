@@ -5,8 +5,9 @@ One WebSocket per page at `/ws`, JSON messages, each with a `type`. Rules live i
 ## Connecting
 Page → server, first message:
 ```json
-{"type": "hello", "role": "player" | "screen" | "host", "name": "Ana", "token": "<saved token or omit>", "key": "<host key, host only>"}
+{"type": "hello", "role": "player" | "screen" | "host", "name": "Ana", "token": "<saved token or omit>", "suit": "<saved suit colour or omit>", "key": "<host key, host only>"}
 ```
+`suit` (players, optional): the colour this phone picked in an earlier lobby, one of `SUIT_NAMES` (`public/suit/art/suits.js`: pink, purple, lilac, orange, yellow, teal, peach, sand, brown, white, grey, black). A new player gets it; an unknown or missing one gets a random colour from those used least in the lobby (bots too). It is needed because a phone that drops in the lobby is deleted and joins again as a new player.
 Server → page: `{"type":"welcome","role":"player","playerId":"p7","token":"…","taskPoints":{"bridge":15,…}}`. `taskPoints` = the voyage points per station from `CONFIG.voyage.tasks`, so the phone's START +N button shows the server's numbers (sent once, not in every state). A phone saves the token (localStorage) and sends it again after a reload: it gets the same player back, face included. A new token (a new game) sends the phone back to the face scan: no selfie is kept from one game to the next. `{"type":"error","message":"…"}` on a wrong host key or a full game.
 
 ## Phone → server (only counted when the player's team is in the right stage)
@@ -24,6 +25,7 @@ Server → page: `{"type":"welcome","role":"player","playerId":"p7","token":"…
 | `{"type":"hold","targetId":"<room>-station"}` / `{"type":"release"}` | voyage | repair a broken room: stand at its station and hold for 2 s (any teammate; no points, counts as a fix) |
 | `{"type":"sabotage"}` | any of the 4 | moles only, 20 s recharge. In the voyage it breaks the room the mole stands in (a corridor or an already broken room: nothing, and the recharge is not used) |
 | `{"type":"suspect","playerId":"p3"|null}` | any | mark or clear your suspect (a teammate) |
+| `{"type":"suit","suit":"teal"}` | lobby only | change your suit colour; unknown names are ignored, and it locks when the host starts. Two players may wear the same colour. The phone also saves it and sends it in `hello` |
 
 ## Mars base (stages/mars.js)
 Phone → server, while the team is in `base`:
@@ -49,7 +51,7 @@ Events: `placed {team, module, kind, playerId, points}`, `running {team, kind, p
    "voyage":{"points":186,"stations":{"power-bay":{"taken":1},"bridge":{"cooling":6.5},"commons":{"taken":1,"cooling":[2.1]},"lookout":{"broken":true}},"rocks":[{"id":"a9","x":0.4,"y":0.7}]},
    "site":null|"ice"|"plain"|"ridge","landing":"vote|brake|touchdown","landingAt":10.0,"votes":[ice,plain,ridge],"braked":4,"shifted":false,
    "mars":true, …(the Mars base fields above, in base),"finish":null|187.2,"boosted":false}],
- "players":[{"id":"p7","name":"Ana","team":"red","x":…,"y":…,"aim":{"x":0.5,"y":0.5},
+ "players":[{"id":"p7","name":"Ana","team":"red","suit":"teal","x":…,"y":…,"aim":{"x":0.5,"y":0.5},
    "carrying":null|2,"holding":null|"sick-bay-station","task":null|"power-bay","frozen":false,"avatar":null|"/avatar/<uuid>","connected":true,"bot":false}],
  "events":[…]}
 ```

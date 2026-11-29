@@ -2,6 +2,7 @@
 // so the same code runs in the server and in the tests. Design: docs/GAME.md.
 // Each stage's own rules live in stages/<name>.js; this file only runs them in order (stages/README.md).
 import { STAGES } from "./stages/index.js";
+import { SUIT_NAMES } from "./public/suit/art/suits.js";
 export { SITES, barPosition } from "./stages/landing.js";
 
 export const CONFIG = {
@@ -145,9 +146,17 @@ export function createGame({ ship, config = {}, random = Math.random, stages = S
     get clock() { return clock; },
   };
 
-  function join(name, { bot = false } = {}) {
+  /** A suit colour from those used least so far, picked with the game's own random (tests stay repeatable). */
+  function freeSuit() {
+    const used = (s) => [...players.values()].filter((p) => p.suit === s).length;
+    const least = Math.min(...SUIT_NAMES.map(used));
+    return pick(SUIT_NAMES.filter((s) => used(s) === least));
+  }
+
+  function join(name, { bot = false, suit } = {}) {
     const p = {
       id: `p${nextId++}`, name: String(name || "Crew").slice(0, 12), bot, team: null, mole: false,
+      suit: SUIT_NAMES.includes(suit) ? suit : freeSuit(),
       forTeam: null, moleOff: false, sabotageAt: -Infinity, x: 0, y: 0, aim: { x: 0.5, y: 0.5 }, holding: null,
       holdTime: 0, carrying: null, suspect: null, frozenUntil: 0, lastShake: -1, shakeBudget: CONFIG.shakeBurst, lastFire: -1, lastMove: 0, task: null, seat: null,
       avatar: null, connected: true, stats: { shakes: 0, hits: 0, fixes: 0, carried: 0, sabotages: 0, brake: null, tasks: 0, points: 0 },
@@ -291,6 +300,10 @@ export function createGame({ ship, config = {}, random = Math.random, stages = S
   /** One message from a phone. Unknown or out-of-turn messages are ignored. */
   function input(playerId, msg) {
     const p = players.get(playerId);
+    if (p && msg?.type === "suit") { // the suit colour: changed in the lobby only, locked once the host starts
+      if (phase === "lobby" && SUIT_NAMES.includes(msg.suit)) p.suit = msg.suit;
+      return;
+    }
     const team = p && teamOf(p);
     if (!p || !team || phase !== "running" || !msg) return;
     if (msg.type === "suspect") return suspect(p, team, msg.playerId);
@@ -352,7 +365,7 @@ export function createGame({ ship, config = {}, random = Math.random, stages = S
         { points: t.points, perPlayer: round1(perPlayer(t)), score: t.score, stages: { ...t.stages } },
       )),
       players: [...players.values()].map((p) => ({
-        id: p.id, name: p.name, team: p.team, x: p.x, y: p.y, aim: p.aim, carrying: p.carrying,
+        id: p.id, name: p.name, team: p.team, suit: p.suit, x: p.x, y: p.y, aim: p.aim, carrying: p.carrying,
         holding: p.holding, task: p.task, frozen: frozen(p), avatar: p.avatar, connected: p.connected, bot: p.bot, taps: p.stats.taps ?? 0,
       })),
     };
