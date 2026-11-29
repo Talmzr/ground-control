@@ -233,3 +233,11 @@ input {
 .hero { width: 100%; max-width: 380px; padding: 18px; display: flex; flex-direction: column; align-items: center; gap: 10px; background: var(--hull); color: var(--ink); border: 6px solid var(--ink); box-shadow: inset 6px 6px 0 var(--hull-hi), inset -6px -6px 0 var(--hull-lo); }
 .hero canvas.face { width: 120px; height: 152px; } /* the portrait, 60 x 76 at 2x */
 #draw-count { position: absolute; left: 0; right: 0; bottom: 28px; display: flex; justify-content: center; z-index: 2; }
+
+/* Fix plan A6-A8: the waiting bar, a slow pulse on what can be tapped, one instruction line per screen. */
+#wait { position: fixed; left: 0; right: 0; top: 0; z-index: 6; height: 8px; background: #22242e; pointer-events: none; }
+#wait i { display: block; height: 100%; width: 100%; background: #ffd57d; transition: width 0.1s linear; }
+#tip, .tip { margin: 0; padding: 6px 8px; width: 100%; text-align: center; font-weight: bold; font-size: 16px; letter-spacing: .04em; color: #ffd57d; background: #11121a; }
+@keyframes tap-pulse { 50% { filter: brightness(1.3) saturate(1.15); } }
+.big:not(:disabled):not(.grey), .suit { animation: tap-pulse 1.6s ease-in-out infinite; } /* under 1 flash a second */
+@media (prefers-reduced-motion: reduce) { .big, .suit { animation: none !important; } }

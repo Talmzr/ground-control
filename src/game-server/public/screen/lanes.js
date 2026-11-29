@@ -92,6 +92,8 @@ function launch({ ctx, team, lane, t }) {
 // ---------- 2 Voyage: the team's ship from inside, its stations and points ----------
 
 const VOYAGE_CAP = 180; // game.js CONFIG.caps.voyage
+const VOTE_S = 4; // game.js CONFIG.voteSeconds
+const BRAKE_S = 6; // game.js CONFIG.brakeSeconds
 const VIEW = { x: 70, y: -5, w: 1555 }; // the part of the ship's world shown (ship-map.json, nose to the right)
 const VK = LW / VIEW.w; // screen pixels per world unit
 const VTOP = 250; // where the ship starts on the lane
@@ -198,13 +200,13 @@ function landing(g) {
       text(ctx, team.votes[i], c.x, (SITES[id].y - 16) * X2 - 38, 4, "#ffffff");
     });
     text(ctx, "VOTE A SITE", 320, 140, 6, "#ffffff");
-    text(ctx, Math.max(0, Math.ceil(10 - team.stageTime)), 320, 210, 8, C.amber[1]);
+    text(ctx, Math.max(0, Math.ceil(VOTE_S - team.stageTime)), 320, 210, 8, C.amber[1]);
     return;
   }
 
   // Brake: from orbit down to the chosen site, under the chute and then on the engine.
   const size = team.crewCount || 1;
-  const p = clamp01(Math.max((team.stageTime - team.landingAt) / 12, team.braked / size) * 0.92);
+  const p = clamp01(Math.max((team.stageTime - team.landingAt) / BRAKE_S, team.braked / size) * 0.92);
   const goal = siteCentre(team.site ?? "plain");
   const x = 320 + (goal.x - 320) * p;
   const y = 300 + (goal.y - 60 - 300) * p; // y = the lander's feet

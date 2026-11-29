@@ -138,8 +138,16 @@ function onMessage(ws, raw) {
     let token = msg.token;
     if (!game.players.has(playerId)) {
       if (game.players.size >= MAX_PLAYERS) return send(ws, { type: "error", message: "The game is full" });
+      const old = playerId; // a phone that dropped in the lobby (the lobby forgets it) comes back with this game's token
       playerId = game.join(msg.name, { suit: msg.suit }).id;
-      token = randomUUID();
+      // Same game, same phone: keep its token and its face, so it is not asked for a new selfie (fix plan A10).
+      if (!old) token = randomUUID();
+      else if (selfies.has(old)) {
+        setPhoto(playerId, selfies.get(old));
+        selfies.delete(old);
+        for (const [key, id] of photoKeys) if (id === old) photoKeys.delete(key);
+        cloud?.deletePhotos(missionId, [old]); // no Blob copy left under the old id (it uses the raw photo from now on)
+      }
       tokens.set(token, playerId);
     }
     game.players.get(playerId).connected = true;

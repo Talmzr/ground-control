@@ -13,7 +13,8 @@ const store = {
   get: (k) => { try { return localStorage.getItem(`gc-${k}`); } catch { return null; } },
   set: (k, v) => { try { v == null ? localStorage.removeItem(`gc-${k}`) : localStorage.setItem(`gc-${k}`, v); } catch {} },
 };
-const CAPS = { draw: 15, launch: 15, voyage: 180, landing: 35 }; // game.js CONFIG.caps
+const CAPS = { draw: 15, launch: 15, voyage: 180, landing: 10 }; // game.js CONFIG.caps
+const VOTE = 4; // game.js CONFIG.voteSeconds (the brake takes the rest of the landing cap)
 const SITES = [
   { id: "ice", name: "ICE", perk: "Crater: 4 modules, not 5" },
   { id: "plain", name: "PLAIN", perk: "Flat: walk faster" },
@@ -185,18 +186,50 @@ function route() {
     return;
   }
   const team = myTeam();
+  waitBar(team);
   document.documentElement.style.setProperty("--team", team ? V.TEAM[team.id][0] : "#ee9234");
   $("frozen").hidden = !p.frozen;
   if (state.phase === "over") return showResult();
   if (!team || team.stage === "lobby") {
     show("lobby");
-    $("lobby-count").textContent = `${state.players.length} on board`;
+    $("lobby-count").textContent = `${state.players.length} on board · wait for the host to start`;
     renderSuits(p);
     return;
   }
   if (team.stage === "draw") return showDraw(team);
   show("game");
   updateGame(p, team);
+}
+
+/** A bar along the top that empties with the seconds left, on screens where this phone only waits (fix plan A6).
+ *  The lobby has none: the host starts the game by hand, so there is no time to count down. */
+function waitBar(team) {
+  let left = null;
+  let of = 1;
+  if (team && state.phase === "running") {
+    if (team.stage === "draw") [left, of] = [CAPS.draw - team.stageTime, CAPS.draw];
+    else if (team.stage === "landing") {
+      const waiting = team.landing === "touchdown" || acted === `${team.stage}|${team.landing}`; // voted or braked: wait for the rest
+      const end = team.landing === "vote" ? VOTE : CAPS.landing;
+      const from = team.landing === "vote" ? 0 : team.landing === "brake" ? team.landingAt : (touchdown?.at ?? team.landingAt);
+      if (waiting) [left, of] = [end - team.stageTime, end - from];
+    }
+  }
+  $("wait").hidden = left === null;
+  if (left !== null) $("wait").firstChild.style.width = `${clamp01(left / Math.max(0.1, of)) * 100}%`;
+}
+let acted = ""; // "landing|vote" once this phone voted, "landing|brake" once it braked
+
+/** One instruction line under the picture, on every game screen (fix plan A8). */
+function tipFor(team, stage, landing) {
+  if (stage === "launch") return tapMode ? "TAP AS FAST AS YOU CAN!" : "SHAKE YOUR PHONE!";
+  if (stage === "voyage") {
+    const stations = team.voyage?.stations ?? {};
+    return Object.values(stations).some((s) => s.broken) ? "ROOM ON FIRE: HOLD 2 S AT IT TO REPAIR" : "FOLLOW THE ARROW TO A ROOM, TAP START";
+  }
+  if (stage === "landing") return { vote: "VOTE WHERE TO LAND", brake: "TAP BRAKE WHEN THE BAR IS GREEN" }[landing] ?? "TOUCHING DOWN…";
+  if (stage === "base") return "CARRY MODULES TO THE PLOTS";
+  return "WATCH THE BIG SCREEN";
 }
 
 // ---------- lobby: the suit colour picker ----------
@@ -314,6 +347,8 @@ function updateGame(p, team) {
     controlsKey = key;
     buildControls(stage, landing, team);
   }
+  const tip = tipFor(team, stage, landing);
+  if ($("tip").textContent !== tip) $("tip").textContent = tip;
   if (stage === "landing" && landing === "vote") {
     document.querySelectorAll(".site").forEach((el, i) => (el.querySelector("i").textContent = `${team.votes[i]} votes`));
   }
@@ -407,6 +442,7 @@ function buildControls(stage, landing, team) {
   const box = $("controls");
   box.replaceChildren();
   for (const k of Object.keys(controls)) delete controls[k];
+  acted = "";
   Object.assign(joy, { x: 0, y: 0 });
   fixStart = null;
   const note = (text) => {
@@ -417,9 +453,14 @@ function buildControls(stage, landing, team) {
   };
 
   if (stage === "launch") {
-    // Only real shaking fuels (Yasen, 29 Nov: no tapping). A tap here just asks iOS for the motion sensor.
+    // Real shaking fuels. A phone that sends no shake in the first 4 s gets a TAP button instead (B4, that phone only).
+    // Until then a tap here just asks iOS for the motion sensor.
+    tapMode = false;
+    launchShakes = 0;
     const b = bigButton("SHAKE!", 5);
-    press(b, () => {});
+    press(b, () => tapMode && shake(TAP_POWER));
+    controls.launch = b;
+    launchStart = performance.now();
     b.onclick = armSensors; // iOS grants motion only from a click or touchend, never from a pointerdown
     box.append(b);
     note(`SENT ${tapsSent}`);
@@ -470,6 +511,7 @@ function buildControls(stage, landing, team) {
       b.insertAdjacentHTML("beforeend", `<span>${site.perk}</span><i>${team.votes[i]} votes</i>`);
       b.onclick = () => {
         send({ type: "vote", siteId: site.id });
+        acted = "landing|vote";
         document.querySelectorAll(".site").forEach((el) => el.classList.toggle("picked", el === b));
         buzz(20);
       };
@@ -479,6 +521,7 @@ function buildControls(stage, landing, team) {
     const b = bigButton("BRAKE", 7);
     press(b, () => {
       send({ type: "brake" });
+      acted = "landing|brake";
       b.disabled = true;
       b.replaceChildren(V.pxElement("BRAKED", 5));
       buzz(60);
@@ -491,6 +534,10 @@ function buildControls(stage, landing, team) {
   }
 }
 
+let tapMode = false; // B4: this phone sent no shake for 4 s, so it taps instead
+let launchStart = 0;
+let launchShakes = 0;
+const TAP_POWER = 0.5; // shortcut: a tap counts as a medium shake; tune after a test with a phone that can't shake
 let tapsSent = 0; // shown under the launch button: compare with the host page to find lost taps
 /** Debug line under the launch button: does this phone give motion at all, and how hard is the hardest shake so far (6 counts). */
 function showMotion() {
@@ -504,6 +551,7 @@ function showMotion() {
 function shake(power) {
   const sent = ws?.readyState === 1; // send() itself returns nothing useful
   send({ type: "shake", power });
+  launchShakes++;
   tapsSent += sent ? 1 : 0;
   const count = document.getElementById("taps-sent");
   if (count) count.textContent = `SENT ${tapsSent}${sent ? "" : " - NOT CONNECTED"}`;
@@ -529,6 +577,11 @@ function updateInput(dt, now) {
   if (!p || !team) return;
   const { stage } = stageKey();
   kick = Math.max(0, kick - dt * 4);
+  if (stage === "launch" && !tapMode && !launchShakes && controls.launch && now - launchStart >= 4000) {
+    tapMode = true;
+    controls.launch.replaceChildren(V.pxElement("TAP!", 5));
+    controls.launch.setAttribute("aria-label", "TAP!");
+  }
 
   if (local && (stage === "base" || stage === "voyage")) {
     const v = walkVector();
@@ -701,6 +754,7 @@ function openTask(room, seed) {
     feeds: clue.feeds.map((f) => ({ room: f.room, players: f.players.map((w) => ({ ...w, name: state.players.find((o) => o.id === w.id)?.name ?? "?" })) })),
   };
   const runner = createRunner(task, seed, link || feeds || null);
+  if (runner.game.tilt) box.prepend(Object.assign(document.createElement("p"), { className: "tip", textContent: "TILT TO DODGE" }));
   const ctx = canvas.getContext("2d");
   const point = (e) => {
     const r = canvas.getBoundingClientRect();
@@ -796,7 +850,7 @@ function onEvent(e) {
     flash(STAGE_NAMES[e.stage], translucent(V.TEAM[p.team][2]), "");
     touchdown = null;
   } else if (e.type === "touchdown") {
-    touchdown = e;
+    touchdown = { ...e, at: myTeam()?.stageTime };
     flash(e.soft ? "SOFT LANDING" : "HARD LANDING", translucent(e.soft ? "#436633" : "#8a2926"));
     buzz(e.soft ? 80 : [200, 80, 200]);
   } else if (e.type === "verdict") {
@@ -911,7 +965,9 @@ function showResult() {
   hero.className = "hero";
   const face = V.portraitElement(p, 2);
   face.className = "face";
-  hero.append(face, V.pxElement(p.name, 3, "#ffe14d"), V.pxElement(heroTitle(result, p), 3, "#ffffff"));
+  const mine = result.podium.find((t) => t.team === p.team);
+  hero.append(face, V.pxElement(p.name, 3, "#ffe14d"), V.pxElement(heroTitle(result, p), 3, "#ffffff"),
+    V.pxElement(`YOU ${p.points ?? 0} POINTS`, 2), V.pxElement(`TEAM ${mine?.points ?? 0} POINTS`, 2)); // fix plan A9
   el.replaceChildren(
     V.pxElement("MISSION OVER", 4),
     podium,
