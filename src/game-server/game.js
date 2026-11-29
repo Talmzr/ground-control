@@ -6,14 +6,14 @@ export { SITES, barPosition } from "./stages/landing.js";
 
 export const CONFIG = {
   teams: ["red", "blue", "green"],
-  total: 330, // the whole game, seconds: 15 + 30 + 180 + 35 + 70; Mars gets whatever the voyage saves
+  total: 330, // the whole game, seconds: 15 + 15 + 180 + 35 + 85 (Mars runs until the end)
   // Every stage runs its full cap for every team (Yasen, 29 Nov): all teams launch, land and reach Mars together.
-  caps: { draw: 15, launch: 30, voyage: 180, landing: 35 }, // base runs until the game ends
-  shakesToFill: 45, // full-power shakes per player; a team needs this x its size, so each player shakes about the same
+  caps: { draw: 15, launch: 15, voyage: 180, landing: 35 }, // base runs until the game ends (launch 30 -> 15, Yasen 29 Nov)
+  shakesToFill: 22, // full-power shakes per player (45 with a 30 s launch; halved for 15 s); a team needs this x its size, so each player shakes about the same
   // Score out of 500 (Yasen, 29 Nov): each stage is worth a maximum, weighted by its length. The best team in a stage
   // gets the whole maximum, the others their share of it (their measure / the best measure; stages/*.js `share`).
   // Banked, rounded, when the stage ends for every team. Raw points (team.points) are only the live measure.
-  stageMax: { launch: 50, voyage: 300, landing: 50, base: 100 },
+  stageMax: { launch: 25, voyage: 300, landing: 50, base: 125 },
   shakeRate: 12, // counted shakes a second per phone, on average (stages/launch.js)
   shakeBurst: 4, // shakes a phone may send at once and still have all counted (network bunching)
   asteroidEvery: 1.2, // the gun console's rocks (stages/voyage.js)

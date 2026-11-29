@@ -69,7 +69,7 @@ test("30 bots play a whole game: every team builds its base inside the 330 s gam
 });
 
 test("sabotage drains fuel, then needs 20 seconds to recharge; crew cannot sabotage", () => {
-  const { game } = lobby(12, 1, MOLES);
+  const { game } = lobby(12, 1, { ...MOLES, caps: { launch: 30 } }); // a launch long enough for the 20 s recharge
   game.start();
   game.tick(15.1); // through the team draw
   const mole = [...game.players.values()].find((p) => p.mole);
@@ -192,7 +192,7 @@ function shakeFull(game, team) {
   return shakes;
 }
 
-test("launch: fastest full tank gets the whole 50, a slower one fastest/its time, an unfilled one half its fill", () => {
+test("launch: fastest full tank gets the whole 25, a slower one fastest/its time, an unfilled one half its fill", () => {
   const { game } = lobby(9);
   game.start();
   game.tick(15.1); // the draw is over: everyone is in launch
@@ -205,14 +205,14 @@ test("launch: fastest full tank gets the whole 50, a slower one fastest/its time
   green.fuel = 60; // never fills
   for (let i = 0; i < 400 && green.stage === "launch"; i++) game.tick(0.1);
   assert.ok(game.teams.every((t) => t.stage === "voyage" && t.stageTime < 0.1), "all teams lift off together");
-  assert.deepEqual([blue.stages.launch, red.stages.launch, green.stages.launch], [50, Math.round(50 * blue.fillTime / red.fillTime), 15]);
+  assert.deepEqual([blue.stages.launch, red.stages.launch, green.stages.launch], [25, Math.round(25 * blue.fillTime / red.fillTime), 8]); // 60 % full: 0.3 x 25 = 7.5
   assert.deepEqual(game.teams.map((t) => t.score), game.teams.map((t) => t.stages.launch));
 });
 
 test("stage share: best team gets the maximum, others measure / best; a best of 0 gives everyone 0", () => {
   const { game } = lobby(4, 1, { teams: ["red", "blue"] }); // 2 a team
   game.start();
-  for (let i = 0; i < 452; i++) game.tick(0.1); // draw + launch: nobody shook, so launch banks 0 for both
+  for (let i = 0; i < 302; i++) game.tick(0.1); // draw + launch (15 + 15 s): nobody shook, so launch banks 0 for both
   const [red, blue] = game.teams;
   assert.deepEqual([red.stages.launch, blue.stages.launch], [0, 0]);
   assert.equal(red.stage, "voyage");
@@ -248,7 +248,7 @@ test("the winner has the highest score out of 500; the podium shows it per stage
 test("landing runs its full 35 s for every team; its 50 are shared by brake accuracy", () => {
   const { game } = lobby(2, 1, { teams: ["red", "blue"] });
   game.start();
-  for (let i = 0; i < 2252; i++) game.tick(0.1); // draw, launch and voyage (225 s): nobody did anything
+  for (let i = 0; i < 2200 && game.teams[0].stage !== "landing"; i++) game.tick(0.1); // draw, launch and voyage (210 s): nobody did anything
   const [red, blue] = game.teams;
   assert.ok(game.teams.every((t) => t.stage === "landing"));
   const pilot = (team) => [...game.players.values()].find((p) => p.team === team.id);

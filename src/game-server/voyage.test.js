@@ -125,7 +125,7 @@ test("voyage: gun console has two seats; rocks only while someone shoots; +2 a h
 test("voyage: points have no ceiling; 6, 30 and 120 bots play a whole game on time", () => {
   for (const n of [6, 30, 120]) {
     const random = seeded(n);
-    const game = createGame({ ship, random, stages: STAGES, config: { total: 330, shakesToFill: 45, caps: { launch: 30, landing: 35 } } });
+    const game = createGame({ ship, random, stages: STAGES, config: { total: 330, shakesToFill: 22, caps: { launch: 15, landing: 35 } } });
     for (let i = 0; i < n; i++) game.join(`bot${i}`, { bot: true });
     const bots = createBots(game, ship, random);
     game.start();

@@ -139,7 +139,7 @@ while (team().stage === "launch" && Date.now() < shakeUntil) {
   await sleep(60);
 }
 const shakeSecs = ((Date.now() - globalThis.t0) / 1000).toFixed(1);
-check(`shake: a full tank is timed, and the launch banks 50 of 50 for the only team`, events.some((e) => e.type === "fueled") && events.some((e) => e.type === "stageScore" && e.stage === "launch" && e.score === 50), JSON.stringify(events.filter((e) => e.type === "stageScore")));
+check(`shake: a full tank is timed, and the launch banks 25 of 25 for the only team`, events.some((e) => e.type === "fueled") && events.some((e) => e.type === "stageScore" && e.stage === "launch" && e.score === 25), JSON.stringify(events.filter((e) => e.type === "stageScore")));
 check(`shake: motion readings fuel the rocket (${virtual ? "browser sensor pipeline" : "synthetic events only"})`, team().fuel > fuel0 + 20 || team().stage === "voyage", `fuel ${fuel0.toFixed(0)} -> ${team().fuel.toFixed(0)}, stage ${team().stage}, after ${shakeSecs} s of shaking alone`);
 await shot("2-after-shake");
 const voyageOn = () => team()?.stage === "voyage";
