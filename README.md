@@ -1,10 +1,23 @@
 # Ground Control
 
-A whole room flies one space mission on their phones: selfie → your face on your character → launch from Earth → tasks on the ship's voyage → land on Mars → build a base. Three random teams race in three lanes on the big screen, each hiding one mole; the team with the most points wins. Phones only, plus one big screen on the projector.
+A whole room flies one space mission on their phones: selfie → your face on your character → launch from Earth → tasks on the ship's voyage → land on Mars → build a base. Three random teams race in three lanes on the big screen; each stage pays up to a fixed share of 500 points, by points per player, so team size gives no advantage (moles are switched off for now). Phones only, plus one big screen on the projector.
 
 Cloud Computing group project (IE, Segovia): Tal Mizrahi, Yasen Dzhenkov.
 
 **Start here: [docs/CONTEXT.md](docs/CONTEXT.md)** (decisions so far), then [docs/GAME.md](docs/GAME.md) (how the game plays) and [docs/PLAN.md](docs/PLAN.md) (stages, architecture, event-driven parts, message contract, tasks). Handout: [docs/HANDOUT.md](docs/HANDOUT.md).
+
+## How to run it
+
+**Play the live version:** open `/screen/` on the big screen and `/play/` on the phones at our Azure address (on the deck's demo slide). Starting a game needs the host key: ask us.
+
+**On your own laptop** (needs Docker; no Azure, no key):
+```
+git clone https://github.com/yasendzhenkov/ground-control && cd ground-control/src/game-server
+docker build -t ground-control . && docker run --rm -p 8080:8080 ground-control
+```
+Then open http://localhost:8080/screen/ (big screen), http://localhost:8080/host/ (Start, Add bots, Reset) and http://localhost:8080/play. Without Docker: `npm ci && node server.js` in the same folder (Node 24). Phones over plain http get no camera, shake or tilt (iOS allows them only on https), so locally play with bots, or arrow keys on a laptop. Selfie faces and the director need the Azure functions; without them the game still runs.
+
+**Your own copy in Azure:** follow [infra/README.md](infra/README.md): `az login`, fill `terraform.tfvars`, set a host key, `./up.sh`; `./down.sh` removes it all.
 
 Layout (from the handout): `infra/` Terraform · `src/<component>/` one folder per component · `docs/` diagram, evidence, plan.
 
