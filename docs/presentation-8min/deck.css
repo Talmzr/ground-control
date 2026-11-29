@@ -1,0 +1,119 @@
+section {
+  padding: 128px;
+  background: #14131C;
+  color: #F4EFE6;
+  font-family: 'Inter', Arial, sans-serif;
+}
+h1, h2, h3 { font-family: 'Space Grotesk', Arial, sans-serif; font-weight: 700; }
+h1 { font-size: 120px; line-height: 1.05; }
+h2 { font-size: 72px; line-height: 1.1; margin-bottom: 48px; }
+h3 { font-size: 44px; line-height: 1.15; }
+.eyebrow {
+  font-family: 'Silkscreen', 'Courier New', monospace;
+  font-size: 24px; letter-spacing: 3px; color: #F5A83B; margin-bottom: 20px;
+}
+.lead { font-size: 44px; line-height: 1.3; color: #F4EFE6; }
+.body { font-size: 32px; line-height: 1.4; color: #C9C4D4; }
+.small { font-size: 24px; line-height: 1.35; color: #C9C4D4; }
+.col { width: 1000px; }
+
+/* Pictures: the game's own pixel art */
+.bleed { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; object-fit: cover; animation: drift 9s ease-out both; }
+.veil { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: #14131C; opacity: 0.72; }
+.veil-heavy { opacity: 0.9; }
+.scene { position: absolute; left: 1232px; top: 0; width: 688px; height: 1080px; object-fit: cover; animation: drift 9s ease-out both; }
+.fade-edge { position: absolute; left: 1232px; top: 0; width: 260px; height: 1080px; background: linear-gradient(90deg, #14131C, #14131C00); }
+
+/* Arrival: each part rises in turn */
+.a { animation: rise 0.5s ease-out both; animation-delay: calc(var(--i) * 120ms); }
+@keyframes rise { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: translateY(0px); } }
+@keyframes drift { from { transform: scale(1.08); } to { transform: scale(1); } }
+
+/* Cover */
+.cover-title { margin-top: 300px; }
+.cover-sub { margin-top: 28px; width: 1100px; }
+.cover-names { margin-top: 56px; }
+
+/* The map */
+.map { position: relative; width: 1664px; height: 640px; }
+.map-lines { position: absolute; left: 0; top: 0; width: 1664px; height: 640px; }
+.node {
+  position: absolute; box-sizing: border-box; padding: 14px 18px;
+  background: #1E1D2B; border: 3px solid #F5A83B; border-radius: 12px;
+}
+.node-event { border-color: #62C6E8; }
+.node-plain { border-color: #5A5870; }
+.node .node-title { font-family: 'Space Grotesk', Arial, sans-serif; font-weight: 700; font-size: 30px; line-height: 1.2; color: #F4EFE6; }
+.node .node-sub { font-size: 24px; line-height: 1.3; color: #C9C4D4; }
+.pill {
+  position: absolute; box-sizing: border-box; padding: 6px 14px; border-radius: 22px;
+  background: #14131C; border: 2px solid #5A5870;
+  font-family: 'Silkscreen', 'Courier New', monospace; font-size: 24px; line-height: 1.2; color: #F4EFE6; white-space: nowrap;
+}
+
+/* The requirements table */
+.proof-table { width: 1664px; font-size: 28px; color: #F4EFE6; }
+.proof-table .ask { color: #F5A83B; }
+
+/* Decisions */
+.card { box-sizing: border-box; width: 1000px; padding: 28px 32px; background: #1E1D2B; border-left: 8px solid #F5A83B; border-radius: 12px; margin-bottom: 32px; }
+.card-change { border-left-color: #62C6E8; }
+.card .card-tag { font-family: 'Silkscreen', 'Courier New', monospace; font-size: 24px; letter-spacing: 3px; color: #F5A83B; margin-bottom: 8px; }
+.card-change .card-tag { color: #62C6E8; }
+.card .card-text { font-size: 28px; line-height: 1.35; color: #C9C4D4; margin-top: 10px; }
+
+/* Cost */
+.stats { display: flex; gap: 32px; width: 1000px; margin-bottom: 48px; }
+.stat { box-sizing: border-box; flex: 1; padding: 24px; background: #1E1D2B; border-radius: 12px; }
+.stat .stat-num { font-family: 'Space Grotesk', Arial, sans-serif; font-weight: 700; font-size: 72px; line-height: 1.1; color: #F5A83B; }
+.stat .stat-label { font-size: 24px; line-height: 1.35; color: #C9C4D4; margin-top: 8px; }
+.gap { margin-top: 20px; }
+
+/* Service slides: what / why / how it connects */
+.svc { display: flex; gap: 28px; width: 1664px; }
+.svc .card { flex: 1; width: auto; margin-bottom: 0; }
+.card-plain { border-left-color: #5A5870; }
+.card-plain .card-tag { color: #C9C4D4; }
+.not { width: 1664px; margin-top: 36px; }
+.not b { color: #F5A83B; font-weight: 600; }
+
+/* The trace: one selfie, step by step */
+.trace { display: flex; gap: 14px; width: 1664px; align-items: stretch; }
+.step { flex: 1; box-sizing: border-box; padding: 18px 16px; background: #1E1D2B; border-top: 6px solid #F5A83B; border-radius: 10px; }
+.step-event { border-top-color: #62C6E8; }
+.step .step-n { font-family: 'Silkscreen', 'Courier New', monospace; font-size: 22px; color: #F5A83B; }
+.step-event .step-n { color: #62C6E8; }
+.step .step-who { font-family: 'Space Grotesk', Arial, sans-serif; font-weight: 700; font-size: 26px; line-height: 1.2; margin-top: 8px; }
+.step .step-what { font-size: 22px; line-height: 1.3; color: #C9C4D4; margin-top: 8px; }
+
+/* How the game works: four stages, points bars grow in */
+.stages { display: flex; gap: 20px; width: 1664px; }
+.stage { flex: 1; box-sizing: border-box; padding: 18px 20px; background: #1E1D2B; border-top: 6px solid #F5A83B; border-radius: 10px; }
+.stage .step-n { font-family: 'Silkscreen', 'Courier New', monospace; font-size: 22px; color: #F5A83B; }
+.stage .step-who { font-family: 'Space Grotesk', Arial, sans-serif; font-weight: 700; font-size: 30px; line-height: 1.2; margin-top: 8px; }
+.stage .step-what { font-size: 24px; line-height: 1.3; color: #C9C4D4; margin-top: 6px; min-height: 62px; }
+.bar { height: 14px; background: #2A2938; border-radius: 7px; margin-top: 16px; overflow: hidden; }
+.bar i { display: block; height: 100%; width: var(--w); background: #F5A83B; animation: grow 1.4s ease-out both; animation-delay: calc(var(--i) * 150ms + 500ms); }
+.stage-pts { font-family: 'Space Grotesk', Arial, sans-serif; font-weight: 700; font-size: 34px; color: #F5A83B; margin-top: 10px; }
+.astros { display: block; width: 800px; height: auto; margin-top: 20px; image-rendering: pixelated; }
+.astros.a { animation: rise 0.5s ease-out both, bob 2.4s ease-in-out 1.5s infinite; animation-delay: calc(var(--i) * 120ms), 1.5s; }
+@keyframes grow { from { width: 0; } }
+@keyframes bob { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-8px); } }
+
+/* The selfie trace: a highlight walks along the steps, over and over */
+.trace .step.a { animation: rise 0.5s ease-out both, walk 5.6s ease-in-out infinite; animation-delay: calc(var(--i) * 120ms), calc(var(--i) * 0.8s); }
+@keyframes walk { 0%, 16%, 100% { background: #1E1D2B; } 6% { background: #34324A; } }
+
+/* Service cards breathe gently once they have arrived */
+.svc .card.a { animation: rise 0.5s ease-out both, lift 4s ease-in-out infinite; animation-delay: calc(var(--i) * 120ms), calc(var(--i) * 0.7s + 1s); }
+@keyframes lift { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-5px); } }
+
+/* 8-minute deck: join code and live cues */
+.join-qr { position: absolute; left: 1372px; top: 300px; box-sizing: border-box; width: 420px; height: 420px; padding: 18px; background: #FFFFFF; border-radius: 16px; }
+.join-qr .qr { width: 384px; height: 384px; display: block; }
+.join-qr.a { animation: rise 0.5s ease-out both, pulse 2.2s ease-in-out 1.2s infinite; animation-delay: calc(var(--i) * 120ms), 1.2s; }
+@keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+.cover-sub { width: 1000px; }
+.live-steps { margin-top: 56px; width: 1300px; }
+.live-step { font-size: 36px; line-height: 1.3; color: #C9C4D4; margin-bottom: 22px; padding-left: 24px; border-left: 6px solid #62C6E8; }
+.live-step b { display: block; font-family: 'Space Grotesk', Arial, sans-serif; font-weight: 700; color: #F4EFE6; }

@@ -8,11 +8,9 @@
 <div class="card a" style="--i:3"><p class="card-tag">16 narrow grants</p><p class="card-text">Each grant is one role on one queue or folder. The avatar function cannot read results; debrief cannot touch selfies.</p></div>
 <div class="card card-plain a" style="--i:4"><p class="card-tag">One secret</p><p class="card-text">The host key that starts a game. It lives in the container’s settings, set at deploy time, never in the repository.</p></div>
 </div>
-<aside>Security. There are no keys in our code, and none in Azure either.
+<aside>Security. No keys anywhere.
 
-Every part has its own managed identity: the game server and each of the three functions. Azure signs them in.
+Each part has its own managed identity, four in total, with sixteen narrow grants. The avatar function cannot read results. Debrief cannot touch your selfie.
 
-Each identity gets only what it needs. Sixteen grants, each one role on one queue or one folder. The avatar function cannot read the results. Debrief cannot touch your selfie.
-
-The one secret we have is the host key, the password to start a game. It is set when we deploy, never written in the repository.</aside>
+Our one secret, the host key, is set at deploy time, never in the repository.</aside>
 </section>

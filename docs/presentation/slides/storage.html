@@ -6,11 +6,9 @@
 <div class="card a" style="--i:2"><p class="card-tag">selfies</p><p class="card-text">Raw photo in, face out. Deleted as soon as the game holds the face. A rule deletes anything older than a day, in case the server stops mid-game.</p></div>
 <div class="card a" style="--i:3"><p class="card-tag">results</p><p class="card-text">One file per finished game: teams, points, awards. Written by debrief. Writing it twice gives the same file, so a retry is safe.</p></div>
 <p class="body col a" style="--i:4">The same storage account holds the queues. One managed service does both jobs.</p>
-<aside>State. We keep it in Blob Storage, a managed store. Two folders.
+<aside>State lives in Blob Storage. Two folders, no database.
 
-Selfies: the photo comes in, the face goes out, and both are deleted as soon as the game has the face. If the server ever stops in the middle, a rule deletes anything older than a day. We do not keep your face.
+Selfies are deleted as soon as the game has your face, and a rule clears anything older than a day.
 
-Results: one file per finished game. If debrief runs twice on the same message, it writes the same file. So a retry is always safe.
-
-And the queues live in the same storage account. One service, two jobs.</aside>
+Results: one file per game. Writing it twice gives the same file, so a retry is safe.</aside>
 </section>

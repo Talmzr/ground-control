@@ -37,17 +37,13 @@
 <p class="pill a" style="--i:6; left:1500px; top:124px">Event Grid</p>
 <p class="pill a" style="--i:6; left:1050px; top:306px">queues</p>
 </div>
-<aside>This is how it all connects.
+<aside>Here is how it all connects.
 
-On the left: your phones and this screen. Only a browser.
+On the left, your phones and this screen. Only a browser.
 
-In the middle: the game server. One container, on Azure Container Apps. This is where the computing happens. The whole live game sits in its memory, and it talks to every phone ten times a second. When nobody plays, it scales to zero.
+In the middle, the game server: one container on Azure Container Apps. The whole live game sits in its memory, and it talks to every phone ten times a second.
 
-Above it: our own registry, with our own Docker image.
+On the right, three small functions. They sleep until something happens, and they talk to the server through queues.
 
-On the right: three small functions. They sleep until something happens. A new selfie lands in Blob Storage, Event Grid notices, and the avatar function makes your game face. During a game, the director decides which room on which ship breaks down. When a game ends, debrief saves the result as a file.
-
-They talk through queues. Nothing here waits for a person.
-
-And at the bottom: one command builds all of it, and one command removes it.</aside>
+And one command builds all of it.</aside>
 </section>

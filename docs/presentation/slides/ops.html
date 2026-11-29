@@ -6,11 +6,9 @@
 <div class="card a" style="--i:2"><p class="card-tag">Terraform</p><p class="card-text">Every resource is in code in our repository. up.sh builds the image, pushes it and creates everything; down.sh deletes it all.</p></div>
 <div class="card a" style="--i:3"><p class="card-tag">Log Analytics + Application Insights</p><p class="card-text">Logs from the container and the functions in one place, kept 30 days. That is how we found a function that could not reach its storage.</p></div>
 <div class="card card-plain a" style="--i:4"><p class="card-tag">Budget alarm + tests</p><p class="card-text">Azure emails us before money runs out. GitHub runs our tests on every push.</p></div>
-<aside>How we build it and how we watch it.
+<aside>Everything is Terraform. One script builds it, one deletes it.
 
-Terraform: every resource is code in our repository. One script builds the image, pushes it and creates everything. Another deletes it all. That is why we can switch it off without fear.
+Logs from the container and the functions land in one place. That is how we found a function that could not reach its storage.
 
-Log Analytics and Application Insights: logs from the container and the functions, in one place. That is how we found a function that could not reach its own storage, and fixed it.
-
-And a budget alarm on the resource group, plus tests on every push.</aside>
+A budget alarm watches the money, and GitHub runs our tests on every push.</aside>
 </section>

@@ -10,11 +10,9 @@
 <tr><td class="ask">debrief</td><td>“game over” message</td><td>saves the result as one file in Blob Storage</td></tr>
 </table>
 <p class="body not a" style="--i:3"><b>Why queues:</b> the game never waits for a function. A failed message is retried 5 times, then kept in a side queue. <b>Why Event Grid:</b> Blob Storage tells us about a new photo; nothing has to keep checking.</p>
-<aside>Events. Three small functions on Azure Functions. They sleep until something happens.
+<aside>Three functions.
 
-Avatar wakes on a new photo. The director wakes every ten seconds, when the game sends it a summary. It decides which room on which ship breaks down, and the team in the lead gets more trouble. Debrief wakes when the game ends and saves the result.
+Avatar wakes on a new photo. The director gets a summary every ten seconds and decides which room breaks. The leading team gets more trouble. Debrief saves the result when the game ends.
 
-Why queues between them? The game never waits for a function. If a function fails, the message is tried five times, then kept aside. The game goes on.
-
-Why Event Grid? Storage tells us a photo arrived. Nothing has to keep asking.</aside>
+Why queues? The game never waits. A failed message is tried five times, then set aside, and the game goes on.</aside>
 </section>

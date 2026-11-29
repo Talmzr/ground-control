@@ -9,11 +9,9 @@
 <div class="card card-plain a" style="--i:4"><p class="card-tag">How it connects</p><p class="card-text">Pulls its image with its own identity, no password. Writes selfies to Blob Storage. Talks to the functions only through queues.</p></div>
 </div>
 <p class="body not a" style="--i:5"><b>Not Functions:</b> a function cannot hold a live game open. <b>Not a VM:</b> it would bill all night. <b>Not Kubernetes:</b> too much to run for one container.</p>
-<aside>Compute. This is where the real computing happens.
+<aside>Compute. Our game server is built from our own Dockerfile, kept in our own registry, and run by Container Apps.
 
-What it is: our game server, built from our own Dockerfile. The image sits in our own container registry, and Azure Container Apps runs it.
+Why? A game needs a connection that stays open to every phone. Container Apps gives us that, and it scales to zero when nobody plays.
 
-Why: a game needs a connection that stays open to every phone, ten updates a second. Container Apps gives us that, and it goes to zero when nobody plays. We never patch a server.
-
-Why not the others? A function cannot hold a game open. A virtual machine would bill all night. Kubernetes is far too much to run for one container.</aside>
+A function cannot hold a game open. A VM would bill all night. Kubernetes is too much for one container.</aside>
 </section>

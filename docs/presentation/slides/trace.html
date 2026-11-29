@@ -13,21 +13,9 @@
 <div class="step a" style="--i:8"><p class="step-n">7</p><p class="step-who">Every screen</p><p class="step-what">your face appears in the game; the photos are deleted</p></div>
 </div>
 <p class="body not a" style="--i:9">Amber steps run all game. Blue steps exist only for this one photo, then cost nothing.</p>
-<aside>Let me follow one thing through the whole system: your selfie.
+<aside>Let's follow one thing: your selfie.
 
-One. Your phone takes the photo and sends it to the game server.
+Your phone sends it to the game server. It lands in Blob Storage. Event Grid sees the new file and drops a message in a queue. That wakes the avatar function, which cuts out your face. "Ready" goes back through another queue, and your face is on every screen.
 
-Two. The game server, our container, checks it and saves it.
-
-Three. It lands in Blob Storage.
-
-Four. Event Grid notices a new file and puts a message in a queue. Nobody calls anybody.
-
-Five. That message wakes the avatar function. It cuts your face out at 256 pixels.
-
-Six. It sends “ready” back through another queue.
-
-Seven. Your face is in the game, on every screen. And both photos are deleted.
-
-On Azure we measured about three seconds for this. The blue part only runs for your photo. The rest of the time it costs nothing.</aside>
+Then both photos are deleted. About three seconds.</aside>
 </section>
