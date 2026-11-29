@@ -11,10 +11,9 @@ export const CONFIG = {
   // Every stage runs its full cap for every team (Yasen, 29 Nov): all teams launch, land and reach Mars together.
   caps: { draw: 15, launch: 15, voyage: 180, landing: 35 }, // base runs until the game ends (launch 30 -> 15, Yasen 29 Nov)
   shakesToFill: 22, // full-power shakes per player (45 with a 30 s launch; halved for 15 s); a team needs this x its size, so each player shakes about the same
-  // Score out of 500 (Yasen, 29 Nov): each stage is worth a maximum, weighted by its length. The best team in a stage
-  // gets the whole maximum, the others their share of it (their measure / the best measure; stages/*.js `share`).
-  // Banked, rounded, when the stage ends for every team. Raw points (team.points) are only the live measure.
-  stageMax: { launch: 25, voyage: 300, landing: 50, base: 125 },
+  // Points (Tal, 29 Nov): no caps anywhere; the team with the most points wins.
+  launchPoints: [50, 40, 30], // launch: 1st, 2nd, 3rd full tank (tanks never filled rank after, by fuel)
+  landingPoints: { light: 5, bright: 10 }, // landing: each player's own brake adds this to the team (red: 0)
   shakeRate: 12, // counted shakes a second per phone, on average (stages/launch.js)
   shakeBurst: 4, // shakes a phone may send at once and still have all counted (network bunching)
   asteroidEvery: 1.2, // the gun console's rocks (stages/voyage.js)
@@ -25,14 +24,14 @@ export const CONFIG = {
   voteSeconds: 10,
   brakeSeconds: 12,
   barPeriod: 1.6,
-  softLanding: 0.55,
+  softLanding: 0.55, // brake accuracy at the edge of the light green zone (a team average this high = soft landing)
+  perfectLanding: 0.9, // brake accuracy at the edge of the bright green zone in the middle
   moles: false, // switched off for now (Yasen, 29 Nov: a later feature); the director's room breaks stay
   moleMinTeam: 4,
   sabotageCooldown: 20,
   freezeSeconds: 5,
   boostSeconds: 5,
-  // The winner is the team with the highest banked score (stageMax above).
-  placePoints: [], // "base built" pays no raw points any more (the score out of 500 replaced it); the event stays
+  placePoints: [], // "base built" pays no points; the event stays
   placeStages: [], // stages that pay placePoints on leaving: none, since every team leaves every stage at the same time
   // Mars base (stages/mars.js, docs/design/mars-tasks.md). Numbers are starting points to tune in play.
   mars: {
@@ -98,7 +97,7 @@ export function createGame({ ship, config = {}, random = Math.random, stages = S
   const makeTeam = (id) => Object.assign(
     { id, stage: "lobby", stageTime: 0, finish: null, verdictAt: null, boostUntil: 0 },
     ...stages.map((s) => s.fields?.() ?? {}),
-    { points: 0, pointsIn: {}, score: 0, stages: {} }, // raw points; raw points on entering each stage; banked score out of 500, per stage
+    { points: 0, pointsIn: {}, stages: {} }, // the team's points; points on entering each stage; points earned in each stage (podium)
   );
   const teams = cfg.teams.map(makeTeam);
   const placed = {}; // stage -> how many teams have left it, for the placing points
@@ -204,28 +203,13 @@ export function createGame({ ship, config = {}, random = Math.random, stages = S
     stageOf(team)?.place?.(g, p, team, index);
   }
 
-  /** Each team's share (0..1) of a stage's maximum: measure / best measure, or the stage's own `share`. */
-  function shares(stageId) {
-    const st = byId[stageId];
-    if (st?.share) return teams.map((t) => st.share(t, teams, g));
-    const measure = teams.map((t) => Math.max(0, st?.measure?.(t, g) ?? 0));
-    const best = Math.max(...measure);
-    return measure.map((m) => (best > 0 ? m / best : 0));
-  }
-
-  /** Banks a finished stage's score for every team, once. */
-  function bank(stageId) {
-    const max = cfg.stageMax[stageId];
-    if (!max || teams.some((t) => stageId in t.stages)) return;
-    shares(stageId).forEach((share, i) => {
-      const team = teams[i];
-      team.stages[stageId] = Math.round(max * share);
-      team.score += team.stages[stageId];
-      emit("stageScore", { team: team.id, stage: stageId, score: team.stages[stageId], max });
-    });
+  /** The points a team earned in its current stage, kept for the podium (no caps: it only adds up). */
+  function record(team) {
+    if (team.stage in team.pointsIn) team.stages[team.stage] = team.points - team.pointsIn[team.stage];
   }
 
   function setStage(team, stage) {
+    record(team);
     const from = team.stage;
     if (cfg.placeStages.includes(from)) {
       const place = (placed[from] = (placed[from] ?? 0) + 1);
@@ -235,7 +219,7 @@ export function createGame({ ship, config = {}, random = Math.random, stages = S
     }
     team.stage = stage;
     team.stageTime = 0;
-    team.pointsIn[stage] = team.points; // stages measure their own points from here (banked in the same tick they end)
+    team.pointsIn[stage] = team.points;
     const crew = members(team);
     stageOf(team)?.enter?.(g, team, crew);
     if (stage === "done") {
@@ -252,18 +236,15 @@ export function createGame({ ship, config = {}, random = Math.random, stages = S
   function tick(dt) {
     if (phase !== "running") return;
     clock += dt;
-    const left = new Set();
     for (const team of teams) {
       if (team.stage === "done") continue;
       team.stageTime += dt;
       const late = team.stageTime >= cfg.caps[team.stage]; // a stage without a cap runs until the game ends
       const finished = team.stage === "draw" ? late : stageOf(team).tick(g, team, dt, late);
-      if (finished) left.add(team.stage), setStage(team, ORDER[ORDER.indexOf(team.stage) + 1]);
+      if (finished) setStage(team, ORDER[ORDER.indexOf(team.stage) + 1]);
     }
-    // All teams leave a stage in the same tick (fixed caps); bank it once nobody is left in it.
-    for (const id of left) if (!teams.some((t) => t.stage === id)) bank(id);
     if (clock >= cfg.total || teams.every((t) => t.stage === "done")) {
-      for (const st of stages) if (teams.some((t) => t.stage === st.id)) bank(st.id); // Mars runs until the end
+      teams.forEach(record); // Mars runs until the end
       phase = "over";
       emit("over", { result: result() });
     }
@@ -333,19 +314,18 @@ export function createGame({ ship, config = {}, random = Math.random, stages = S
     if (phase === "lobby") players.delete(playerId);
   }
 
-  /** A team's points divided by its size (bots and dropped players count), so a big team has no advantage. */
+  /** A team's points divided by its size: shown for information and used by the director; the winner is by total points. */
   const perPlayer = (team) => team.points / Math.max(1, members(team).length);
   const round1 = (v) => Math.round(v * 10) / 10;
-  const maxScore = stages.reduce((sum, st) => sum + (cfg.stageMax[st.id] ?? 0), 0); // 500 with all four stages
 
   /** Podium, moles and awards. Only sent when the game is over. */
   function result() {
-    // The highest banked score wins; on a tie, the team that finished first, then the one further along.
-    const order = [...teams].sort((a, b) => b.score - a.score || (a.finish ?? Infinity) - (b.finish ?? Infinity) || progress(b) - progress(a));
+    // The most points wins (Tal, 29 Nov); on a tie, the team that finished first, then the one further along.
+    const order = [...teams].sort((a, b) => b.points - a.points || (a.finish ?? Infinity) - (b.finish ?? Infinity) || progress(b) - progress(a));
     const all = [...players.values()];
     const top = (key) => all.filter((p) => p.stats[key] > 0).sort((a, b) => b.stats[key] - a.stats[key])[0]?.id ?? null;
     return {
-      podium: order.map((t, i) => ({ team: t.id, place: i + 1, finish: t.finish, progress: progress(t), points: t.points, players: members(t).length, perPlayer: round1(perPlayer(t)), score: t.score, max: maxScore, stages: { ...t.stages } })),
+      podium: order.map((t, i) => ({ team: t.id, place: i + 1, finish: t.finish, progress: progress(t), points: t.points, players: members(t).length, perPlayer: round1(perPlayer(t)), stages: { ...t.stages } })),
       moles: all.filter((p) => p.mole).map((p) => ({
         playerId: p.id, name: p.name, team: p.team, forTeam: p.forTeam, sabotages: p.stats.sabotages,
         caught: p.moleOff, caughtBy: p.caughtBy ?? null,
@@ -358,11 +338,11 @@ export function createGame({ ship, config = {}, random = Math.random, stages = S
   /** Everything every screen may see. Never contains who the moles are. */
   function snapshot() {
     return {
-      phase, clock, total: cfg.total, maxScore,
+      phase, clock, total: cfg.total,
       teams: teams.map((t) => Object.assign(
         { id: t.id, stage: t.stage, stageTime: t.stageTime, progress: progress(t), finish: t.finish, boosted: t.boostUntil > clock },
         ...stages.map((s) => s.view?.(t, g) ?? {}),
-        { points: t.points, perPlayer: round1(perPlayer(t)), score: t.score, stages: { ...t.stages } },
+        { points: t.points, perPlayer: round1(perPlayer(t)), stages: { ...t.stages } },
       )),
       players: [...players.values()].map((p) => ({
         id: p.id, name: p.name, team: p.team, suit: p.suit, x: p.x, y: p.y, aim: p.aim, carrying: p.carrying,

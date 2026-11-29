@@ -1,6 +1,6 @@
 // Stage 3, Landing: vote a site, then everyone taps BRAKE on a sliding bar; the team average decides
-// between a soft landing and a crater. The stage always runs its full cap. Score (CONFIG.stageMax.landing): the team
-// average brake accuracy (hard landings keep theirs too), shared against the best team's. Design: docs/GAME.md.
+// between a soft landing and a crater. The stage always runs its full cap. Points (CONFIG.landingPoints, Tal 29 Nov):
+// each player's own brake adds to the team: bright green (middle) 10, light green 5, red 0. Design: docs/GAME.md.
 export const SITES = ["ice", "plain", "ridge"];
 
 /** Position of the brake bar (0..1) at time t: a triangle wave. Phones draw the same function. */
@@ -12,7 +12,6 @@ export function barPosition(t, period = 1.6) {
 export default {
   id: "landing",
   fields: () => ({ site: null, votes: {}, brakes: {}, landing: "vote", landingAt: 0, shift: 0, accuracy: 0 }),
-  measure: (team) => team.accuracy,
   view: (team, g) => ({
     site: team.site, landing: team.landing, landingAt: team.landingAt,
     votes: SITES.map((s) => Object.values(team.votes).filter((v) => v === s).length),
@@ -60,6 +59,11 @@ export default {
       const accuracy = 1 - Math.abs(barPosition(team.stageTime - team.landingAt, g.cfg.barPeriod) - 0.5) / 0.5;
       team.brakes[p.id] = accuracy;
       p.stats.brake = accuracy;
+      const { cfg } = g;
+      const points = accuracy >= cfg.perfectLanding ? cfg.landingPoints.bright : accuracy >= cfg.softLanding ? cfg.landingPoints.light : 0;
+      team.points += points;
+      p.stats.points += points;
+      g.emit("brakePoints", { team: team.id, playerId: p.id, points });
     }
   },
 

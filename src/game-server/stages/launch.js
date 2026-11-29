@@ -1,21 +1,30 @@
 // Stage 1, Launch: everyone shakes; the tank needs CONFIG.shakesToFill shakes per player, so each player shakes
-// about the same in any team size. Score (CONFIG.stageMax.launch): the fastest full tank gets it all, slower ones
-// fastest time / their time; a tank never filled gets half its fill (60 % full -> 0.3).
+// about the same in any team size. Points (CONFIG.launchPoints, Tal 29 Nov): 1st full tank 50, 2nd 40, 3rd 30;
+// tanks never filled rank after the full ones, fullest first.
 // Every team lifts off when the cap runs out, at the same time (Yasen, 29 Nov). Design: docs/GAME.md.
 const clamp01 = (v) => Math.min(1, Math.max(0, Number.isFinite(v) ? v : 0));
 
+/** Pays the launch placings to every team in play, once, as the stage ends (all teams end it in the same tick). */
+function payPlaces(g) {
+  const inPlay = g.teams.filter((t) => t.stage === "launch" && !t.launchPaid && g.members(t).length);
+  const order = [...inPlay].sort((a, b) => (a.fillTime ?? Infinity) - (b.fillTime ?? Infinity) || b.fuel - a.fuel);
+  order.forEach((team, i) => {
+    const points = g.cfg.launchPoints[i] ?? 0;
+    team.launchPaid = true;
+    team.points += points;
+    g.emit("bonus", { team: team.id, stage: "launch", place: i + 1, points });
+  });
+}
+
 export default {
   id: "launch",
-  fields: () => ({ fuel: 0, fillTime: null }),
-  enter: (g, team) => Object.assign(team, { fuel: 0, fillTime: null }),
-  share(team, teams) {
-    const fastest = Math.min(...teams.map((t) => t.fillTime ?? Infinity));
-    return team.fillTime !== null ? fastest / Math.max(0.1, team.fillTime) : team.fuel / 200;
-  },
+  fields: () => ({ fuel: 0, fillTime: null, launchPaid: false }),
+  enter: (g, team) => Object.assign(team, { fuel: 0, fillTime: null, launchPaid: false }),
   view: (team) => ({ fuel: team.fuel }),
   progress: (team) => team.fuel / 100,
 
   tick(g, team, dt, late) {
+    if (late) payPlaces(g);
     return late;
   },
 

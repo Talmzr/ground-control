@@ -139,7 +139,7 @@ while (team().stage === "launch" && Date.now() < shakeUntil) {
   await sleep(60);
 }
 const shakeSecs = ((Date.now() - globalThis.t0) / 1000).toFixed(1);
-check(`shake: a full tank is timed, and the launch banks 25 of 25 for the only team`, events.some((e) => e.type === "fueled") && events.some((e) => e.type === "stageScore" && e.stage === "launch" && e.score === 25), JSON.stringify(events.filter((e) => e.type === "stageScore")));
+check(`shake: a full tank is timed, and the only team gets the 1st-to-fuel 50`, events.some((e) => e.type === "fueled") && events.some((e) => e.type === "bonus" && e.stage === "launch" && e.points === 50), JSON.stringify(events.filter((e) => e.type === "bonus")));
 check(`shake: motion readings fuel the rocket (${virtual ? "browser sensor pipeline" : "synthetic events only"})`, team().fuel > fuel0 + 20 || team().stage === "voyage", `fuel ${fuel0.toFixed(0)} -> ${team().fuel.toFixed(0)}, stage ${team().stage}, after ${shakeSecs} s of shaking alone`);
 await shot("2-after-shake");
 const voyageOn = () => team()?.stage === "voyage";
@@ -278,12 +278,12 @@ check("moles are off: no CLASSIFIED card, no suspect list, no mole role", !card 
   // ---- 8. the bots and this person play to the end: podium by points per player ----
   await until(() => state.phase === "over", 200000, 500);
   const over = events.find((e) => e.type === "over");
-  check("bots: a game with one person and 7 bots runs start to podium", !!over && over.result.podium.length === 2 && over.result.podium.every((t) => t.max === 500 && t.score >= 0 && t.score <= 500), JSON.stringify(over?.result.podium ?? null));
+  check("bots: a game with one person and 7 bots runs start to podium", !!over && over.result.podium.length === 2 && over.result.podium.every((t) => t.points >= 0 && !("max" in t)), JSON.stringify(over?.result.podium ?? null));
   check("bots: every bot team scored", !!over && over.result.podium.every((t) => t.points > 0));
   await sleep(1500);
   await fits("result");
   const each = await evaluate(`document.getElementById('result').textContent`);
-  check("result: the phone podium shows the score out of 500", /\d+ \/ 500/.test(each ?? ""), each?.slice(0, 80));
+  check("result: the phone podium shows plain points", /\d+ POINTS/.test(each ?? ""), each?.slice(0, 80));
 }
 check("every phone screen fits 375 and 390 px with no sideways spill", unfit.length === 0, unfit.slice(0, 4).join(" | "));
 
