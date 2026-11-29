@@ -12,7 +12,7 @@ Server → page: `{"type":"welcome","role":"player","playerId":"p7","token":"…
 ## Phone → server (only counted when the player's team is in the right stage)
 | Message | Stage | Notes |
 |--|--|--|
-| `{"type":"shake","power":0..1}` | launch | at most one counted per 0.08 s |
+| `{"type":"shake","power":0..1}` | launch | each phone has a budget of shakes: up to 4 at once, refilled at 12 a second (`CONFIG.shakeBurst`, `shakeRate`). Shakes that arrive together all count |
 | `{"type":"move","x":…,"y":…}` | voyage, base | world units (the ship map's size in the voyage, 960 × 1680 in base); the server rejects moves that are too far or through a wall. Send about 10 a second |
 | `{"type":"vote","siteId":"ice"|"plain"|"ridge"}` | landing, vote | |
 | `{"type":"brake"}` | landing, brake | once; the server reads the bar itself |
