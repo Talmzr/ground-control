@@ -68,7 +68,7 @@ Source: `docs/HANDOUT.md` (the handout wins if anything here differs).
 | 4 | State in a managed data store | Blob Storage, Cosmos DB | Live game state is in server memory; documents overstate what is saved (C9) |
 | 5 | Reproducible from the repo | Terraform, `infra/up.sh`, `infra/down.sh` | Never applied (C2) |
 | 6 | No secrets in the repo | Managed identities, storage and database keys off | Met in code |
-| 7 | One student subscription, allowed region, within credit | Germany West Central, €80 budget | Not deployed |
+| 7 | One student subscription, allowed region, within credit | France Central (Germany West Central until 29 Nov), €80 budget | Not deployed |
 
 ### Constraints
 

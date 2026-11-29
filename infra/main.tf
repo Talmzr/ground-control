@@ -294,7 +294,7 @@ resource "azurerm_function_app_flex_consumption" "fn" {
   resource_group_name         = azurerm_resource_group.rg.name
   service_plan_id             = azurerm_service_plan.fn.id
   runtime_name                = "node"
-  runtime_version             = "24" # Flex default for Node in germanywestcentral (az functionapp list-flexconsumption-runtimes)
+  runtime_version             = "24" # Flex default for Node in francecentral (az functionapp list-flexconsumption-runtimes)
   instance_memory_in_mb       = 512  # smallest size; image work on a 256 px face needs far less
   maximum_instance_count      = 10   # 10 x 0.25 cores, well inside the student quota of 15 cores
   storage_container_type      = "blobContainer"

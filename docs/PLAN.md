@@ -69,7 +69,7 @@ Photos: the game server deletes each photo from Blob Storage once it has the fac
 starts); a 1-day lifecycle rule is the backstop. After Monday: `asteroid-feed` (daily timer, real asteroid names from NASA).
 
 ## 5. Budget: hard limit €80 for the whole project
-Full table, sources, SLA and scale numbers: [COST.md](COST.md) (Azure Retail Prices API, region **Germany West Central**, read 27 Nov 2026). The student subscription only allows austriaeast, switzerlandnorth, denmarkeast, belgiumcentral and germanywestcentral.
+Full table, sources, SLA and scale numbers: [COST.md](COST.md) (Azure Retail Prices API, region **Germany West Central**, read 27 Nov 2026). The game runs in **France Central** since 29 Nov. The student subscription allows francecentral, belgiumcentral, polandcentral, austriaeast and germanywestcentral (29 Nov).
 
 | | Per month, resource group left up, game server running 40 h |
 |--|--|
