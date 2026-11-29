@@ -13,8 +13,14 @@ export default {
 
   input(g, p, team, msg) {
     if (msg.type !== "shake") return;
-    if (g.clock - p.lastShake < 0.08) return; // at most ~12 counted shakes a second per phone
+    // A budget per phone: it refills at shakeRate a second, up to shakeBurst, and each counted shake uses one.
+    // It replaced "one shake per 0.08 s" (29 Nov): the game clock only moves once a tick (0.1 s), so every
+    // shake after the first in the same tick was dropped, and taps that the network delivered together were lost.
+    const { shakeRate, shakeBurst } = g.cfg;
+    p.shakeBudget = Math.min(shakeBurst, (p.shakeBudget ?? shakeBurst) + (g.clock - p.lastShake) * shakeRate);
     p.lastShake = g.clock;
+    if (p.shakeBudget < 1) return;
+    p.shakeBudget -= 1;
     const power = clamp01(msg.power);
     p.stats.shakes += power;
     p.stats.taps = (p.stats.taps ?? 0) + 1; // counted shakes, shown on the host page (finding lost taps)

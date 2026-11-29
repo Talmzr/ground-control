@@ -9,6 +9,8 @@ export const CONFIG = {
   total: 330, // the whole game, seconds: 15 + 30 + 180 + 35 + 70; Mars gets whatever the voyage saves
   caps: { draw: 15, launch: 30, voyage: 180, landing: 35 }, // voyage: a safety cap, it ends when every team has done every task // base runs until the game ends
   shakesToFill: 45, // full-power shakes per player to fuel the rocket (was 60 with a 45 s launch)
+  shakeRate: 12, // counted shakes a second per phone, on average (stages/launch.js)
+  shakeBurst: 4, // shakes a phone may send at once and still have all counted (network bunching)
   asteroidEvery: 1.2, // the gun console's rocks (stages/voyage.js)
   asteroidFall: 4, // seconds from the top of the gun screen to the ship
   hitRadius: 0.09, // crosshair to rock, in screen units (0..1)
@@ -141,7 +143,7 @@ export function createGame({ ship, config = {}, random = Math.random, stages = S
     const p = {
       id: `p${nextId++}`, name: String(name || "Crew").slice(0, 12), bot, team: null, mole: false,
       forTeam: null, moleOff: false, sabotageAt: -Infinity, x: 0, y: 0, aim: { x: 0.5, y: 0.5 }, holding: null,
-      holdTime: 0, carrying: null, suspect: null, frozenUntil: 0, lastShake: -1, lastFire: -1, lastMove: 0, task: null, seat: null,
+      holdTime: 0, carrying: null, suspect: null, frozenUntil: 0, lastShake: -1, shakeBudget: CONFIG.shakeBurst, lastFire: -1, lastMove: 0, task: null, seat: null,
       avatar: null, connected: true, stats: { shakes: 0, hits: 0, fixes: 0, carried: 0, sabotages: 0, brake: null, tasks: 0, points: 0 },
     };
     players.set(p.id, p);

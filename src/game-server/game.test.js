@@ -94,15 +94,44 @@ test("a right verdict switches the mole off; a wrong one freezes the innocent pl
   }
 });
 
-test("the server times the brake itself, and counts at most one shake per 0.08 s", () => {
+test("the server times the brake itself", () => {
   assert.equal(barPosition(0.4), 0.5);
+});
+
+test("shakes that arrive in the same tick all count, up to the burst; spam is held to the rate", () => {
   const { game } = lobby(3);
   game.start();
   game.tick(15.1);
   const p = [...game.players.values()][0];
   const team = game.teams.find((t) => t.id === p.team);
-  for (let i = 0; i < 50; i++) game.input(p.id, { type: "shake", power: 99 });
-  assert.ok(team.fuel > 0 && team.fuel <= 100 / game.cfg.shakesToFill + 1e-9, `fuel ${team.fuel}: one shake counted`);
+  const one = 100 / game.cfg.shakesToFill; // one full shake for a team of one
+  // Three taps the network delivered together, inside one tick: all three count (the old rule kept one).
+  for (let i = 0; i < 3; i++) game.input(p.id, { type: "shake", power: 1 });
+  assert.ok(Math.abs(team.fuel - 3 * one) < 1e-9, `fuel ${team.fuel}: three taps counted`);
+  // 50 more in the same tick: only what is left of the burst counts.
+  for (let i = 0; i < 50; i++) game.input(p.id, { type: "shake", power: 1 });
+  assert.ok(Math.abs(team.fuel - game.cfg.shakeBurst * one) < 1e-9, `fuel ${team.fuel}: capped at the burst`);
+  // One second of spam (20 a tick): about shakeRate more, not 200.
+  const before = team.fuel;
+  for (let k = 0; k < 10; k++) {
+    game.tick(0.1);
+    for (let i = 0; i < 20; i++) game.input(p.id, { type: "shake", power: 1 });
+  }
+  const counted = (team.fuel - before) / one;
+  assert.ok(Math.abs(counted - game.cfg.shakeRate) < 1.01, `${counted} shakes counted in 1 s of spam`);
+});
+
+test("a person tapping 10 times a second loses no taps, even when the taps arrive in pairs", () => {
+  const { game } = lobby(3);
+  game.start();
+  game.tick(15.1);
+  const p = [...game.players.values()][0];
+  game.teams.find((t) => t.id === p.team).fuel = 0;
+  for (let k = 0; k < 20; k++) { // 2 s; every second tick brings two taps at once
+    game.tick(0.1);
+    if (k % 2) for (let i = 0; i < 2; i++) game.input(p.id, { type: "shake", power: 1 });
+  }
+  assert.equal(p.stats.taps, 20);
 });
 
 test("a player who joins late lands in the smallest team", () => {
