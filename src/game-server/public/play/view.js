@@ -347,7 +347,7 @@ export function drawLanding(ctx, w, h, { team, since, brakedAt = null }) {
   ctx.drawImage(bg, Math.round((w - bg.width * k) / 2), Math.round(h - bg.height * k), bg.width * k, bg.height * k);
   if (team.landing === "vote") {
     label(ctx, "PICK A SITE", w / 2, 40, 3);
-    label(ctx, String(Math.max(0, Math.ceil(10 - team.stageTime - since))), w / 2, h * 0.42, 8, "#ffe14d");
+    label(ctx, String(Math.max(0, Math.ceil(4 - team.stageTime - since))) // game.js CONFIG.voteSeconds, w / 2, h * 0.42, 8, "#ffe14d");
   }
 }
 
