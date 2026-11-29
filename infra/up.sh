@@ -55,3 +55,4 @@ docker run --rm -v "$(here ../src/functions):/src:ro" -v "$(here .):/out" node:2
 az functionapp deployment source config-zip -g "$RG" -n "$(terraform output -raw function_app)" --src functions.zip
 
 echo "Ground Control: $(terraform output -raw game_url)"
+echo "Host link (private, nothing to type): $(terraform output -raw game_url)/host/#<key in infra/.env>  (docs/HOST-KEY.md copies it for you)"

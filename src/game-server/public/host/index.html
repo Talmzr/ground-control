@@ -45,20 +45,23 @@
 <p id="taps"></p>
 <p class="row"><a href="/screen/" target="_blank">Big screen /screen/</a><a href="/play/" target="_blank">Phone /play/</a></p>
 <script type="module">
-// Host controls (docs/PROTOCOL.md, "Host -> server"). The host key, if the server has one, is typed in the box and
-// kept for this browser tab only (sessionStorage), never in the address: projectors, screenshots and history show it.
+// Host controls (docs/PROTOCOL.md, "Host -> server"). The host opens the secret host link, /host/#<key>: the key
+// sits after the "#", which the browser never sends to the server or its logs, and nobody has to type it (Tal, 29 Nov).
+// Keep that link private: whoever has it can start and reset the game. The box below is only a fallback.
 const $ = (id) => document.getElementById(id);
 const saved = {
   get: () => { try { return sessionStorage.getItem("gc-host-key") ?? undefined; } catch { return undefined; } },
   set: (v) => { try { v ? sessionStorage.setItem("gc-host-key", v) : sessionStorage.removeItem("gc-host-key"); } catch {} },
 };
 let key = saved.get();
-const fromUrl = new URLSearchParams(location.search).get("key");
-if (fromUrl !== null) { // an old /host/?key=... link: use it once, then take it out of the address
+const fromHash = decodeURIComponent(location.hash.slice(1)); // the secret host link: /host/#<key>
+const fromUrl = new URLSearchParams(location.search).get("key"); // an older /host/?key=... link
+if (fromHash) key = fromHash;
+else if (fromUrl !== null) {
   key = fromUrl;
-  saved.set(key);
-  history.replaceState(null, "", location.pathname + location.hash);
+  history.replaceState(null, "", `${location.pathname}#${encodeURIComponent(key)}`); // keep it out of server logs
 }
+if (key) saved.set(key);
 $("key-form").onsubmit = (e) => {
   e.preventDefault();
   key = $("key").value;
@@ -75,7 +78,7 @@ function connect() {
   ws.onmessage = (m) => {
     const msg = JSON.parse(m.data);
     if (msg.type === "welcome") ($("status").textContent = "Connected"), ($("key-form").hidden = true);
-    if (msg.type === "error") $("status").textContent = msg.message;
+    if (msg.type === "error") $("status").textContent = key ? msg.message : "Open the host link to control the game";
     if (msg.type === "error" && /host key/i.test(msg.message)) {
       saved.set(null);
       $("key-form").hidden = false;

@@ -1,71 +1,57 @@
-# Host key: why the host page says "WRONG HOST KEY", and how to fix it
+# Host link: control the game without typing a key
 
-**Written:** 29 Nov 2026, Tal with Claude Code. **For:** Tal to review before anything is changed.
+**Written:** 29 Nov 2026, Tal with Claude Code. **Decision (Tal):** nobody types a host key. The host
+(for example the teacher, on their own computer) opens **one secret link** and has host rights at once.
 
-## What is happening
+## How it works
 
-Nothing is broken on the server. Checked on 29 Nov, ~23:50, against the France Central copy
-(`game-server.delightfulmoss-b54027c5.francecentral.azurecontainerapps.io`):
+- The host link is `https://<game address>/host/#<key>`. The key sits **after the `#`**: browsers never
+  send that part to the server, so it is not in any server or Azure log.
+- The host page reads the key from the link by itself and connects as host: Start, Add bots, Reset and
+  Teams work at once. Refreshing the page keeps working (the key stays in the link).
+- Without the link, `/host/` only says "Open the host link to control the game", and every button is
+  ignored. So a student who guesses `/host/` cannot reset the demo.
+- The server is unchanged: it still checks the key (in constant time) on every host connection.
 
-- The host key running in Azure (the Container App secret `host-key`) is **exactly** the key saved on
-  Tal's laptop in `infra/.env` (compared by fingerprint, never printed).
-- That key was generated at random (32 characters) when we first deployed, and saved only in
-  `infra/.env`, which is git-ignored. **Nobody was ever shown it**, so nobody could type it.
-- The host page shows **"WRONG HOST KEY" as soon as it opens**, before anything is typed: it first
-  connects with no key, and the server's "wrong key" answer is shown as if a wrong key had been typed.
+**Keep the link private**, like a password: whoever has it can start and reset the game. Send it to the
+teacher by email or chat; don't put it on a slide, the projector or in the repository. The big screen
+is `/screen/` and the phones use `/play/`; neither needs the key.
 
-Without the key the host page connects but every button (Start, Add bots, Reset, Teams) is ignored.
+## Get the host link (Tal's laptop, PowerShell)
 
-## Fix 1, now (no code, no deploy): use the existing key
-
-On Tal's laptop, in PowerShell. This copies the key to the clipboard **without showing it on screen**:
+This copies the full host link to the clipboard **without showing the key** on screen. Paste it into an
+email or chat to the teacher.
 
 ```powershell
-((Get-Content C:\dev\ground-control\infra\.env) -replace "^export TF_VAR_host_key='(.*)'$",'$1') | Set-Clipboard
+$k = (Get-Content C:\dev\ground-control\infra\.env) -replace "^export TF_VAR_host_key='(.*)'$",'$1'; "https://game-server.delightfulmoss-b54027c5.francecentral.azurecontainerapps.io/host/#$k" | Set-Clipboard
 ```
 
-Then on the host page: click the **Host key** box, paste (Ctrl+V), press **Unlock**. The status should
-change to **Connected** and the buttons start working. The page remembers the key until that browser
-tab is closed.
+The address `game-server.delightfulmoss-b54027c5…` is the 29 Nov deploy. After a new deploy into an empty
+resource group the address changes: take the new one from the end of `./up.sh` (or
+`terraform output -raw game_url` in `infra/`) and put it in the command.
 
-**To give it to Yasen or another host:** send it privately (Signal, WhatsApp, in person). Never in the
-repository, a slide, the projector, or an AI chat.
+**Until the new page is deployed**, the copy running now (29 Nov) already accepts the older form
+`…/host/?key=<key>`: replace `/host/#` with `/host/?key=` in the command above. That page then takes the
+key out of the address and keeps host rights for that browser tab.
 
-## Fix 2, optional: change it to a key you can remember
+## Change the key (optional)
 
-Do this **before players join**: it restarts the game server (a new revision), which empties the lobby.
+Do this before players join: it restarts the game server, which empties the lobby.
 
-1. Open `C:\dev\ground-control\infra\.env` in a text editor. It has one line:
-   `export TF_VAR_host_key='…'`. Replace the text between the quotes with a new key: at least 8
-   characters (Terraform refuses shorter), no `'` in it. Save. Do not commit this file (it is git-ignored).
-2. In **Git Bash**, update only the secret in Azure (about 1–2 minutes; the image is not rebuilt):
+1. Edit `C:\dev\ground-control\infra\.env`: replace the text between the quotes in
+   `export TF_VAR_host_key='…'` (8 characters or more; letters, digits, `-` and `_` keep the link clean).
+   Don't commit it (git-ignored).
+2. In Git Bash:
    ```bash
    cd /c/dev/ground-control/infra
    export PATH="$PATH:/c/Users/tmizr/AppData/Local/Microsoft/WinGet/Packages/Hashicorp.Terraform_Microsoft.Winget.Source_8wekyb3d8bbwe"
    source .env
    terraform apply -var "image_tag=$(cat .image-tag)"
    ```
-   The plan should say `1 to change` (the `game-server` container app: the `host-key` secret).
-   Type `yes`.
-3. Open the host page again, type the new key, **Unlock**.
+   The plan should say `1 to change` (the `host-key` secret). Type `yes`.
+3. Make a new host link with the PowerShell command above. The old link stops working.
 
-## Fix 3, small code change (proposed, not done): don't say "wrong" before anything was typed
+## Why not remove the key altogether
 
-In `src/game-server/public/host/index.html`:
-
-- When the page opens with no saved key, show **"Enter the host key"** (and the key box), instead of
-  sending an empty key and printing the server's "Wrong host key".
-- Show **"Wrong host key"** only after a key was typed and **Unlock** was pressed.
-- Optional: a small "Where is the key?" line under the box: "In `infra/.env` on the laptop that deployed
-  the game (Fix 1 copies it)".
-
-No server change is needed: the server already checks the key in constant time and ignores host
-commands without it. After the change, test locally (`/host/` with and without the key), then redeploy
-the game server (image only, about 2 minutes).
-
-## What not to do
-
-- Do not put the key back in the address (`/host/?key=…`): the projector, screenshots and browser
-  history show it (fix plan A1). The page still accepts an old link once, then removes it from the address.
-- Do not paste the key into an AI chat, a commit, a slide or `docs/`.
-- Do not turn the key off: anyone in the room could then reset the game.
+Then `/host/` would give anyone in the room the Reset button, in the middle of the demo. The secret link
+is as easy as no key for the host (open a link, nothing to type) but keeps everyone else out.
