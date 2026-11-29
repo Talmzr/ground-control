@@ -11,7 +11,7 @@ The projector page and the laptop controls. Plain HTML, ES modules and canvas; n
 | `art.js` | Pixel text, characters (Tal's astronaut, `/suit/art/sprites.js`), the race-strip rocket, stars. Uses the ship's pixel kit (`/ship/art/pixels.js`: palette, `Pix`, font) |
 | `qr.js` | A small QR encoder (byte mode, level M, versions 1 to 9) |
 | `sound.js` | Chiptune sound made by code (Web Audio, no files): a short sound per event, a quiet ambient bed per stage, rate limits, mute with `M` |
-| `../host/index.html` | Start, Add bots, Reset (asks twice), team table, links. Host key from `?key=` |
+| `../host/index.html` | Start, Add bots, Reset (asks twice), team table, links. Host key typed in a password box, kept in that tab only (sessionStorage), never in the address |
 
 The screen is drawn in a 1920 x 1080 design space and letterboxed. Lanes are 640 x 970 under a 110-high race strip.
 

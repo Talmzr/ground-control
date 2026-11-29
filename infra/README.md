@@ -77,7 +77,7 @@ It runs, in order (each `terraform apply` shows the plan and waits for `yes`):
 5. Packages `src/functions` inside a `node:24-alpine` container (`npm ci --omit=dev`, zip without tests), then
    `az functionapp deployment source config-zip` — the three functions
 
-It ends by printing the game URL. Open it on the big screen; the host page needs the host key (`/host/?key=…`).
+It ends by printing the game URL. Open it on the big screen; the host page (`/host/`) asks for the host key in a password box. Never put the key in the address: projectors, screenshots and browser history show it.
 
 **Demo day / rehearsal** (no cold start): add `min_replicas = 1` to `terraform.tfvars` and run `./up.sh` again.
 Set it back to 0 (or run `./down.sh`) afterwards: one idle replica bills all the time.

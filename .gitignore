@@ -1,9 +1,7 @@
 # never commit: state, secrets, local settings, keys
-*.tfstate
-*.tfstate.*
+*.tfstate*
 .terraform/
-.env
-.env.*
+.env*
 local.settings.json
 *.pem
 *.key
@@ -16,5 +14,6 @@ selfies/
 *.tfvars.json
 *.tfplan
 crash.log
-infra/functions.zip
+functions.zip
+up.log
 infra/.image-tag

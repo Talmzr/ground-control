@@ -25,6 +25,10 @@
 <body>
 <h1>Ground Control: host</h1>
 <p id="status">Connecting…</p>
+<form id="key-form" class="row" hidden>
+  <label for="key">Host key</label><input id="key" type="password" autocomplete="current-password" required style="width:240px">
+  <button type="submit">Unlock</button>
+</form>
 <div class="row">
   <button id="start" type="button">Start</button>
   <label for="n">Bots</label><input id="n" type="number" min="1" max="120" value="30">
@@ -41,9 +45,27 @@
 <p id="taps"></p>
 <p class="row"><a href="/screen/" target="_blank">Big screen /screen/</a><a href="/play/" target="_blank">Phone /play/</a></p>
 <script type="module">
-// Host controls (docs/PROTOCOL.md, "Host -> server"). The host key, if the server has one, comes from ?key=.
+// Host controls (docs/PROTOCOL.md, "Host -> server"). The host key, if the server has one, is typed in the box and
+// kept for this browser tab only (sessionStorage), never in the address: projectors, screenshots and history show it.
 const $ = (id) => document.getElementById(id);
-const key = new URLSearchParams(location.search).get("key") ?? undefined;
+const saved = {
+  get: () => { try { return sessionStorage.getItem("gc-host-key") ?? undefined; } catch { return undefined; } },
+  set: (v) => { try { v ? sessionStorage.setItem("gc-host-key", v) : sessionStorage.removeItem("gc-host-key"); } catch {} },
+};
+let key = saved.get();
+const fromUrl = new URLSearchParams(location.search).get("key");
+if (fromUrl !== null) { // an old /host/?key=... link: use it once, then take it out of the address
+  key = fromUrl;
+  saved.set(key);
+  history.replaceState(null, "", location.pathname + location.hash);
+}
+$("key-form").onsubmit = (e) => {
+  e.preventDefault();
+  key = $("key").value;
+  saved.set(key);
+  $("key").value = "";
+  if (ws.readyState === 1) ws.send(JSON.stringify({ type: "hello", role: "host", key })); // the same socket may try again
+};
 let ws;
 let armedUntil = 0;
 
@@ -52,8 +74,13 @@ function connect() {
   ws.onopen = () => ws.send(JSON.stringify({ type: "hello", role: "host", key }));
   ws.onmessage = (m) => {
     const msg = JSON.parse(m.data);
-    if (msg.type === "welcome") $("status").textContent = "Connected";
+    if (msg.type === "welcome") ($("status").textContent = "Connected"), ($("key-form").hidden = true);
     if (msg.type === "error") $("status").textContent = msg.message;
+    if (msg.type === "error" && /host key/i.test(msg.message)) {
+      saved.set(null);
+      $("key-form").hidden = false;
+      $("key").focus();
+    }
     if (msg.type === "state") show(msg);
   };
   ws.onclose = () => {
