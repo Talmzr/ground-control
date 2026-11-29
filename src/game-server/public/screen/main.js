@@ -170,7 +170,7 @@ function frame() {
 function soundBanner(t) {
   ctx.fillStyle = Math.floor(t * 1.2) % 2 ? "#a4661df2" : "#8a2926f2"; // a slow colour change, about once a second
   ctx.fillRect(W / 2 - 420, H - 96, 840, 72);
-  text(ctx, "CLICK HERE FOR SOUND", W / 2, H - 76, 4, "#ffffff");
+  text(ctx, "CLICK HERE FOR SOUND", W / 2, H - 60, 4, "#ffffff");
 }
 
 /** The stage most teams are in, for the ambient bed (silent once the game is over). */
