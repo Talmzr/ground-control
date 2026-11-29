@@ -789,9 +789,9 @@ function onEvent(e) {
     buzz([30, 30, 30]);
     Sound.play("confirm");
   } else if (e.type === "hit" && e.playerId === p.id) buzz(25);
-  else if (e.type === "bonus" && e.team === p.team && e.points > 0) flash(`+${e.points}`, translucent("#a4661d"), `${["", "1ST", "2ND", "3RD"][e.place] ?? ""} ${e.stage === "base" ? "BASE BUILT" : `OUT OF ${e.stage.toUpperCase()}`}`);
+  else if (e.type === "bonus" && e.team === p.team && e.points > 0) flash(`+${e.points}`, translucent("#a4661d"), `${["", "1ST", "2ND", "3RD"][e.place] ?? ""} ${e.stage === "base" ? "BASE BUILT" : e.stage === "launch" ? "TO FUEL" : `OUT OF ${e.stage.toUpperCase()}`}`);
   else if (e.type === "fueled") flash("TANK FULL", translucent("#2f5a28"));
-  else if (e.type === "stageScore") flash(`+${e.score}`, translucent("#a4661d"), `OF ${e.max} · ${STAGE_NAMES[e.stage] ?? ""}`);
+  else if (e.type === "brakePoints" && e.playerId === p.id) flash(e.points ? `+${e.points}` : "MISSED", translucent(e.points ? "#2f5a28" : "#8a2926"), e.points ? "POINTS FOR YOUR TEAM" : "NO POINTS");
   else if (e.type === "stage" && STAGE_NAMES[e.stage] && e.stage !== "done") {
     flash(STAGE_NAMES[e.stage], translucent(V.TEAM[p.team][2]), "");
     touchdown = null;
@@ -896,7 +896,7 @@ function showResult() {
     const col = document.createElement("div");
     col.style.height = `${[0, 100, 72, 50][place]}%`;
     col.style.background = V.TEAM[t.team][0];
-    col.append(V.pxElement(ordinal[place], 3, "#ffffff"), V.pxElement(t.team, 2, "#ffffff"), `${t.score ?? 0} / ${t.max ?? 500}`); // the banked score out of 500 decides
+    col.append(V.pxElement(ordinal[place], 3, "#ffffff"), V.pxElement(t.team, 2, "#ffffff"), `${t.points ?? 0} POINTS`); // the most points wins
     podium.append(col);
   }
   const moles = document.createElement("div");
