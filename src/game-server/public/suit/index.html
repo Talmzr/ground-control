@@ -1,0 +1,25 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ground Control: astronaut art</title>
+<style>
+  body { margin: 0; background: #0b0e17; font: 14px monospace; }
+  nav { position: fixed; right: 8px; bottom: 8px; display: flex; gap: 8px; }
+  nav a { color: #ffd57d; background: #171b29; padding: 6px 10px; }
+  canvas { display: block; max-width: 100%; height: auto; image-rendering: pixelated; }
+</style>
+<canvas id="sheet"></canvas>
+<nav id="links"></nav>
+<script type="module">
+  // ?sheet=colours | teams | poses. The pictures in docs/design/astronaut/ are these sheets.
+  import { SIZES, render } from "./art/sheets.js";
+  const params = new URLSearchParams(location.search);
+  const name = params.get("sheet") in SIZES ? params.get("sheet") : "colours";
+  render(document.getElementById("sheet"), name);
+  if (!params.has("plain")) {
+    for (const other of Object.keys(SIZES)) {
+      const a = Object.assign(document.createElement("a"), { href: `?sheet=${other}`, textContent: other });
+      document.getElementById("links").append(a);
+    }
+  }
+</script>
