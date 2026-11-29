@@ -113,6 +113,7 @@ function onEvent(e, t, teams) {
       lane.touch = { t0: t, soft: e.soft };
       if (!e.soft) lane.shakeUntil = t + 0.6;
       play(e.soft ? "thud" : "boom");
+      if (e.points) banner(e.team, `+${e.points} POINTS`, C.amber[1], "SOFT LANDING");
       break;
     case "placed": play("clank"); break;
     case "sabotaged": banner(e.team, "SABOTAGE!", C.red[1]); lane.shakeUntil = t + 0.4; play("sting"); break;
@@ -122,8 +123,8 @@ function onEvent(e, t, teams) {
       play(e.right ? "good" : "bad");
       break;
     case "finished": lane.place = e.place; banner(e.team, "BASE BUILT!", C.amber[1]); play("fanfare"); break;
-    case "bonus": // placing points for leaving a race stage first, second, ...
-      if (e.points > 0) banner(e.team, `+${e.points} POINTS`, C.amber[1], `${ordinal(e.place)} OUT OF ${e.stage.toUpperCase()}`), play("points", 0.3);
+    case "bonus": // race points: first full fuel tank (launch), first base built (Mars)
+      if (e.points > 0) banner(e.team, `+${e.points} POINTS`, C.amber[1], `${ordinal(e.place)} ${e.stage === "launch" ? "FULL TANK" : "BASE BUILT"}`), play("points", 0.3);
       break;
     case "over": result = e.result; overAt = t; play("podium", 1); break;
   }
@@ -303,8 +304,8 @@ function race(t) {
   }
   state.teams.forEach((team, i) => {
     const lane = lanes[team.id];
-    // Rank by points: the winner is the team with the most points.
-    const rank = 1 + state.teams.filter((o) => (o.points ?? 0) > (team.points ?? 0)).length;
+    // Rank by points per player: the winner is the team with the most points per player (game.js result).
+    const rank = 1 + state.teams.filter((o) => (o.perPlayer ?? 0) > (team.perPlayer ?? 0)).length;
     const left = Math.max(0, state.total - state.clock); // game time left (the Mars lane shows it)
     const view = { ...team, crewCount: crewOf[team.id].length, place: lane.place, rank, left };
     const stage = team.stage === "voyage" && lane.liftoff !== null && t - lane.liftoff < 2.6 ? "launch" : team.stage;
@@ -375,8 +376,8 @@ function over(t) {
 
 // The screen was opened after the end: rebuild the podium from the last state.
 function fallbackResult() {
-  const order = [...state.teams].sort((a, b) => (b.points ?? 0) - (a.points ?? 0) || (a.finish ?? Infinity) - (b.finish ?? Infinity) || b.progress - a.progress);
-  return { podium: order.map((tm, i) => ({ team: tm.id, place: i + 1, finish: tm.finish, progress: tm.progress, points: tm.points ?? 0 })), moles: [] };
+  const order = [...state.teams].sort((a, b) => (b.perPlayer ?? 0) - (a.perPlayer ?? 0) || (a.finish ?? Infinity) - (b.finish ?? Infinity) || b.progress - a.progress);
+  return { podium: order.map((tm, i) => ({ team: tm.id, place: i + 1, finish: tm.finish, progress: tm.progress, points: tm.points ?? 0, perPlayer: tm.perPlayer ?? 0, players: state.players.filter((p) => p.team === tm.id).length })), moles: [] };
 }
 
 function podium(res, age) {
@@ -397,7 +398,8 @@ function podium(res, age) {
     text(ctx, ordinal(p.place), x, top + 60, 8);
     blit(ctx, rocket(p.team), x, top - 10, 5, 0.5, 1);
     text(ctx, `${tm.name} TEAM`, x, top - 280, 5);
-    text(ctx, `${p.points ?? 0} POINTS`, x, top + 130, 6);
+    text(ctx, `${p.perPlayer ?? 0} EACH`, x, top + 130, 6); // points per player decide the podium
+    if (top + 200 < 960) text(ctx, `${p.points ?? 0} PTS / ${p.players ?? "?"} CREW`, x, top + 200, 3);
   }
   ctx.fillStyle = "#4c4f57";
   ctx.fillRect(0, 960, W, 120);

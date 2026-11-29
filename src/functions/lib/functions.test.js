@@ -42,20 +42,20 @@ test("queue messages are read as an object, JSON text or Base64 JSON", () => {
 const summary = (over = {}) => ({
   missionId: "m1", phase: "running", clock: 60, updatedAt: 1_000_000,
   teams: [
-    { id: "red", stage: "voyage", stageTime: 30, progress: 2.2, points: 90, broken: [], open: ["bridge", "lookout"] },
-    { id: "blue", stage: "voyage", stageTime: 30, progress: 2.2, points: 60, broken: ["bridge"], open: ["lookout"] },
+    { id: "red", stage: "voyage", stageTime: 30, progress: 2.2, points: 90, perPlayer: 30, broken: [], open: ["bridge", "lookout"] },
+    { id: "blue", stage: "voyage", stageTime: 30, progress: 2.2, points: 120, perPlayer: 15, broken: ["bridge"], open: ["lookout"] },
     { id: "green", stage: "launch", stageTime: 10, progress: 1.5, points: 0, broken: [], open: [] },
   ],
   ...over,
 });
 const odds = (...list) => () => list.shift() ?? 0;
 
-test("director: a clear leader breaks at 60 %, the others at 25 %; only teams 15 s into the voyage", () => {
-  // red leads by 30: 0.5 < 0.6 breaks it; blue is not the leader: 0.5 >= 0.25 does not.
+test("director: a clear leader (points per player) breaks at 60 %, the others at 25 %; only teams 15 s into the voyage", () => {
+  // red leads by 15 points per player (blue has more points, but more players too): 0.5 < 0.6 breaks it; blue is not the leader: 0.5 >= 0.25 does not.
   assert.deepEqual(decide(summary(), 1_000_500, odds(0.5, 0.9, 0.5)), { missionId: "m1", at: 1_000_500, breaks: { red: ["lookout"], blue: [] } });
   assert.deepEqual(decide(summary(), 1_000_500, odds(0.7, 0.2, 0)).breaks, { red: [], blue: ["lookout"] });
-  const close = summary({ teams: summary().teams.map((t) => ({ ...t, points: t.id === "red" ? 75 : t.points })) });
-  assert.equal(decide(close, 1_000_500, odds(0.5, 0.5)), null, "15 points ahead is no clear lead: 25 % for all");
+  const close = summary({ teams: summary().teams.map((t) => ({ ...t, perPlayer: t.id === "red" ? 24 : t.perPlayer })) });
+  assert.equal(decide(close, 1_000_500, odds(0.5, 0.5)), null, "9 points per player ahead is no clear lead: 25 % for all");
   const early = summary({ teams: summary().teams.map((t) => ({ ...t, stageTime: 14 })) });
   assert.equal(decide(early, 1_000_500, () => 0), null);
   assert.equal(decide(parseMessage(JSON.stringify(summary())), 1_000_500, () => 0).breaks.red.length, 1); // as the queue delivers it

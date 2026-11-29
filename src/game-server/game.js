@@ -7,8 +7,11 @@ export { SITES, barPosition } from "./stages/landing.js";
 export const CONFIG = {
   teams: ["red", "blue", "green"],
   total: 330, // the whole game, seconds: 15 + 30 + 180 + 35 + 70; Mars gets whatever the voyage saves
-  caps: { draw: 15, launch: 30, voyage: 180, landing: 35 }, // voyage always runs the full 180 s (Tal, 29 Nov) // base runs until the game ends
-  shakesToFill: 45, // full-power shakes per player to fuel the rocket (was 60 with a 45 s launch)
+  // Every stage runs its full cap for every team (Yasen, 29 Nov): all teams launch, land and reach Mars together.
+  caps: { draw: 15, launch: 30, voyage: 180, landing: 35 }, // base runs until the game ends
+  shakesToFill: 45, // full-power shakes per player; a team needs this x its size, so each player shakes about the same
+  fuelPoints: [20, 10], // the first team to fill its fuel tank gets 20, the second 10, the rest 0 (Yasen, 29 Nov)
+  softPoints: 10, // a soft landing pays this; a hard one nothing (every team lands at the same time now)
   shakeRate: 12, // counted shakes a second per phone, on average (stages/launch.js)
   shakeBurst: 4, // shakes a phone may send at once and still have all counted (network bunching)
   asteroidEvery: 1.2, // the gun console's rocks (stages/voyage.js)
@@ -20,13 +23,14 @@ export const CONFIG = {
   brakeSeconds: 12,
   barPeriod: 1.6,
   softLanding: 0.55,
+  moles: false, // switched off for now (Yasen, 29 Nov: a later feature); the director's room breaks stay
   moleMinTeam: 4,
   sabotageCooldown: 20,
   freezeSeconds: 5,
   boostSeconds: 5,
-  // The winner is the team with the most points (Tal, 28 Nov). Leaving a race stage first, second, third pays these.
-  placePoints: [10, 5, 0],
-  placeStages: ["launch", "landing"], // Mars pays its own "base built" bonus when every module runs (stages/mars.js)
+  // The winner is the team with the most points per player (Yasen, 29 Nov: so team size gives no advantage).
+  placePoints: [10, 5, 0], // the first teams with their Mars base running (stages/mars.js)
+  placeStages: [], // stages that pay placePoints on leaving: none, since every team leaves every stage at the same time
   // Mars base (stages/mars.js, docs/design/mars-tasks.md). Numbers are starting points to tune in play.
   mars: {
     lander: { x: 480, y: 1400 },
@@ -171,7 +175,7 @@ export function createGame({ ship, config = {}, random = Math.random, stages = S
     shuffled([...players.values()]).forEach((p, i) => (p.team = teams[i % teams.length].id));
     teams.forEach((team, i) => {
       const crew = members(team);
-      if (teams.length > 1 && crew.length >= cfg.moleMinTeam) { // a mole works for another team: none with one team
+      if (cfg.moles && teams.length > 1 && crew.length >= cfg.moleMinTeam) { // a mole works for another team: none with one team
         const mole = pick(crew);
         mole.mole = true;
         mole.forTeam = teams[(i + 1) % teams.length].id; // a ring: red works for blue, blue for green, ...
@@ -288,14 +292,18 @@ export function createGame({ ship, config = {}, random = Math.random, stages = S
     if (phase === "lobby") players.delete(playerId);
   }
 
+  /** A team's points divided by its size (bots and dropped players count), so a big team has no advantage. */
+  const perPlayer = (team) => team.points / Math.max(1, members(team).length);
+  const round1 = (v) => Math.round(v * 10) / 10;
+
   /** Podium, moles and awards. Only sent when the game is over. */
   function result() {
-    // Most points wins; on a tie, the team that finished first, then the one further along.
-    const order = [...teams].sort((a, b) => b.points - a.points || (a.finish ?? Infinity) - (b.finish ?? Infinity) || progress(b) - progress(a));
+    // Most points per player wins; on a tie, the team that finished first, then the one further along.
+    const order = [...teams].sort((a, b) => perPlayer(b) - perPlayer(a) || (a.finish ?? Infinity) - (b.finish ?? Infinity) || progress(b) - progress(a));
     const all = [...players.values()];
     const top = (key) => all.filter((p) => p.stats[key] > 0).sort((a, b) => b.stats[key] - a.stats[key])[0]?.id ?? null;
     return {
-      podium: order.map((t, i) => ({ team: t.id, place: i + 1, finish: t.finish, progress: progress(t), points: t.points })),
+      podium: order.map((t, i) => ({ team: t.id, place: i + 1, finish: t.finish, progress: progress(t), points: t.points, players: members(t).length, perPlayer: round1(perPlayer(t)) })),
       moles: all.filter((p) => p.mole).map((p) => ({
         playerId: p.id, name: p.name, team: p.team, forTeam: p.forTeam, sabotages: p.stats.sabotages,
         caught: p.moleOff, caughtBy: p.caughtBy ?? null,
@@ -312,7 +320,7 @@ export function createGame({ ship, config = {}, random = Math.random, stages = S
       teams: teams.map((t) => Object.assign(
         { id: t.id, stage: t.stage, stageTime: t.stageTime, progress: progress(t), finish: t.finish, boosted: t.boostUntil > clock },
         ...stages.map((s) => s.view?.(t, g) ?? {}),
-        { points: t.points },
+        { points: t.points, perPlayer: round1(perPlayer(t)) },
       )),
       players: [...players.values()].map((p) => ({
         id: p.id, name: p.name, team: p.team, x: p.x, y: p.y, aim: p.aim, carrying: p.carrying,

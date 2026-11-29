@@ -1,4 +1,6 @@
-// Stage 1, Launch: everyone shakes; team fuel = average shake per player. Design: docs/GAME.md.
+// Stage 1, Launch: everyone shakes; the tank needs CONFIG.shakesToFill shakes per player, so each player shakes
+// about the same in any team size. A race for points: the first full tank pays 20, the second 10 (CONFIG.fuelPoints).
+// Every team lifts off when the cap runs out, at the same time (Yasen, 29 Nov). Design: docs/GAME.md.
 const clamp01 = (v) => Math.min(1, Math.max(0, Number.isFinite(v) ? v : 0));
 
 export default {
@@ -8,7 +10,7 @@ export default {
   progress: (team) => team.fuel / 100,
 
   tick(g, team, dt, late) {
-    return team.fuel >= 100 || late;
+    return late;
   },
 
   input(g, p, team, msg) {
@@ -24,7 +26,14 @@ export default {
     const power = clamp01(msg.power);
     p.stats.shakes += power;
     p.stats.taps = (p.stats.taps ?? 0) + 1; // counted shakes, shown on the host page (finding lost taps)
+    if (team.fuel >= 100) return;
     team.fuel = Math.min(100, team.fuel + ((power * 100) / (g.cfg.shakesToFill * g.members(team).length)) * g.boost(team));
+    if (team.fuel >= 100) {
+      const place = g.nextPlace("launch");
+      const points = g.cfg.fuelPoints[place - 1] ?? 0;
+      team.points += points;
+      g.emit("bonus", { team: team.id, stage: "launch", place, points });
+    }
   },
 
   sabotage(g, p, team) {

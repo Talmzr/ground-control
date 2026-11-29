@@ -7,7 +7,7 @@ Page → server, first message:
 ```json
 {"type": "hello", "role": "player" | "screen" | "host", "name": "Ana", "token": "<saved token or omit>", "key": "<host key, host only>"}
 ```
-Server → page: `{"type":"welcome","role":"player","playerId":"p7","token":"…","taskPoints":{"bridge":15,…}}`. `taskPoints` = the voyage points per station from `CONFIG.voyage.tasks`, so the phone's START +N button shows the server's numbers (sent once, not in every state). A phone saves the token (localStorage) and sends it again after a reload: it gets the same player back. `{"type":"error","message":"…"}` on a wrong host key or a full game.
+Server → page: `{"type":"welcome","role":"player","playerId":"p7","token":"…","taskPoints":{"bridge":15,…}}`. `taskPoints` = the voyage points per station from `CONFIG.voyage.tasks`, so the phone's START +N button shows the server's numbers (sent once, not in every state). A phone saves the token (localStorage) and sends it again after a reload: it gets the same player back, face included. A new token (a new game) sends the phone back to the face scan: no selfie is kept from one game to the next. `{"type":"error","message":"…"}` on a wrong host key or a full game.
 
 ## Phone → server (only counted when the player's team is in the right stage)
 | Message | Stage | Notes |
@@ -56,15 +56,15 @@ Events: `placed {team, module, kind, playerId, points}`, `running {team, kind, p
 - `progress` = stage number (draw 0, launch 1, voyage 2, landing 3, base 4, done 5) + how far through it: use it for the race strip.
 - Brake bar: position = triangle wave of `stageTime - landingAt` with period 1.6 s (`barPosition` in game.js); green zone centred on 0.5. While `shifted` is true, phones draw the green zone in the wrong place (a mole's false reading).
 - `voyage` (only while the team is in the voyage): the team's points; only stations that are not free are listed (`taken` = players at it, `cooling` = seconds left; the gun console has one value per cooling seat; `broken` = the room is broken: no task until a teammate repairs it, a cooldown keeps running); `rocks` exist only while someone sits at the gun console (x, y in screen units, as `aim`).
-- `points` (every team): the team's score for the whole game. **The team with the most points wins.** Leaving launch, landing and base 1st / 2nd / 3rd pays 10 / 5 / 0 (`CONFIG.placePoints`); voyage tasks add theirs.
+- `points` (every team): the team's score for the whole game; `perPlayer` = `points` ÷ the team's players (bots and dropped players count), one decimal. **The team with the most points per player wins** (Yasen, 29 Nov). The first and second team to fill the fuel tank get 20 / 10 (`CONFIG.fuelPoints`), a soft landing 10 (`CONFIG.softPoints`), the first teams with their Mars base running 10 / 5 / 0 (`CONFIG.placePoints`); voyage and Mars tasks add theirs. Every stage runs its full cap, so all teams change stage in the same tick.
 - The state never says who the moles are, nor whether a room broke because of a mole or the director: both send `broke` and `sabotaged`.
 
-`events` since the last state, for sounds and animations: `started`, `team {playerId, team}`, `stage {team, stage}`, `site {team, site}`, `touchdown {team, soft, accuracy}`, `placed {team, module, playerId}`, `sabotaged {team, stage}`, `verdict {team, playerId, right}`, `finished {team, time, place}`, `over {result}`.
-Placing points: `bonus {team, stage, place, points}`. Voyage events: `taskStart {team, playerId, room}`, `taskDone {team, playerId, room, points}`, `ready {team, room}` (a cooldown ended), `broke {team, room}` (then `sabotaged {team, stage}`, whether a mole or the director broke it), `repaired {team, room, playerId}`, and `hit`, `impact` at the gun console.
-`over.result` = `{podium:[{team, place, finish, progress, points}], moles:[{playerId, name, team, forTeam, sabotages, caught, caughtBy, won}], awards:{shaker, gunner, mechanic, builder}}`.
+`events` since the last state, for sounds and animations: `started`, `team {playerId, team}`, `stage {team, stage}`, `site {team, site}`, `touchdown {team, soft, accuracy, points}`, `placed {team, module, playerId}`, `sabotaged {team, stage}`, `verdict {team, playerId, right}`, `finished {team, time, place}`, `over {result}`.
+Race points: `bonus {team, stage, place, points}` (stage `launch`: a full fuel tank; `base`: every module running). Voyage events: `taskStart {team, playerId, room}`, `taskDone {team, playerId, room, points}`, `ready {team, room}` (a cooldown ended), `broke {team, room}` (then `sabotaged {team, stage}`, whether a mole or the director broke it), `repaired {team, room, playerId}`, and `hit`, `impact` at the gun console.
+`over.result` = `{podium:[{team, place, finish, progress, points, players, perPlayer}], moles:[{playerId, name, team, forTeam, sabotages, caught, caughtBy, won}], awards:{shaker, gunner, mechanic, builder}}`.
 
 ## Server → one phone
-`{"type":"secret","role":"crew"|"mole","forTeam":null|"blue","off":false}` after the team draw, on a late join, and after a verdict (`off` = the mole was caught and can no longer sabotage).
+`{"type":"secret","role":"crew"|"mole","forTeam":null|"blue","off":false}` (moles are off for now, `CONFIG.moles`: always `crew`) after the team draw, on a late join, and after a verdict (`off` = the mole was caught and can no longer sabotage).
 
 Voyage, to the phone that asked:
 ```json
@@ -100,8 +100,8 @@ Queues carry plain JSON text (host.json `messageEncoding: none`). Names are the 
 | Blob `selfies/raw/<missionId>.<playerId>.jpg` | game server → Event Grid → queue `selfie-uploaded` → **avatar** | the selfie (deleted by the server once the face is back) |
 | Blob `selfies/face/<missionId>.<playerId>.jpg` | **avatar** → game server | 256 × 256 JPEG head texture (deleted once downloaded) |
 | Queue `avatar-ready` | **avatar** → game server | `{missionId, playerId, face}` |
-| Queue `game-tick` | game server (every 10 s while a game runs; 60 s time-to-live) → **director** | `{missionId, phase, clock, updatedAt, teams:[{id, stage, stageTime, progress, points, broken:["lookout"], open:["bridge", …]}]}` (`open` = rooms that can break: voyage only, not broken, never the gun console); the director ignores one older than 30 s |
-| Queue `director-events` | **director** → game server | `{missionId, at, breaks:{red:["power-bay"], blue:[]}}`: for teams in the voyage for at least 15 s, a 60% chance of one break for a clear leader (20+ points ahead of the next team), 25% for the others, never above 2 broken rooms. The server applies at most one break per team per event, ignores unknown rooms, the gun console and a team already at 2, and ignores another mission's or anything older than 20 s. Without Azure only moles break rooms |
+| Queue `game-tick` | game server (every 10 s while a game runs; 60 s time-to-live) → **director** | `{missionId, phase, clock, updatedAt, teams:[{id, stage, stageTime, progress, points, perPlayer, broken:["lookout"], open:["bridge", …]}]}` (`open` = rooms that can break: voyage only, not broken, never the gun console); the director ignores one older than 30 s |
+| Queue `director-events` | **director** → game server | `{missionId, at, breaks:{red:["power-bay"], blue:[]}}`: for teams in the voyage for at least 15 s, a 60% chance of one break for a clear leader (10+ points per player ahead of the next team), 25% for the others, never above 2 broken rooms. The server applies at most one break per team per event, ignores unknown rooms, the gun console and a team already at 2, and ignores another mission's or anything older than 20 s. Without Azure only moles break rooms |
 | Queue `mission-ended` | game server (retried up to 3 times) → **debrief** | `{missionId, endedAt, result, players:[{id, name, team, bot, stats}]}` (`result` as in `over`) |
 | Blob `results/<missionId>.json` | **debrief** | `{id, endedAt, podium, moles, awards, playerCount, players:[{playerId, name, team, place, bot, stats, awards, mole}]}`: the record of each game |
 

@@ -10,7 +10,7 @@ test("cloud: off without Azure settings; the director's summary never names play
   game.start();
   game.tick(1);
   const s = summary(game, "m1");
-  assert.deepEqual(Object.keys(s.teams[0]), ["id", "stage", "stageTime", "progress", "points", "broken", "open"]);
+  assert.deepEqual(Object.keys(s.teams[0]), ["id", "stage", "stageTime", "progress", "points", "perPlayer", "broken", "open"]);
   assert.deepEqual([s.teams[0].broken, s.teams[0].open], [[], []], "only a team in the voyage has rooms that can break");
   assert.doesNotMatch(JSON.stringify(s), /mole|forTeam|name/);
   assert.ok(JSON.stringify(s).length < 2048, "a game-tick message stays tiny");

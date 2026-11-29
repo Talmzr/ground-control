@@ -1,5 +1,5 @@
 // Stage 3, Landing: vote a site, then everyone taps BRAKE on a sliding bar; the team average decides
-// between a soft landing and a crater. Design: docs/GAME.md.
+// between a soft landing (+10) and a crater. The stage always runs its full cap. Design: docs/GAME.md.
 export const SITES = ["ice", "plain", "ridge"];
 
 /** Position of the brake bar (0..1) at time t: a triangle wave. Phones draw the same function. */
@@ -10,7 +10,7 @@ export function barPosition(t, period = 1.6) {
 
 export default {
   id: "landing",
-  fields: () => ({ site: null, votes: {}, brakes: {}, landing: "vote", landingAt: 0, wait: 0, shift: 0 }),
+  fields: () => ({ site: null, votes: {}, brakes: {}, landing: "vote", landingAt: 0, shift: 0 }),
   view: (team, g) => ({
     site: team.site, landing: team.landing, landingAt: team.landingAt,
     votes: SITES.map((s) => Object.values(team.votes).filter((v) => v === s).length),
@@ -44,12 +44,9 @@ export default {
         const average = crew.length ? crew.reduce((sum, p) => sum + (team.brakes[p.id] ?? 0), 0) / crew.length : 0;
         const soft = average >= cfg.softLanding;
         team.landing = "touchdown";
-        team.wait = soft ? 2 : 8; // a hard landing digs a crater and costs seconds
-        g.emit("touchdown", { team: team.id, soft, accuracy: average });
+        if (soft) team.points += cfg.softPoints; // points, not an earlier start on Mars (all teams leave at the cap)
+        g.emit("touchdown", { team: team.id, soft, accuracy: average, points: soft ? cfg.softPoints : 0 });
       }
-    } else {
-      team.wait -= dt * g.boost(team);
-      return team.wait <= 0;
     }
     return false;
   },

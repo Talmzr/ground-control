@@ -20,8 +20,20 @@ function lobby(n, seed = 1, config) {
   return { game, bots: createBots(game, ship, random) };
 }
 
-test("31 players are dealt into 3 teams of 11, 10, 10 with one mole each, in a ring", () => {
+test("moles are off for now: nobody is a mole and no phone is told it is one", () => {
   const { game } = lobby(31);
+  game.start();
+  const all = [...game.players.values()];
+  assert.equal(all.filter((p) => p.mole).length, 0);
+  assert.ok(all.every((p) => game.secret(p.id).role === "crew"));
+  assert.deepEqual(game.result().moles, []);
+});
+
+// The mole tests below switch moles back on (CONFIG.moles), so the dormant code stays checked.
+const MOLES = { moles: true };
+
+test("with moles on: 31 players are dealt into 3 teams of 11, 10, 10 with one mole each, in a ring", () => {
+  const { game } = lobby(31, 1, MOLES);
   game.start();
   const all = [...game.players.values()];
   const sizes = game.teams.map((t) => all.filter((p) => p.team === t.id).length).sort();
@@ -34,13 +46,13 @@ test("31 players are dealt into 3 teams of 11, 10, 10 with one mole each, in a r
 });
 
 test("teams smaller than 4 get no mole", () => {
-  const { game } = lobby(9);
+  const { game } = lobby(9, 1, MOLES);
   game.start();
   assert.equal([...game.players.values()].filter((p) => p.mole).length, 0);
 });
 
 test("30 bots play a whole game: every team builds its base inside the 330 s game, and no screen learns the moles", () => {
-  const { game, bots } = lobby(30, 7);
+  const { game, bots } = lobby(30, 7, MOLES);
   game.start();
   let leaked = false;
   for (let t = 0; t < 3400 && game.phase === "running"; t++) {
@@ -57,7 +69,7 @@ test("30 bots play a whole game: every team builds its base inside the 330 s gam
 });
 
 test("sabotage drains fuel, then needs 20 seconds to recharge; crew cannot sabotage", () => {
-  const { game } = lobby(12);
+  const { game } = lobby(12, 1, MOLES);
   game.start();
   game.tick(15.1); // through the team draw
   const mole = [...game.players.values()].find((p) => p.mole);
@@ -77,7 +89,7 @@ test("sabotage drains fuel, then needs 20 seconds to recharge; crew cannot sabot
 
 test("a right verdict switches the mole off; a wrong one freezes the innocent player", () => {
   for (const guessRight of [true, false]) {
-    const { game } = lobby(12);
+    const { game } = lobby(12, 1, MOLES);
     game.start();
     game.tick(15.1);
     const team = game.teams[0];
@@ -169,18 +181,73 @@ test("ship map: every station can be walked to from spawn, the gun console at th
   assert.deepEqual(ship.unreachable(), { rooms: [], stations: [] });
 });
 
-test("points decide the winner: leaving a race stage 1st, 2nd, 3rd pays 10, 5, 0", () => {
+/** The whole crew shakes at full power, one shake each a tick, until the tank is full; returns the shakes sent. */
+function shakeFull(game, team) {
+  const crew = [...game.players.values()].filter((p) => p.team === team.id);
+  let shakes = 0;
+  for (let i = 0; i < 500 && team.fuel < 100; i++) {
+    game.tick(0.1);
+    for (const p of crew) game.input(p.id, { type: "shake", power: 1 }), shakes++;
+  }
+  return shakes;
+}
+
+test("launch is a race for points: the first full tank pays 20, the second 10, the rest 0; everyone lifts off at the cap", () => {
   const { game } = lobby(9);
   game.start();
   game.tick(15.1); // the draw is over: everyone is in launch
   const [red, blue, green] = game.teams;
-  for (const team of [blue, red, green]) team.fuel = 100, game.tick(0.1); // blue launches first, then red, then green
-  assert.deepEqual([red.points, blue.points, green.points], [5, 10, 0]);
+  shakeFull(game, blue);
+  shakeFull(game, red);
+  shakeFull(game, green);
+  assert.deepEqual([red.points, blue.points, green.points], [10, 20, 0]);
   assert.deepEqual(game.drain().filter((e) => e.type === "bonus").map((e) => [e.team, e.place, e.points]),
-    [["blue", 1, 10], ["red", 2, 5], ["green", 3, 0]]);
-  red.points += 20; // say red did more tasks
-  assert.deepEqual(game.result().podium.map((p) => [p.team, p.points]), [["red", 25], ["blue", 10], ["green", 0]]);
-  assert.equal(game.snapshot().teams.find((t) => t.id === "red").points, 25);
+    [["blue", 1, 20], ["red", 2, 10], ["green", 3, 0]]);
+  assert.ok(game.teams.every((t) => t.stage === "launch"), "a full tank does not leave early");
+  game.tick(30 - game.teams[0].stageTime + 0.05);
+  assert.ok(game.teams.every((t) => t.stage === "voyage" && t.stageTime < 0.1), "all teams lift off together");
+});
+
+test("fuel needed scales with team size: every player shakes the same number of times", () => {
+  const { game } = lobby(7, 1, { teams: ["red", "blue"] }); // 4 and 3 players
+  game.start();
+  game.tick(15.1);
+  for (const team of game.teams) {
+    const crew = [...game.players.values()].filter((p) => p.team === team.id).length;
+    assert.equal(shakeFull(game, team), crew * game.cfg.shakesToFill, `${team.id}: ${crew} players`);
+  }
+});
+
+test("the winner has the most points per player: a big team gets no advantage from its size", () => {
+  const { game } = lobby(7, 1, { teams: ["red", "blue"] });
+  game.start();
+  const [red, blue] = game.teams;
+  const size = (t) => [...game.players.values()].filter((p) => p.team === t.id).length;
+  const [big, small] = size(red) > size(blue) ? [red, blue] : [blue, red]; // 4 and 3 players
+  big.points = 100; // 25 a player
+  small.points = 90; // 30 a player
+  const { podium } = game.result();
+  assert.deepEqual(podium.map((p) => [p.team, p.points, p.players, p.perPlayer]), [[small.id, 90, 3, 30], [big.id, 100, 4, 25]]);
+  assert.equal(game.snapshot().teams.find((t) => t.id === big.id).perPlayer, 25);
+});
+
+test("landing runs its full 35 s for every team; a soft landing pays 10, a hard one nothing", () => {
+  const { game } = lobby(2, 1, { teams: ["red", "blue"] });
+  game.start();
+  for (let i = 0; i < 2252; i++) game.tick(0.1); // draw, launch and voyage (225 s): nobody did anything
+  const [red, blue] = game.teams;
+  assert.ok(game.teams.every((t) => t.stage === "landing"));
+  const pilot = (team) => [...game.players.values()].find((p) => p.team === team.id);
+  while (red.landing !== "brake") game.tick(0.1);
+  for (let i = 0; i < 100 && Math.abs(barPosition(red.stageTime - red.landingAt, game.cfg.barPeriod) - 0.5) > 0.05; i++) game.tick(0.05);
+  game.input(pilot(red).id, { type: "brake" }); // a perfect brake; blue never brakes
+  const before = [red.points, blue.points];
+  game.tick(0.1);
+  for (let i = 0; i < 200 && blue.landing !== "touchdown"; i++) game.tick(0.1);
+  assert.deepEqual([red.points - before[0], blue.points - before[1]], [10, 0]);
+  assert.ok(game.teams.every((t) => t.stage === "landing"), "landed teams wait for the cap");
+  for (let i = 0; i < 400 && red.stage === "landing"; i++) game.tick(0.1);
+  assert.equal(blue.stage, "base", "both reach Mars in the same tick");
 });
 
 test("the host chooses 1, 2 or 3 teams in the lobby; one team plays a whole game without a mole", () => {
@@ -197,5 +264,5 @@ test("the host chooses 1, 2 or 3 teams in the lobby; one team plays a whole game
   assert.equal(game.phase, "over");
   const [only] = game.result().podium;
   assert.equal(only.place, 1);
-  assert.ok(only.points >= 30, "first out of launch, landing and base, plus tasks");
+  assert.ok(only.points >= 30, "fuel first, base built first, plus tasks");
 });

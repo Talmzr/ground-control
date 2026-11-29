@@ -17,7 +17,7 @@ export function summary(game, missionId) {
       const stations = t.stage === "voyage" ? t.voyage?.stations ?? {} : null;
       const broken = stations ? rooms.filter((r) => stations[r]?.broken) : [];
       const open = stations ? rooms.filter((r) => r !== "commons" && !broken.includes(r)) : []; // never the gun console
-      return { id: t.id, stage: t.stage, stageTime: Math.round(t.stageTime * 10) / 10, progress: t.progress, points: t.points, broken, open };
+      return { id: t.id, stage: t.stage, stageTime: Math.round(t.stageTime * 10) / 10, progress: t.progress, points: t.points, perPlayer: t.perPlayer, broken, open };
     }),
   };
 }
