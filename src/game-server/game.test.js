@@ -181,6 +181,14 @@ test("ship map: every station can be walked to from spawn, the gun console at th
   assert.deepEqual(ship.unreachable(), { rooms: [], stations: [] });
 });
 
+test("ship map: only walls block, players walk through tables and stools (Tal, 29 Nov playtest)", () => {
+  const table = ship.data.obstacles.find((o) => o.id === "table-1");
+  assert.ok(ship.canStand(table.x, table.y), "table centre");
+  assert.ok(ship.canStand(table.x - 40, table.y - 31), "stool");
+  const past = ship.move({ x: table.x - 60, y: table.y }, 120, 0); // straight across the table
+  assert.ok(past.x > table.x + 50, `stopped at ${past.x}`);
+});
+
 /** The whole crew shakes at full power, one shake each a tick, until the tank is full; returns the shakes sent. */
 function shakeFull(game, team) {
   const crew = [...game.players.values()].filter((p) => p.team === team.id);
