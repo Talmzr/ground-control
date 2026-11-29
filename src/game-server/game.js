@@ -7,7 +7,7 @@ export { SITES, barPosition } from "./stages/landing.js";
 export const CONFIG = {
   teams: ["red", "blue", "green"],
   total: 330, // the whole game, seconds: 15 + 30 + 180 + 35 + 70; Mars gets whatever the voyage saves
-  caps: { draw: 15, launch: 30, voyage: 180, landing: 35 }, // voyage: a safety cap, it ends when every team has done every task // base runs until the game ends
+  caps: { draw: 15, launch: 30, voyage: 180, landing: 35 }, // voyage always runs the full 180 s (Tal, 29 Nov) // base runs until the game ends
   shakesToFill: 45, // full-power shakes per player to fuel the rocket (was 60 with a 45 s launch)
   shakeRate: 12, // counted shakes a second per phone, on average (stages/launch.js)
   shakeBurst: 4, // shakes a phone may send at once and still have all counted (network bunching)

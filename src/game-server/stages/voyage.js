@@ -9,8 +9,6 @@ const GUN_SEATS = [`${GUN}#0`, `${GUN}#1`];
 
 const task = (g, room) => g.cfg.voyage.tasks[room];
 const has = (g, room) => Object.hasOwn(g.cfg.voyage.tasks, room);
-// Yasen, 29 Nov: a team must do every task once, and every team must, before anyone lands.
-const allDone = (g, team) => team.doneRooms?.size === Object.keys(g.cfg.voyage.tasks).length;
 const spots = (g, team) => g.members(team).filter((c) => c.connected).map((c) => ({ id: c.id, x: c.x, y: c.y }));
 const gunners = (team) => GUN_SEATS.filter((k) => team.seats[k]).length;
 
@@ -102,7 +100,7 @@ export default {
     }
     for (const room of team.broken) (stations[room] = stations[room] ?? {}).broken = true;
     for (const room of team.doneRooms ?? []) (stations[room] = stations[room] ?? {}).done = true;
-    return { voyage: { points: team.points, stations, rocks: team.rocks, done: team.doneRooms?.size ?? 0, tasks: Object.keys(g.cfg.voyage.tasks).length, waiting: allDone(g, team) } };
+    return { voyage: { points: team.points, stations, rocks: team.rocks, done: team.doneRooms?.size ?? 0, tasks: Object.keys(g.cfg.voyage.tasks).length } };
   },
   progress: (team, g) => (team.doneRooms?.size ?? 0) / Object.keys(g?.cfg.voyage.tasks ?? { a: 0 }).length,
   freezeSeconds: (g) => g.cfg.voyage.freezeSeconds, // a wrong verdict, while in the voyage
@@ -174,7 +172,7 @@ export default {
       team.rocks = team.rocks.filter((a) => a.y < 1);
     }
 
-    const over = late || g.teams.every((t) => allDone(g, t)); // all teams land together
+    const over = late; // Tal, 29 Nov: the voyage always runs the full cap, so teams keep collecting points (no early landing)
     if (over) for (const p of g.members(team)) if (p.task) end(g, p, team, "stageOver");
     return over;
   },
