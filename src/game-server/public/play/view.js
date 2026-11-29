@@ -2,7 +2,8 @@
 // Stage views draw in CSS pixels (the caller sets the device-pixel transform); world views take `dpr`.
 import { C, Pix, random, textWidth, writeText } from "/ship/art/pixels.js";
 import { drawBackground, drawPlayer, drawShip } from "/ship/ship-render.js";
-import { A, CARD_LANDER_Y, PAD_TOP } from "/screen/stage-art.js";
+import { A, PAD_TOP } from "/screen/stage-art.js";
+import { drawBrake } from "/landing-art/art/timeline.js";
 import { at as marsAt, drawMap } from "/mars-drafts/art/map.js";
 import { sceneOf } from "/mars/scene.js"; // Tal's stage designs (public/stage-drafts), as on the big screen
 import { BIG, BIG_FEET, FEET, big, walker } from "/suit/art/sprites.js";
@@ -313,40 +314,16 @@ export function siteCard(site, team) {
   return el;
 }
 
-export function drawLanding(ctx, w, h, { team, since, touchdown, time }) {
-  // The planet from low orbit with its three marked sites, from the stage design (as on the big screen).
-  const bg = A.backdrop("landing");
-  const k = Math.max(w / bg.width, h / bg.height);
-  ctx.fillStyle = "#090a11";
-  ctx.fillRect(0, 0, w, h);
-  ctx.drawImage(bg, Math.round((w - bg.width * k) / 2), Math.round(h - bg.height * k), bg.width * k, bg.height * k);
-  const art = (img, x, y, scale) => ctx.drawImage(img, Math.round(x - (img.width * scale) / 2), Math.round(y - img.height * scale), img.width * scale, img.height * scale);
-  const s = Math.max(1, Math.floor(Math.min(w / 160, h / 240))); // whole pixels for the lander
-  if (team.landing === "touchdown") {
-    // The chosen site, big, with the team's lander upright or tipped over.
-    const card = A.card(team.site ?? "plain");
-    const cs = Math.max(1, Math.floor((w - 24) / card.width));
-    const cx = Math.round((w - card.width * cs) / 2);
-    const cy = Math.round(h * 0.32);
-    ctx.drawImage(card, cx, cy, card.width * cs, card.height * cs);
-    const lx = cx + 66 * cs;
-    const ly = cy + (CARD_LANDER_Y[team.site ?? "plain"] + 28) * cs;
-    if (touchdown?.soft === false) art(A.hardLanding(team.id), lx, ly + 6, cs / 2);
-    else art(A.lander(team.id), lx, ly, cs / 2);
-    label(ctx, touchdown?.soft === false ? "HARD LANDING" : "TOUCHDOWN", w / 2, h * 0.18, 4, touchdown?.soft === false ? C.red[1] : C.green[1]);
-    if (touchdown?.soft === false) label(ctx, "DIGGING OUT", w / 2, h * 0.18 + 44, 2);
-    return;
-  }
-  if (team.landing === "vote") {
-    label(ctx, "PICK A SITE", w / 2, 40, 3);
-    label(ctx, String(Math.max(0, Math.ceil(10 - team.stageTime - since))), w / 2, h * 0.42, 8, "#ffe14d");
-  } else if (team.landing === "brake") {
+export function drawLanding(ctx, w, h, { team, since, brakedAt = null }) {
+  if (team.landing === "brake") {
+    // Tal's descent (public/landing-art) under the brake bar; the touchdown is play.js's ending.
     const t = team.stageTime - team.landingAt + since;
+    const y = Math.round(h * 0.38);
+    drawBrake(ctx, w, h, { team: team.id, site: team.site ?? "plain", t, brakedAt, barBottom: y + 70 });
     const pos = barPosition(t);
     const centre = team.shifted ? 0.18 : 0.5; // a mole's false reading draws the zone in the wrong place
     const x0 = 20;
     const bw = w - 40;
-    const y = Math.round(h * 0.38);
     ctx.fillStyle = C.ink;
     ctx.fillRect(x0 - 4, y - 4, bw + 8, 64);
     ctx.fillStyle = "#3a1b1b";
@@ -360,10 +337,17 @@ export function drawLanding(ctx, w, h, { team, since, touchdown, time }) {
     ctx.fillStyle = C.ink;
     ctx.fillRect(Math.round(x0 + pos * bw) - 1, y - 14, 2, 84);
     label(ctx, "BRAKE IN THE GREEN", w / 2, y - 40, 2);
-    // The team's lander coming down under its parachute.
-    const ly = y + 90 + 56 * s + Math.sin(time * 3) * 4;
-    art(A.chute(team.id), w / 2, ly - 52 * s, s);
-    art(A.lander(team.id), w / 2, ly, s);
+    return;
+  }
+  // The planet from low orbit with its three marked sites, from the stage design (as on the big screen).
+  const bg = A.backdrop("landing");
+  const k = Math.max(w / bg.width, h / bg.height);
+  ctx.fillStyle = "#090a11";
+  ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(bg, Math.round((w - bg.width * k) / 2), Math.round(h - bg.height * k), bg.width * k, bg.height * k);
+  if (team.landing === "vote") {
+    label(ctx, "PICK A SITE", w / 2, 40, 3);
+    label(ctx, String(Math.max(0, Math.ceil(10 - team.stageTime - since))), w / 2, h * 0.42, 8, "#ffe14d");
   }
 }
 

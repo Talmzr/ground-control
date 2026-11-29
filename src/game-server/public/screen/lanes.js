@@ -10,6 +10,7 @@ import { at as marsAt, drawMap } from "/mars-drafts/art/map.js";
 import { sceneOf } from "/mars/scene.js";
 import { SUITS } from "/suit/art/suits.js";
 import { suitOf } from "/suit/art/sprites.js";
+import { wayDown } from "/landing-art/art/timeline.js";
 
 export const LW = 640;
 export const LH = 970;
@@ -210,6 +211,11 @@ function landing(g) {
   const goal = siteCentre(team.site ?? "plain");
   const x = 320 + (goal.x - 320) * p;
   const y = 300 + (goal.y - 60 - 300) * p; // y = the lander's feet
+  const site = SITES[team.site ?? "plain"];
+  ctx.save();
+  ctx.scale(X2, X2); // the dotted way down of landing.png, in the backdrop's pixels
+  wayDown(ctx, { x: x / X2, y: y / X2 }, { x: site.x + 48, y: site.y + 40 }, t);
+  ctx.restore();
   if (p < 0.6) put(ctx, A.chute(team.id), x, y - 112, X2, 0.5, 1);
   else put(ctx, A.landerFlame(flicker(t)), x, y - 16, X2, 0.5, 0);
   put(ctx, A.lander(team.id), x, y, X2, 0.5, 1);

@@ -8,6 +8,8 @@ import { MARS_TASKS } from "/mars/tasks.js";
 import * as Mars from "/mars/scene.js";
 import * as Sound from "/screen/sound.js";
 import { A } from "/screen/stage-art.js";
+import { CLEARING_FROM, ENDING_SECONDS, drawEnding, prepare } from "/landing-art/art/timeline.js";
+import { suitOf } from "/suit/art/sprites.js";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -359,6 +361,18 @@ let aim = { x: 0.5, y: 0.5 }; // the gun console's crosshair (set by its task sc
 let fixStart = null;
 let kick = 0; // shake animation strength on the launch view
 let touchdown = null;
+// Tal's landing ending (docs/LANDING-IMPLEMENTATION.md), kept apart from `touchdown`: it plays on over Mars
+// when the touchdown and the stage change arrive in the same tick.
+let ending = null; // { team, site, soft, accuracy, start } from the touchdown event
+let brakedAt = null; // brake time at which this phone tapped BRAKE
+const HOLD = [2.1, 2.6]; // landing still on after the ending (an early brake): loop the cheer / smoke until Mars
+/** Seconds into the ending, or null when none is playing. */
+function endingTime(stage, now = performance.now()) {
+  if (!ending) return null;
+  const t = (now - ending.start) / 1000;
+  if (stage === "landing" && t >= HOLD[1]) return HOLD[0] + ((t - HOLD[0]) % (HOLD[1] - HOLD[0]));
+  return t < ENDING_SECONDS ? t : null;
+}
 let suspect = null;
 let sabotageTry = 0;
 let sabotageReady = 0;
@@ -379,12 +393,13 @@ function updateGame(p, team) {
   const walking = stage === "base" || stage === "voyage";
   if (walking && (walkKey !== localKey || !local || Math.hypot(p.x - local.x, p.y - local.y) > 60)) local = { x: p.x, y: p.y };
   localKey = walkKey;
-  if (!helpShown.has(stage) && HELP[stage]) showHelp(stage, team);
+  if (!helpShown.has(stage) && HELP[stage] && endingTime(stage) === null) showHelp(stage, team); // Mars help after the ending
   const fire = Object.entries(team.voyage?.stations ?? {}).find(([, s]) => s.broken)?.[0];
   if (stage === "voyage" && fire && !helpShown.has("fire")) showHelp("fire", team, fire);
   if (key !== controlsKey) {
     controlsKey = key;
     buildControls(stage, landing, team);
+    if (key === "landing|vote") prepare(viewEl.clientWidth, viewEl.clientHeight, { team: team.id, suit: suitOf(p), who: who(p) }); // build the ending's pieces now
   }
   const tip = tipFor(team, stage, landing);
   if ($("tip").textContent !== tip) $("tip").textContent = tip;
@@ -558,9 +573,11 @@ function buildControls(stage, landing, team) {
     });
   } else if (stage === "landing" && landing === "brake") {
     const b = bigButton("BRAKE", 7);
+    brakedAt = null;
     press(b, () => {
       send({ type: "brake" });
       acted = "landing|brake";
+      brakedAt = team.stageTime - team.landingAt + Math.min(0.3, (performance.now() - stateAt) / 1000);
       b.disabled = true;
       b.replaceChildren(V.pxElement("BRAKED", 5));
       buzz(60);
@@ -734,6 +751,9 @@ function drawGame(now, dt) {
   const since = Math.min(0.3, (now - stateAt) / 1000);
   const time = now / 1000;
   const { stage } = stageKey();
+  const end = endingTime(stage, now);
+  const drawEnd = () => drawEnding(ctx, w, h, { ...ending, t: end, suit: suitOf(p), who: who(p) });
+  if (end !== null && end < CLEARING_FROM) return drawEnd(); // the ending covers the whole view
   if (stage === "launch") V.drawLaunch(ctx, w, h, { team, time, kick });
   else if (stage === "voyage" && art && local) {
     // The arrow points at the nearest station that is free now.
@@ -747,12 +767,14 @@ function drawGame(now, dt) {
       console.warn("ship art failed, back to the blueprint", e);
       art = V.blueprintArt(shipMap);
     }
-  } else if (stage === "landing") V.drawLanding(ctx, w, h, { team, since, touchdown, time });
+  } else if (stage === "landing") V.drawLanding(ctx, w, h, { team, since, brakedAt });
   else if (stage === "base" && local) {
     const arrow = Mars.nextUseful(team, { ...p, x: local.x, y: local.y });
     V.drawMars(ctx, w, h, dpr, { team, players: state.players, pos: { ...local, ...stride() }, meId: p.id, time, arrow });
   } else if (stage === "done") V.drawDone(ctx, w, h, { team, time });
+  if (end !== null) drawEnd(); // the clearing dust over Mars
 }
+const who = (p) => (V.faceOf(p) ? { image: V.faceOf(p) } : { kind: "grin" });
 
 // ---------- voyage task overlay ----------
 // The task screens of /tasks run inside the phone page; the server decides, the screen only plays.
@@ -886,12 +908,18 @@ function onEvent(e) {
   else if (e.type === "fueled") flash("TANK FULL", translucent("#2f5a28"));
   else if (e.type === "brakePoints" && e.playerId === p.id) flash(e.points ? `+${e.points}` : "MISSED", translucent(e.points ? "#2f5a28" : "#8a2926"), e.points ? "POINTS FOR YOUR TEAM" : "NO POINTS");
   else if (e.type === "stage" && STAGE_NAMES[e.stage] && e.stage !== "done") {
-    flash(STAGE_NAMES[e.stage], translucent(V.TEAM[p.team][2]), "");
+    if (e.stage !== "base") ending = null; // only the change to Mars can come during the ending
+    // After an early brake the ending held its last scene; the dust curtain now clears to Mars.
+    else if (ending && performance.now() - ending.start > HOLD[1] * 1000) ending.start = performance.now() - HOLD[1] * 1000;
+    if (!ending) flash(STAGE_NAMES[e.stage], translucent(V.TEAM[p.team][2]), ""); // the ending has its own plates
     touchdown = null;
   } else if (e.type === "touchdown") {
     touchdown = { ...e, at: myTeam()?.stageTime };
-    flash(e.soft ? "SOFT LANDING" : "HARD LANDING", translucent(e.soft ? "#436633" : "#8a2926"));
-    buzz(e.soft ? 80 : [200, 80, 200]);
+    ending = { team: e.team, site: myTeam()?.site ?? "plain", soft: e.soft, accuracy: e.accuracy, start: performance.now() };
+    setTimeout(() => { // at contact in the art (0.6 s)
+      buzz(e.soft ? 80 : [200, 80, 200]);
+      Sound.play("thud");
+    }, 600);
   } else if (e.type === "verdict") {
     suspect = null;
     const who = state.players.find((o) => o.id === e.playerId)?.name ?? "";

@@ -1,6 +1,6 @@
 # Landing animation: how to put it in the game
 
-**Status:** the art and animation are drawn. **Nothing is wired into the game yet.**
+**Status:** drawn and wired in (29 Nov): phone brake and ending (`play/view.js`, `play/play.js`), dotted way down on the big screen (`screen/lanes.js`), `thud` at contact. After an early brake the ending loops its last scene (2.1 to 2.6 s) until Mars, then the dust curtain clears to Mars. Still to check on a real phone.
 
 **Task (fix plan C1):** show the landing animation on the phone, and use **all** of the landing stage design, [landing.png](design/stage-drafts/landing.png). Today only parts of it are used. Do not redraw the art.
 
