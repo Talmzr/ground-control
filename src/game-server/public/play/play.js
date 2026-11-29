@@ -131,6 +131,7 @@ function listen() {
   if (sensors.listening) return;
   sensors.listening = true;
   addEventListener("devicemotion", onMotion);
+  showMotion();
 }
 function armSensors() {
   // iOS asks once, and only from a tap; both requests start inside the same tap.
@@ -153,6 +154,8 @@ function onMotion(e) {
   let mag = Math.hypot(a.x, a.y, a.z);
   if (a === e.accelerationIncludingGravity) mag = Math.abs(mag - 9.81);
   const now = performance.now();
+  if (mag > (sensors.peak ?? 0)) sensors.peak = mag;
+  showMotion();
   // shortcut: thresholds picked by reason, not measured; tune on real phones (README).
   if (mag < 6 || now - lastShake < 90 || stageKey().stage !== "launch") return;
   lastShake = now;
@@ -386,6 +389,9 @@ function buildControls(stage, landing, team) {
     box.append(b);
     note(`SENT ${tapsSent}`);
     box.lastChild.id = "taps-sent";
+    note("");
+    box.lastChild.id = "motion-state";
+    showMotion();
   } else if (stage === "base" || stage === "voyage") {
     box.append(joystick());
     const col = document.createElement("div");
@@ -451,6 +457,15 @@ function buildControls(stage, landing, team) {
 }
 
 let tapsSent = 0; // shown under the launch button: compare with the host page to find lost taps
+/** Debug line under the launch button: does this phone give motion at all, and how hard is the hardest shake so far (6 counts). */
+function showMotion() {
+  const el = document.getElementById("motion-state");
+  if (!el) return;
+  if (!isSecureContext) el.textContent = "NO MOTION: NEEDS HTTPS";
+  else if (!sensors.listening) el.textContent = "TAP SHAKE! TO TURN ON MOTION";
+  else if (!sensors.motion) el.textContent = "NO MOTION SENSOR DATA";
+  else el.textContent = `MOTION OK · PEAK ${Math.round(sensors.peak ?? 0)}/6`;
+}
 function shake(power) {
   const sent = ws?.readyState === 1; // send() itself returns nothing useful
   send({ type: "shake", power });

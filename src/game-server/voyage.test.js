@@ -280,15 +280,10 @@ test("voyage: after Lookout the team's rocks fall 30 % slower for 20 s", () => {
   assert.ok(Math.abs(fall(true) - 0.175) < 0.01);
 });
 
-test("voyage: a team that has done every task waits; all teams land together once every team has", () => {
+test("voyage: doing every task does not end the voyage; teams keep collecting points until the cap (Tal, 29 Nov)", () => {
   const { game } = inVoyage();
   const rooms = ship.data.stations.map((s) => s.room).filter((r, i, a) => a.indexOf(r) === i);
-  const finish = (t) => { for (const r of rooms) t.doneRooms.add(r); };
-  finish(game.teams[0]);
+  for (const t of game.teams) for (const r of rooms) t.doneRooms.add(r);
   game.tick(0.1);
-  assert.equal(game.teams[0].stage, "voyage", "the first team waits for the others");
-  assert.equal(game.snapshot().teams.find((t) => t.id === game.teams[0].id).voyage.waiting, true);
-  finish(game.teams[1]); finish(game.teams[2]);
-  game.tick(0.1);
-  assert.deepEqual(game.teams.map((t) => t.stage), ["landing", "landing", "landing"]);
+  assert.deepEqual(game.teams.map((t) => t.stage), ["voyage", "voyage", "voyage"]);
 });
