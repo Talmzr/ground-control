@@ -102,6 +102,7 @@ export default {
     for (const room of team.doneRooms ?? []) (stations[room] = stations[room] ?? {}).done = true;
     return { voyage: { points: team.points, stations, rocks: team.rocks, done: team.doneRooms?.size ?? 0, tasks: Object.keys(g.cfg.voyage.tasks).length } };
   },
+  measure: (team, g) => (team.points - (team.pointsIn.voyage ?? 0)) / Math.max(1, g.members(team).length), // voyage points per player
   progress: (team, g) => (team.doneRooms?.size ?? 0) / Object.keys(g?.cfg.voyage.tasks ?? { a: 0 }).length,
   freezeSeconds: (g) => g.cfg.voyage.freezeSeconds, // a wrong verdict, while in the voyage
 

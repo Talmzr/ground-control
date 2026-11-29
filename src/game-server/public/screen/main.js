@@ -113,7 +113,6 @@ function onEvent(e, t, teams) {
       lane.touch = { t0: t, soft: e.soft };
       if (!e.soft) lane.shakeUntil = t + 0.6;
       play(e.soft ? "thud" : "boom");
-      if (e.points) banner(e.team, `+${e.points} POINTS`, C.amber[1], "SOFT LANDING");
       break;
     case "placed": play("clank"); break;
     case "sabotaged": banner(e.team, "SABOTAGE!", C.red[1]); lane.shakeUntil = t + 0.4; play("sting"); break;
@@ -123,8 +122,12 @@ function onEvent(e, t, teams) {
       play(e.right ? "good" : "bad");
       break;
     case "finished": lane.place = e.place; banner(e.team, "BASE BUILT!", C.amber[1]); play("fanfare"); break;
-    case "bonus": // race points: first full fuel tank (launch), first base built (Mars)
-      if (e.points > 0) banner(e.team, `+${e.points} POINTS`, C.amber[1], `${ordinal(e.place)} ${e.stage === "launch" ? "FULL TANK" : "BASE BUILT"}`), play("points", 0.3);
+    case "fueled": banner(e.team, "TANK FULL", C.green[1]); play("points", 0.3); break;
+    case "stageScore": // a stage's score, banked for every team at once when it ends (game.js, out of 500)
+      banner(e.team, `+${e.score} / ${e.max}`, C.amber[1], `${(STAGE_LABEL[e.stage] ?? e.stage).toUpperCase()} SCORE`);
+      break;
+    case "bonus": // first base built (no points any more; kept for older servers)
+      if (e.points > 0) banner(e.team, `+${e.points} POINTS`, C.amber[1], `${ordinal(e.place)} BASE BUILT`), play("points", 0.3);
       break;
     case "over": result = e.result; overAt = t; play("podium", 1); break;
   }
@@ -304,8 +307,9 @@ function race(t) {
   }
   state.teams.forEach((team, i) => {
     const lane = lanes[team.id];
-    // Rank by points per player: the winner is the team with the most points per player (game.js result).
-    const rank = 1 + state.teams.filter((o) => (o.perPlayer ?? 0) > (team.perPlayer ?? 0)).length;
+    // Rank by the banked score out of 500 (game.js result), then by live points per player within the stage.
+    const ahead = (o) => (o.score ?? 0) - (team.score ?? 0) || (o.perPlayer ?? 0) - (team.perPlayer ?? 0);
+    const rank = 1 + state.teams.filter((o) => ahead(o) > 0).length;
     const left = Math.max(0, state.total - state.clock); // game time left (the Mars lane shows it)
     const view = { ...team, crewCount: crewOf[team.id].length, place: lane.place, rank, left };
     const stage = team.stage === "voyage" && lane.liftoff !== null && t - lane.liftoff < 2.6 ? "launch" : team.stage;
@@ -361,6 +365,7 @@ function raceStrip() {
 
 // ---------- Game over ----------
 
+const STAGE_LABEL = { launch: "launch", voyage: "ship", landing: "landing", base: "mars" }; // stage scores, as Yasen names them
 const PODIUM = 7;
 const MOLE = 6;
 function over(t) {
@@ -376,8 +381,8 @@ function over(t) {
 
 // The screen was opened after the end: rebuild the podium from the last state.
 function fallbackResult() {
-  const order = [...state.teams].sort((a, b) => (b.perPlayer ?? 0) - (a.perPlayer ?? 0) || (a.finish ?? Infinity) - (b.finish ?? Infinity) || b.progress - a.progress);
-  return { podium: order.map((tm, i) => ({ team: tm.id, place: i + 1, finish: tm.finish, progress: tm.progress, points: tm.points ?? 0, perPlayer: tm.perPlayer ?? 0, players: state.players.filter((p) => p.team === tm.id).length })), moles: [] };
+  const order = [...state.teams].sort((a, b) => (b.score ?? 0) - (a.score ?? 0) || (a.finish ?? Infinity) - (b.finish ?? Infinity) || b.progress - a.progress);
+  return { podium: order.map((tm, i) => ({ team: tm.id, place: i + 1, finish: tm.finish, progress: tm.progress, points: tm.points ?? 0, score: tm.score ?? 0, max: state.maxScore ?? 500, stages: tm.stages ?? {}, players: state.players.filter((p) => p.team === tm.id).length })), moles: [] };
 }
 
 function podium(res, age) {
@@ -398,8 +403,9 @@ function podium(res, age) {
     text(ctx, ordinal(p.place), x, top + 60, 8);
     blit(ctx, rocket(p.team), x, top - 10, 5, 0.5, 1);
     text(ctx, `${tm.name} TEAM`, x, top - 280, 5);
-    text(ctx, `${p.perPlayer ?? 0} EACH`, x, top + 130, 6); // points per player decide the podium
-    if (top + 200 < 960) text(ctx, `${p.points ?? 0} PTS / ${p.players ?? "?"} CREW`, x, top + 200, 3);
+    text(ctx, `${p.score ?? 0}/${p.max ?? 500}`, x, top + 130, 6); // the banked score decides the podium
+    const parts = Object.entries(p.stages ?? {}).map(([id, n]) => `${(STAGE_LABEL[id] ?? id).slice(0, 4).toUpperCase()} ${n}`);
+    parts.forEach((line, i) => top + 190 + i * 34 < 950 && text(ctx, line, x, top + 190 + i * 34, 3));
   }
   ctx.fillStyle = "#4c4f57";
   ctx.fillRect(0, 960, W, 120);

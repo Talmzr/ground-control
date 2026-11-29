@@ -1,5 +1,6 @@
 // Stage 3, Landing: vote a site, then everyone taps BRAKE on a sliding bar; the team average decides
-// between a soft landing (+10) and a crater. The stage always runs its full cap. Design: docs/GAME.md.
+// between a soft landing and a crater. The stage always runs its full cap. Score (CONFIG.stageMax.landing): the team
+// average brake accuracy (hard landings keep theirs too), shared against the best team's. Design: docs/GAME.md.
 export const SITES = ["ice", "plain", "ridge"];
 
 /** Position of the brake bar (0..1) at time t: a triangle wave. Phones draw the same function. */
@@ -10,7 +11,8 @@ export function barPosition(t, period = 1.6) {
 
 export default {
   id: "landing",
-  fields: () => ({ site: null, votes: {}, brakes: {}, landing: "vote", landingAt: 0, shift: 0 }),
+  fields: () => ({ site: null, votes: {}, brakes: {}, landing: "vote", landingAt: 0, shift: 0, accuracy: 0 }),
+  measure: (team) => team.accuracy,
   view: (team, g) => ({
     site: team.site, landing: team.landing, landingAt: team.landingAt,
     votes: SITES.map((s) => Object.values(team.votes).filter((v) => v === s).length),
@@ -19,7 +21,7 @@ export default {
   progress: (team) => (team.landing === "vote" ? 0.2 : team.landing === "brake" ? 0.6 : 0.9),
 
   enter(g, team) {
-    Object.assign(team, { votes: {}, brakes: {}, landing: "vote", landingAt: 0 });
+    Object.assign(team, { votes: {}, brakes: {}, landing: "vote", landingAt: 0, accuracy: 0 });
   },
 
   tick(g, team, dt, late) {
@@ -44,8 +46,8 @@ export default {
         const average = crew.length ? crew.reduce((sum, p) => sum + (team.brakes[p.id] ?? 0), 0) / crew.length : 0;
         const soft = average >= cfg.softLanding;
         team.landing = "touchdown";
-        if (soft) team.points += cfg.softPoints; // points, not an earlier start on Mars (all teams leave at the cap)
-        g.emit("touchdown", { team: team.id, soft, accuracy: average, points: soft ? cfg.softPoints : 0 });
+        team.accuracy = average;
+        g.emit("touchdown", { team: team.id, soft, accuracy: average });
       }
     }
     return false;

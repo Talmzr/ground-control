@@ -64,7 +64,7 @@ test("30 bots play a whole game: every team builds its base inside the 330 s gam
   assert.equal(leaked, false);
   const { podium, moles } = game.result();
   assert.deepEqual(podium.map((p) => p.place), [1, 2, 3]);
-  for (const p of podium) assert.ok(p.points > 0, `${p.team} scored`); // Mars runs to the end; "finish" = every module running
+  for (const p of podium) assert.ok(p.points > 0 && p.score > 0 && p.score <= 500, `${p.team} scored`); // Mars runs to the end; "finish" = every module running
   assert.equal(moles.length, 3);
 });
 
@@ -192,20 +192,36 @@ function shakeFull(game, team) {
   return shakes;
 }
 
-test("launch is a race for points: the first full tank pays 20, the second 10, the rest 0; everyone lifts off at the cap", () => {
+test("launch: fastest full tank gets the whole 50, a slower one fastest/its time, an unfilled one half its fill", () => {
   const { game } = lobby(9);
   game.start();
   game.tick(15.1); // the draw is over: everyone is in launch
   const [red, blue, green] = game.teams;
   shakeFull(game, blue);
+  for (let i = 0; i < 20; i++) game.tick(0.1); // red starts 2 s later
   shakeFull(game, red);
-  shakeFull(game, green);
-  assert.deepEqual([red.points, blue.points, green.points], [10, 20, 0]);
-  assert.deepEqual(game.drain().filter((e) => e.type === "bonus").map((e) => [e.team, e.place, e.points]),
-    [["blue", 1, 20], ["red", 2, 10], ["green", 3, 0]]);
   assert.ok(game.teams.every((t) => t.stage === "launch"), "a full tank does not leave early");
-  game.tick(30 - game.teams[0].stageTime + 0.05);
+  assert.ok(red.fillTime > blue.fillTime);
+  green.fuel = 60; // never fills
+  for (let i = 0; i < 400 && green.stage === "launch"; i++) game.tick(0.1);
   assert.ok(game.teams.every((t) => t.stage === "voyage" && t.stageTime < 0.1), "all teams lift off together");
+  assert.deepEqual([blue.stages.launch, red.stages.launch, green.stages.launch], [50, Math.round(50 * blue.fillTime / red.fillTime), 15]);
+  assert.deepEqual(game.teams.map((t) => t.score), game.teams.map((t) => t.stages.launch));
+});
+
+test("stage share: best team gets the maximum, others measure / best; a best of 0 gives everyone 0", () => {
+  const { game } = lobby(4, 1, { teams: ["red", "blue"] }); // 2 a team
+  game.start();
+  for (let i = 0; i < 452; i++) game.tick(0.1); // draw + launch: nobody shook, so launch banks 0 for both
+  const [red, blue] = game.teams;
+  assert.deepEqual([red.stages.launch, blue.stages.launch], [0, 0]);
+  assert.equal(red.stage, "voyage");
+  red.points += 120; // 60 a player
+  blue.points += 30; // 15 a player
+  for (let i = 0; i < 1810 && red.stage === "voyage"; i++) game.tick(0.1);
+  assert.deepEqual([red.stages.voyage, blue.stages.voyage], [300, 75]);
+  assert.deepEqual([red.score, blue.score], [300, 75]);
+  assert.deepEqual(game.snapshot().teams.map((t) => t.score), [300, 75]);
 });
 
 test("fuel needed scales with team size: every player shakes the same number of times", () => {
@@ -218,20 +234,18 @@ test("fuel needed scales with team size: every player shakes the same number of 
   }
 });
 
-test("the winner has the most points per player: a big team gets no advantage from its size", () => {
+test("the winner has the highest score out of 500; the podium shows it per stage", () => {
   const { game } = lobby(7, 1, { teams: ["red", "blue"] });
   game.start();
   const [red, blue] = game.teams;
-  const size = (t) => [...game.players.values()].filter((p) => p.team === t.id).length;
-  const [big, small] = size(red) > size(blue) ? [red, blue] : [blue, red]; // 4 and 3 players
-  big.points = 100; // 25 a player
-  small.points = 90; // 30 a player
+  Object.assign(red, { points: 900, score: 320, stages: { launch: 20, voyage: 300 } });
+  Object.assign(blue, { points: 100, score: 350, stages: { launch: 50, voyage: 300 } });
   const { podium } = game.result();
-  assert.deepEqual(podium.map((p) => [p.team, p.points, p.players, p.perPlayer]), [[small.id, 90, 3, 30], [big.id, 100, 4, 25]]);
-  assert.equal(game.snapshot().teams.find((t) => t.id === big.id).perPlayer, 25);
+  assert.deepEqual(podium.map((p) => [p.team, p.score, p.max]), [["blue", 350, 500], ["red", 320, 500]]);
+  assert.deepEqual(podium[0].stages, { launch: 50, voyage: 300 });
 });
 
-test("landing runs its full 35 s for every team; a soft landing pays 10, a hard one nothing", () => {
+test("landing runs its full 35 s for every team; its 50 are shared by brake accuracy", () => {
   const { game } = lobby(2, 1, { teams: ["red", "blue"] });
   game.start();
   for (let i = 0; i < 2252; i++) game.tick(0.1); // draw, launch and voyage (225 s): nobody did anything
@@ -240,14 +254,12 @@ test("landing runs its full 35 s for every team; a soft landing pays 10, a hard 
   const pilot = (team) => [...game.players.values()].find((p) => p.team === team.id);
   while (red.landing !== "brake") game.tick(0.1);
   for (let i = 0; i < 100 && Math.abs(barPosition(red.stageTime - red.landingAt, game.cfg.barPeriod) - 0.5) > 0.05; i++) game.tick(0.05);
-  game.input(pilot(red).id, { type: "brake" }); // a perfect brake; blue never brakes
-  const before = [red.points, blue.points];
-  game.tick(0.1);
+  game.input(pilot(red).id, { type: "brake" }); // a near-perfect brake; blue never brakes
   for (let i = 0; i < 200 && blue.landing !== "touchdown"; i++) game.tick(0.1);
-  assert.deepEqual([red.points - before[0], blue.points - before[1]], [10, 0]);
   assert.ok(game.teams.every((t) => t.stage === "landing"), "landed teams wait for the cap");
   for (let i = 0; i < 400 && red.stage === "landing"; i++) game.tick(0.1);
   assert.equal(blue.stage, "base", "both reach Mars in the same tick");
+  assert.deepEqual([red.stages.landing, blue.stages.landing], [50, 0]);
 });
 
 test("the host chooses 1, 2 or 3 teams in the lobby; one team plays a whole game without a mole", () => {
@@ -264,5 +276,5 @@ test("the host chooses 1, 2 or 3 teams in the lobby; one team plays a whole game
   assert.equal(game.phase, "over");
   const [only] = game.result().podium;
   assert.equal(only.place, 1);
-  assert.ok(only.points >= 30, "fuel first, base built first, plus tasks");
+  assert.ok(only.score >= 300 && only.score <= 500, `alone, the best team in every stage it scored in (${only.score})`);
 });

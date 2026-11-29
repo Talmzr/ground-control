@@ -34,7 +34,7 @@
 </div>
 <div class="row"><span id="count">0 players</span> · <span id="phase">-</span> · <span id="clock"></span></div>
 <table>
-  <thead><tr><th>Team</th><th>Players</th><th>Stage</th><th>Progress</th><th>Finish</th><th>Points</th><th>Per player</th></tr></thead>
+  <thead><tr><th>Team</th><th>Players</th><th>Stage</th><th>Progress</th><th>Finish</th><th>Points</th><th>Per player</th><th>Score / 500</th></tr></thead>
   <tbody id="teams"></tbody>
 </table>
 <h2>Launch taps counted by the server (people only)</h2>
@@ -91,7 +91,7 @@ function show(s) {
   $("team-count").disabled = s.phase !== "lobby";
   if (document.activeElement !== $("team-count")) $("team-count").value = String(s.teams.length);
   $("teams").innerHTML = s.teams.map((t) => `<tr><td>${t.id}</td><td>${s.players.filter((p) => p.team === t.id).length}</td>
-    <td>${t.stage}</td><td>${t.progress.toFixed(2)} / 5</td><td>${t.finish === null ? "" : time(t.finish)}</td><td>${t.points}</td><td>${t.perPlayer}</td></tr>`).join("");
+    <td>${t.stage}</td><td>${t.progress.toFixed(2)} / 5</td><td>${t.finish === null ? "" : time(t.finish)}</td><td>${t.points}</td><td>${t.perPlayer}</td><td>${t.score} ${JSON.stringify(t.stages)}</td></tr>`).join("");
   // Compare with "SENT n" under each phone's launch button: equal = the server got every tap.
   $("taps").textContent = s.players.filter((p) => !p.bot).map((p) => `${p.name} (${p.team ?? "-"}): ${p.taps}${p.connected ? "" : " (offline)"}`).join(" · ") || "-";
 }

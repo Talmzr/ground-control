@@ -752,13 +752,15 @@ function onEvent(e) {
     buzz([30, 30, 30]);
     Sound.play("confirm");
   } else if (e.type === "hit" && e.playerId === p.id) buzz(25);
-  else if (e.type === "bonus" && e.team === p.team && e.points > 0) flash(`+${e.points}`, translucent("#a4661d"), `${["", "1ST", "2ND", "3RD"][e.place] ?? ""} ${e.stage === "base" ? "BASE BUILT" : e.stage === "launch" ? "FUEL FULL" : `OUT OF ${e.stage.toUpperCase()}`}`);
+  else if (e.type === "bonus" && e.team === p.team && e.points > 0) flash(`+${e.points}`, translucent("#a4661d"), `${["", "1ST", "2ND", "3RD"][e.place] ?? ""} ${e.stage === "base" ? "BASE BUILT" : `OUT OF ${e.stage.toUpperCase()}`}`);
+  else if (e.type === "fueled") flash("TANK FULL", translucent("#2f5a28"));
+  else if (e.type === "stageScore") flash(`+${e.score}`, translucent("#a4661d"), `OF ${e.max} · ${STAGE_NAMES[e.stage] ?? ""}`);
   else if (e.type === "stage" && STAGE_NAMES[e.stage] && e.stage !== "done") {
     flash(STAGE_NAMES[e.stage], translucent(V.TEAM[p.team][2]), "");
     touchdown = null;
   } else if (e.type === "touchdown") {
     touchdown = e;
-    flash(e.soft ? "SOFT LANDING" : "HARD LANDING", translucent(e.soft ? "#436633" : "#8a2926"), e.points ? `+${e.points}` : "");
+    flash(e.soft ? "SOFT LANDING" : "HARD LANDING", translucent(e.soft ? "#436633" : "#8a2926"));
     buzz(e.soft ? 80 : [200, 80, 200]);
   } else if (e.type === "verdict") {
     suspect = null;
@@ -857,7 +859,7 @@ function showResult() {
     const col = document.createElement("div");
     col.style.height = `${[0, 100, 72, 50][place]}%`;
     col.style.background = V.TEAM[t.team][0];
-    col.append(V.pxElement(ordinal[place], 3, "#ffffff"), V.pxElement(t.team, 2, "#ffffff"), `${t.perPlayer ?? t.points ?? 0} PTS EACH`); // the most points per player wins
+    col.append(V.pxElement(ordinal[place], 3, "#ffffff"), V.pxElement(t.team, 2, "#ffffff"), `${t.score ?? 0} / ${t.max ?? 500}`); // the banked score out of 500 decides
     podium.append(col);
   }
   const moles = document.createElement("div");

@@ -4,16 +4,25 @@ Cloud side, budget, tasks: [PLAN.md](PLAN.md). Messages: [PROTOCOL.md](PROTOCOL.
 **New in v3 (Yasen, 27 Nov):** three teams · the big screen split in three lanes · pixel art · it is a race (since 28 Nov: the team with the most points wins) · one secret mole per team · extra ideas to make it more fun (marked ★).
 
 ## The race
-Three teams, three lanes on the big screen, one per team. Every team goes through the same 4 stages **at the same time**: since 29 Nov (Yasen) every stage runs its full time for every team, and finishing early pays points instead of an earlier start. A strip along the top shows the three ships on the route Earth → planet, so the room always sees who is ahead. **The team with the most points per player wins** (Tal, 28 Nov; per player since Yasen, 29 Nov, so a team of 7 has no edge over a team of 6): the first full fuel tank pays 20 and the second 10, a soft landing 10, voyage and Mars tasks pay points, and the first teams with every Mars module running get 10/5/0. Mars runs until the game ends, so everyone keeps scoring.
+Three teams, three lanes on the big screen, one per team. Every team goes through the same 4 stages **at the same time**: since 29 Nov (Yasen) every stage runs its full time for every team, and finishing early pays points instead of an earlier start. A strip along the top shows the three ships on the route Earth → planet, so the room always sees who is ahead. **Score out of 500** (Yasen, 29 Nov; numbers in `CONFIG.stageMax`). Each stage is worth a maximum weighted by its length: **Launch 50, Ship 300, Landing 50, Mars 100**. In each stage the best team gets the whole maximum and every other team its share = its measure ÷ the best team's measure (a best of 0 gives everyone 0). The score is banked, rounded, when the stage ends (for every team at once), and the highest total wins.
+
+| Stage | Measure |
+|--|--|
+| Launch | how fast the tank filled: share = fastest fill time ÷ yours; a tank never filled gets half its fill (60 % → 0.3) |
+| Ship (voyage) | voyage task points per player (team points ÷ team members, bots count) |
+| Landing | the team's average brake accuracy (hard landings keep theirs) |
+| Mars | Mars points per player |
+
+Raw points (tasks, gun hits, deliveries) still show live during a stage; the banked total shows as "N / 500". Mars runs until the game ends, so everyone keeps scoring.
 
 Each stage has a fixed time, the same for every team, so the game always lasts 330 s.
 
 | Part | Goal | Cap |
 |--|--|--|
 | Team draw | — | 15 s |
-| 1 Launch | Fuel to 100 % first (20 / 10 points) | 30 s |
+| 1 Launch | Fill the tank fastest (50) | 30 s |
 | 2 Ship voyage | Collect as many task points as possible | 180 s |
-| 3 Landing | Soft landing (10 points) | 35 s |
+| 3 Landing | Brake accurately (50) | 35 s |
 | 4 Mars base | Build the base and keep it running, for points | 70 s (until the game ends) |
 | Finish + mole reveal | — | 15 s |
 
@@ -46,7 +55,7 @@ Each stage has a fixed time, the same for every team, so the game always lasts 3
 - Teams with fewer than 4 players get no mole.
 
 ## Stage 1: Launch
-Shake to fuel. The tank needs 45 shakes per player (45 × the team's size), so every player shakes about the same in any team. A race for points: the first team to fill its tank gets 20, the second 10, the rest 0. Every rocket lifts off together when the 30 s are up. Motion needs HTTPS on iPhones (a plain-http LAN address gives no sensor data).
+Shake to fuel. The tank needs 45 shakes per player (45 × the team's size), so every player shakes about the same in any team. Scored by fill time (see the score out of 500 above). Every rocket lifts off together when the 30 s are up. Motion needs HTTPS on iPhones (a plain-http LAN address gives no sensor data).
 ★ **Rhythm bonus:** a beat pulses on the phones; shakes on the beat count double, so a team that finds the rhythm together launches first.
 
 ## Stage 2: Ship voyage
@@ -57,7 +66,7 @@ Rules and numbers: [VOYAGE-IMPLEMENTATION.md](VOYAGE-IMPLEMENTATION.md); code: `
 - **The director** (an Azure Function, every 10 s) chooses which room breaks, more often for the team clearly in the lead. Without Azure only moles break rooms.
 
 ## Stage 3: Landing
-Vote one of 3 sites (10 s), then every phone gets a sliding bar: tap BRAKE in the green zone. The team's average decides: soft landing = +10 points; hard landing = a crater, no points. Every team reaches Mars together when the 35 s are up.
+Vote one of 3 sites (10 s), then every phone gets a sliding bar: tap BRAKE in the green zone. The team's average decides a soft landing or a crater, and the 50 landing points are shared by that average. Every team reaches Mars together when the 35 s are up.
 ★ Each site changes the base stage: **Ice crater** (4 modules instead of 5), **Flat plain** (walk faster), **Ridge** (the lander is closer to the plots).
 
 ## Stage 4: Base

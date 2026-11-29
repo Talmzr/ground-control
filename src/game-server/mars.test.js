@@ -107,13 +107,13 @@ test("mars: drill ice, solar batteries, greenhouse grows food, food at the habit
   assert.ok(team.items.filter((i) => i.kind === "battery").length <= 2, "at most two batteries wait");
 });
 
-test("mars: every module running pays the base-built bonus by order; the team keeps scoring", () => {
+test("mars: every module running sends the base-built events (no raw bonus now); the team keeps scoring", () => {
   const { game, team, a } = onMars();
   for (const k of ["habitat", "solar", "greenhouse", "antenna", "garage"]) build(game, team, a, k);
   const events = game.drain();
-  assert.deepEqual(events.filter((e) => e.type === "bonus").map((e) => [e.stage, e.place, e.points]), [["base", 1, 10]]);
+  assert.deepEqual(events.filter((e) => e.type === "bonus").map((e) => [e.stage, e.place, e.points]), [["base", 1, 0]]);
   assert.ok(events.some((e) => e.type === "finished"));
-  assert.equal(team.points, 5 * 15 + 10);
+  assert.equal(team.points, 5 * 15);
   assert.equal(team.stage, "base");
 });
 
