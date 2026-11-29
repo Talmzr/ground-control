@@ -7,7 +7,7 @@ Page → server, first message:
 ```json
 {"type": "hello", "role": "player" | "screen" | "host", "name": "Ana", "token": "<saved token or omit>", "key": "<host key, host only>"}
 ```
-Server → page: `{"type":"welcome","role":"player","playerId":"p7","token":"…"}`. A phone saves the token (localStorage) and sends it again after a reload: it gets the same player back. `{"type":"error","message":"…"}` on a wrong host key or a full game.
+Server → page: `{"type":"welcome","role":"player","playerId":"p7","token":"…","taskPoints":{"bridge":15,…}}`. `taskPoints` = the voyage points per station from `CONFIG.voyage.tasks`, so the phone's START +N button shows the server's numbers (sent once, not in every state). A phone saves the token (localStorage) and sends it again after a reload: it gets the same player back. `{"type":"error","message":"…"}` on a wrong host key or a full game.
 
 ## Phone → server (only counted when the player's team is in the right stage)
 | Message | Stage | Notes |

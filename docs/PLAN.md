@@ -83,7 +83,7 @@ How we stay under €80:
 2. **Consumption only.** No Dedicated plan, no Premium, no GPU, no paid AI service. One meter to watch after the first deploy: the Container Apps "Environment Management Hour" (should not apply to us; it would be about €65 a month if it did).
 3. **Budget on the resource group** at 80 (in the subscription's billing currency) with mails at 25, 50, 75 %. A budget warns, it does not stop anything; the stop is rule 1 plus `infra/down.sh` after work sessions.
 4. **Cost check** in Cost Management after every session (the report needs "what we actually spent").
-5. The same student credit also pays for an unrelated VM in Yasen's subscription; if the credit runs short, the whole system moves to Tal's subscription with `infra/up.sh` there.
+5. Everything runs in **Tal's** Azure for Students subscription (one subscription, as the handout asks; [CONTEXT.md](CONTEXT.md) 18). Its credit is the hard stop.
 
 ## 6. Live messages (contract between front end and back end)
 The contract is [PROTOCOL.md](PROTOCOL.md): every message, state field and event, and the cloud queue bodies. Change it there first, in the same commit as the code.
@@ -117,7 +117,7 @@ Back-end refinement (cleanup + asteroid-feed functions, kill-a-replica test, X-r
 2. **5-minute game in the 8-minute slot:** stays 5 minutes; we have some leeway on time.
 3. **Faces (changed 27 Nov, late):** 2D. The selfie is drawn flat on a round head, in every stage, on a pixel-art body. (3D heads were built and then dropped.)
 4. **Ship layout (changed 28 Nov, Tal):** the game uses Ship design V1 and its floor plan, nose to the right (`src/game-server/public/ship`), in place of the upright rocket plan of 27 Nov. The V1 plan was traced from a reference image that was never recorded: **TODO, source unknown** (see `src/game-server/public/ship/README.md`, "Layout and source").
-5. **Azure account:** Yasen's. The handout requires ONE member's subscription, so if the credit runs short we move everything to Tal's with `terraform apply` there; we do not split across two.
+5. **Azure account:** first Yasen's; now **Tal's** (CONTEXT.md 18). The handout requires ONE member's subscription; we do not split across two.
 6. **Group:** the two of us.
 9. **Mobile only (Yasen, 28 Nov):** players use their phones; the only other screen is one big screen on the projector (plus the host page).
 
