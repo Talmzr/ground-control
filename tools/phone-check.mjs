@@ -1,6 +1,7 @@
 // Real-browser checks of the phone page, the big screen and the host page, in headless Chrome:
-// camera crop, sensor permission, shake, a voyage task, the mole breaking a room, hold to repair,
-// the Watch Room clue, the Mars action button, and no page errors. Starts its own server.
+// camera crop, sensor permission, shake, a voyage task, a new selfie each game, no moles, bots playing a whole
+// game with one person, the Watch Room clue, the Mars action button, the result, every screen fitting 375 and
+// 390 px wide, and no page errors. Starts its own server.
 // Run: node tools/phone-check.mjs   (PORT=8820 node tools/phone-check.mjs to leave a server on 8810 alone)
 // Needs Google Chrome and ffmpeg; pictures land in the system temp folder. Takes about 6 minutes.
 import { spawn, spawnSync } from "node:child_process";
@@ -97,9 +98,11 @@ await call("Page.navigate", { url: `${BASE}/play/` });
 await sleep(1500);
 
 // ---- 1. camera ----
+await fits("join");
 await evaluate(`document.getElementById('name').value = 'Yasen'; document.getElementById('join-form').requestSubmit()`);
 await sleep(3000);
 await shot("1-scan-live");
+await fits("scan");
 await press("#snap");
 await sleep(800);
 await shot("1-scan-review");
@@ -110,14 +113,18 @@ if (avatarUrl) writeFileSync(`${DIR}shots/1-uploaded-selfie.jpg`, Buffer.from(aw
 check("camera: snap -> crop -> upload reaches the server", !!avatarUrl, avatarUrl ?? "");
 
 // ---- 2. sensors ----
+await fits("arm");
 await press("#arm-btn");
 await sleep(500);
 const asked = await evaluate("JSON.stringify(window.__asked)");
 check("permission: both sensor permissions asked once, inside the tap", JSON.parse(asked).length === 2 && JSON.parse(asked).every((a) => a.inTap), asked);
+await fits("lobby");
 hostDo("start"); // alone: no bots, so everything that happens is this phone's doing
 await sleep(1500); await shot("1c-team-countdown");
+await fits("draw");
 await sleep(3000); await shot("1d-card-countdown");
 await until(() => team()?.stage === "launch", 20000);
+await fits("launch");
 const fuel0 = team().fuel;
 const shakeUntil = Date.now() + 40000;
 let flip = 1;
@@ -132,11 +139,33 @@ while (team().stage === "launch" && Date.now() < shakeUntil) {
   await sleep(60);
 }
 const shakeSecs = ((Date.now() - globalThis.t0) / 1000).toFixed(1);
+check(`shake: a full tank pays the race points; the team still waits for the 30 s launch`, events.some((e) => e.type === "bonus" && e.stage === "launch" && e.points === 20), JSON.stringify(events.filter((e) => e.type === "bonus")));
 check(`shake: motion readings fuel the rocket (${virtual ? "browser sensor pipeline" : "synthetic events only"})`, team().fuel > fuel0 + 20 || team().stage === "voyage", `fuel ${fuel0.toFixed(0)} -> ${team().fuel.toFixed(0)}, stage ${team().stage}, after ${shakeSecs} s of shaking alone`);
 await shot("2-after-shake");
 const voyageOn = () => team()?.stage === "voyage";
 const broken = () => Object.keys(team()?.voyage?.stations ?? {}).filter((r) => team().voyage.stations[r].broken);
 const msgs = async () => JSON.parse((await evaluate("JSON.stringify(window.__msgs)")) ?? "[]");
+/** Every visible element inside the screen width, at 375 and 390 px (iPhone mini/SE and iPhone 12-15). */
+const unfit = [];
+async function fits(name) {
+  for (const width of [375, 390]) {
+    await call("Emulation.setDeviceMetricsOverride", { width, height: 844, deviceScaleFactor: 2, mobile: true });
+    await sleep(400);
+    const bad = await evaluate(`(() => {
+      const out = [];
+      if (document.documentElement.scrollWidth > innerWidth) out.push("page scrolls sideways " + document.documentElement.scrollWidth);
+      for (const el of document.querySelectorAll("body *")) {
+        if (!el.getClientRects().length) continue;
+        const r = el.getBoundingClientRect();
+        if (r.width && (r.right > innerWidth + 1 || r.left < -1)) out.push((el.id || el.className || el.tagName) + " " + Math.round(r.left) + ".." + Math.round(r.right));
+      }
+      return out.slice(0, 3);
+    })()`);
+    if (bad?.length) unfit.push(`${name}@${width}: ${bad.join(", ")}`);
+    await shot(`w${width}-${name}`);
+  }
+  await call("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+}
 const actText = () => evaluate(`document.querySelector('#controls .big.ring')?.dataset.text ?? null`);
 
 /** Walk this phone to a room's station with the arrow keys, steering by the server's position. */
@@ -175,6 +204,7 @@ await sleep(1500);
   await sleep(1200);
   const opened = !!(await centre("#task canvas"));
   await shot("3-task-open");
+  await fits("task-helm");
   const ok = (await msgs()).some((m) => m.type === "task" && m.room === "bridge" && m.ok);
   check("voyage: walk to the Helm, START opens its task screen", there && /^START/.test(label ?? "") && ok && opened, `at station ${there}, button "${label}", task ok ${ok}, overlay ${opened}`);
   await press("#task button");
@@ -182,55 +212,28 @@ await sleep(1500);
   check("voyage: Close ends the task on the server", mine().task === null && !(await centre("#task canvas")), `task ${mine().task}`);
 }
 
-// ---- 4. the mole in the voyage: the hidden press breaks the room it stands in ----
-let mole = false;
-for (let attempt = 1; attempt <= 25 && !mole; attempt++) {
-  hostDo("reset");
-  await until(() => state.phase === "lobby" && mine(), 6000);
-  hostDo("teams", 2); // lobby only
-  hostDo("addBots", 7); // 8 players, 4 a team: each team has a mole
-  await sleep(500);
-  hostDo("start");
-  await until(() => state.phase === "running", 3000);
-  await sleep(1200);
-  mole = /secretly work/i.test((await evaluate(`document.getElementById('secret-text').textContent`)) ?? "");
-  console.log("attempt", attempt, "mole:", mole);
-}
-if (mole) {
+// ---- 4. a new game: the phone asks for a new selfie, nobody is a mole, 7 bots play with this one person ----
+hostDo("reset");
+await until(() => state.phase === "lobby", 6000);
+await sleep(2500);
+const rescan = await evaluate(`!document.getElementById('scan').hidden`);
+check("new game: the phone asks for a new selfie (none kept from the last game)", rescan && !(await evaluate(`localStorage.getItem('gc-selfie')`)));
+await press("#snap"); await sleep(800); await press("#use");
+await until(() => mine()?.avatar, 4000);
+await press("#arm-btn");
+await until(() => mine(), 4000);
+hostDo("teams", 2); // lobby only
+hostDo("addBots", 7); // 8 players, 4 a team: with moles on, each team would have had one
+await sleep(500);
+hostDo("start");
+await until(() => state.phase === "running", 3000);
+await sleep(1200);
+const card = await evaluate(`!document.getElementById('card').hidden || !document.getElementById('roster-btn').hidden`);
+const secretText = (await evaluate(`document.getElementById('secret-text').textContent`)) ?? "";
+check("moles are off: no CLASSIFIED card, no suspect list, no mole role", !card && !/secretly work/i.test(secretText) && !events.some((e) => e.type === "verdict"), `card or roster shown ${card}, text "${secretText}"`);
+{
   await until(voyageOn, 60000);
-  await sleep(1500);
-  const room = ship.roomAt(mine().x, mine().y); // the voyage starts in Commons
-  await walkTo(room); // stand at its station first, so the repair below starts before a bot can get there
-  const badge = await centre("#badge");
-  let mark = events.length;
-  await mouse("mousePressed", badge); await sleep(400); await mouse("mouseReleased", badge); // too short: must do nothing
-  await sleep(700);
-  const early = events.slice(mark).some((e) => e.type === "broke" && e.team === mine().team);
-  mark = events.length;
-  await mouse("mousePressed", badge); await sleep(1300); await mouse("mouseReleased", badge);
-  await until(() => events.slice(mark).some((e) => e.type === "broke" && e.team === mine().team), 2000, 50);
-  const broke = events.slice(mark).find((e) => e.type === "broke" && e.team === mine().team);
-  await shot("4-broken-room");
-  check("mole: a 0.4 s press does nothing, a 1.3 s press breaks the room the mole stands in", !early && broke?.room === room, `room ${room}, broke ${broke?.room}`);
-  check("mole: the recharge lamp dims on the mole's phone", (await evaluate(`document.getElementById('badge-dot').classList.contains('dim')`)) === true);
-
-  // ---- 5. hold to repair ----
-  if (broken().includes(room)) {
-    const there = await walkTo(room);
-    const label = await actText();
-    const before = events.length;
-    const btn = await centre("#controls .big.ring");
-    if (btn && broken().includes(room)) {
-      await mouse("mousePressed", btn);
-      await sleep(1000);
-      await shot("5-holding");
-      await until(() => events.slice(before).some((e) => e.type === "repaired" && e.room === room), 3000, 50);
-      await mouse("mouseReleased", btn);
-    }
-    const by = events.slice(before).find((e) => e.type === "repaired" && e.room === room);
-    check("repair: HOLD TO REPAIR at the broken station, a 2 s hold repairs it", there && label === "HOLD TO REPAIR" && by?.playerId === mine().id, `label ${label}, repaired by ${by?.playerId}, me ${mine().id}`);
-  } else check("repair: the room was still broken when the phone got there", false, `a bot repaired it first? broken ${broken()}`);
-
+  await fits("voyage");
   // ---- 6. Watch Room: a private clue, then its screen ----
   const there = await walkTo("watch-room");
   await press("#controls .big.ring");
@@ -243,7 +246,12 @@ if (mole) {
   await press("#task button");
 
   // ---- 7. Mars: walk to a module or item nobody holds, the button says LIFT, and lifting works ----
-  await until(() => team().stage === "base", 200000, 500);
+  await until(() => team().stage === "landing", 200000, 500);
+  await sleep(500);
+  await fits("landing-vote");
+  await until(() => team().landing === "brake", 20000);
+  await fits("landing-brake");
+  await until(() => team().stage === "base", 60000, 500);
   await sleep(2000);
   // Head for the nearest module (or item) nobody holds; the bots take them fast, so pick again every step.
   let label = null;
@@ -262,13 +270,24 @@ if (mole) {
   await keys([]);
   await sleep(400);
   await shot("7-mars");
+  await fits("mars");
   label = await actText();
   await press("#controls .big.ring");
   await until(() => mine().carrying, 2000);
   check("mars: the action button offers to lift a module, and lifting works", /LIFT/.test(label ?? "") && !!mine().carrying, `button "${label}", carrying ${mine().carrying}`);
-} else check("mole: this phone was drawn as the mole within 25 games", false);
+  // ---- 8. the bots and this person play to the end: podium by points per player ----
+  await until(() => state.phase === "over", 200000, 500);
+  const over = events.find((e) => e.type === "over");
+  check("bots: a game with one person and 7 bots runs start to podium", !!over && over.result.podium.length === 2 && over.result.podium.every((t) => typeof t.perPlayer === "number"), JSON.stringify(over?.result.podium ?? null));
+  check("bots: every bot team scored", !!over && over.result.podium.every((t) => t.points > 0));
+  await sleep(1500);
+  await fits("result");
+  const each = await evaluate(`document.getElementById('result').textContent`);
+  check("result: the phone podium shows points per player", /PTS EACH/.test(each ?? ""), each?.slice(0, 80));
+}
+check("every phone screen fits 375 and 390 px with no sideways spill", unfit.length === 0, unfit.slice(0, 4).join(" | "));
 
-// ---- 8. big screen + host load cleanly against the same server ----
+// ---- 9. big screen + host load cleanly against the same server ----
 for (const page of ["screen", "host"]) {
   await call("Emulation.setDeviceMetricsOverride", { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
   await call("Page.navigate", { url: `${BASE}/${page}/` });
