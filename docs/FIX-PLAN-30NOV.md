@@ -42,7 +42,7 @@ Then tests, push, deploy to the copy chosen in B2, check on Azure with bots.
 Yasen's side does not draw, animate or redesign these.
 1. **Landing touchdown on the phone:** lander coming down, parachute, dust on touchdown, a "SOFT LANDING / CRASH" moment, and a touchdown sound. Landing is now 10 s (vote 4 s, brake 6 s), so the animation fits the last seconds of the brake or the first of Mars.
 2. ~~Face crop in the helmet~~ **moved to Yasen's side (29 Nov 22:15): Tal, skip this one.**
-3. **Ship collisions:** players get stuck between chairs and can't pass the blue dots. Tal: "remove the hitboxes" (furniture obstacles in the floor plan, `tools/furniture_obstacles.json`, `ship/`).
-4. **Optional:** "what do I do" art per stage, only if the one-line instructions (A8) are not enough after a test.
+3. ~~Ship collisions~~ **moved to Yasen's side (29 Nov 22:25): Tal, skip.** Players get stuck between chairs and can't pass the blue dots. Tal: "remove the hitboxes" (furniture obstacles in the floor plan, `tools/furniture_obstacles.json`, `ship/`).
+4. ~~"What do I do" help per stage~~ **moved to Yasen's side (29 Nov 22:25), built from existing art: Tal, skip.** Was:, only if the one-line instructions (A8) are not enough after a test.
 
 ## D. Archive (done: moved to `docs/IDEAS-LATER.md`)
