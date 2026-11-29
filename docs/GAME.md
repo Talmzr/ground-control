@@ -15,14 +15,14 @@ Three teams, three lanes on the big screen, one per team. Every team goes throug
 
 The podium also shows the points each team earned in each stage.
 
-Each stage has a fixed time, the same for every team, so the game always lasts 330 s.
+Each stage has a fixed time, the same for every team, so the game always lasts 305 s (about 5:05; landing went from 35 s to 10 s on 29 Nov).
 
 | Part | Goal | Cap |
 |--|--|--|
 | Team draw | — | 15 s |
 | 1 Launch | Fill the tank fastest (25) | 15 s |
 | 2 Ship voyage | Collect as many task points as possible | 180 s |
-| 3 Landing | Brake accurately (50) | 35 s |
+| 3 Landing | Brake accurately (50) | 10 s (vote 4 s, brake 6 s) |
 | 4 Mars base | Build the base and keep it running, for points | 85 s (until the game ends) |
 | Finish + mole reveal | — | 15 s |
 
@@ -57,18 +57,18 @@ Each stage has a fixed time, the same for every team, so the game always lasts 3
 - Teams with fewer than 4 players get no mole.
 
 ## Stage 1: Launch
-Shake to fuel. The tank needs 22 shakes per player (22 × the team's size), so every player shakes about the same in any team. 1st, 2nd and 3rd full tank get 50, 40 and 30 points. Every rocket lifts off together when the 15 s are up (30 s until 29 Nov). Motion needs HTTPS on iPhones (a plain-http LAN address gives no sensor data).
+Shake to fuel. The tank needs 22 shakes per player (22 × the team's size), so every player shakes about the same in any team. 1st, 2nd and 3rd full tank get 50, 40 and 30 points. Every rocket lifts off together when the 15 s are up (30 s until 29 Nov). A phone that sends no shake in its first 4 s gets a TAP button instead (that phone only; a tap counts as a medium shake); phones that shake stay shake-only. Motion needs HTTPS on iPhones (a plain-http LAN address gives no sensor data).
 ★ **Rhythm bonus:** a beat pulses on the phones; shakes on the beat count double, so a team that finds the rhythm together launches first.
 
 ## Stage 2: Ship voyage
 Rules and numbers: [VOYAGE-IMPLEMENTATION.md](VOYAGE-IMPLEMENTATION.md); code: `stages/voyage.js`; task screens: `public/tasks`. Every team has its own copy of the ship (Tal's Ship design V1) and **everyone walks it** on the phone. The voyage always runs the full 180 s; finishing every task does not end it early (Tal, 29 Nov). At each of the 13 stations a solo task of 5-10 s pays 5, 10 or 15 points; then that station cools down (4-30 s, depending on the job) before it pays again. No target and no ceiling: collect as many points as the team can.
-- **Gun console** (Commons, two seats): the asteroid shooting, a 10 s turn, +2 a hit, −5 for a rock that reaches the ship.
+- **Gun console** (Commons, two seats): the asteroid shooting, a 10 s turn, +2 a hit, −5 for a rock that reaches the ship. No cooldown, so anyone can take a seat again at once; from a player's 3rd hit in a row (no teammate hit in between) each hit pays half (+1), so it pays to take turns.
 - **Broken rooms:** a mole's sabotage or the cloud director breaks a room. Its task stops and nobody can use it until a teammate holds 2 s at its station (no points; counts as a fix). Every screen shows a break the same way, so nobody can tell a mole's from the director's.
 - **Three support tasks do more:** Sick Bay wakes every frozen teammate; Watch Room shows that player alone four camera feeds: who stood where at the last sabotage; Lookout makes the team's rocks fall 30% slower for 20 s.
 - **The director** (an Azure Function, every 10 s) chooses which room breaks, more often for the team clearly in the lead. Without Azure only moles break rooms.
 
 ## Stage 3: Landing
-Vote one of 3 sites (10 s), then every phone gets a sliding bar: tap BRAKE in the green zone. Each player's own brake adds to the team: bright green 10, light green 5, red 0. The team's average still decides a soft landing or a crater (no points). Every team reaches Mars together when the 35 s are up.
+Vote one of 3 sites (4 s; a tie lands on the leftmost tied site), then every phone gets a sliding bar: tap BRAKE in the green zone (6 s). Each player's own brake adds to the team: bright green 10, light green 5, red 0. The team's average still decides a soft landing or a crater (no points). Every team reaches Mars together when the 10 s are up.
 ★ Each site changes the base stage: **Ice crater** (4 modules instead of 5), **Flat plain** (walk faster), **Ridge** (the lander is closer to the plots).
 
 ## Stage 4: Base

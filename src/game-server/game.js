@@ -7,9 +7,9 @@ export { SITES, barPosition } from "./stages/landing.js";
 
 export const CONFIG = {
   teams: ["red", "blue", "green"],
-  total: 330, // the whole game, seconds: 15 + 15 + 180 + 35 + 85 (Mars runs until the end)
+  total: 305, // the whole game, seconds: 15 + 15 + 180 + 10 + 85 (Mars runs until the end)
   // Every stage runs its full cap for every team (Yasen, 29 Nov): all teams launch, land and reach Mars together.
-  caps: { draw: 15, launch: 15, voyage: 180, landing: 35 }, // base runs until the game ends (launch 30 -> 15, Yasen 29 Nov)
+  caps: { draw: 15, launch: 15, voyage: 180, landing: 10 }, // base runs until the game ends (launch 30 -> 15, landing 35 -> 10: Yasen 29 Nov)
   shakesToFill: 22, // full-power shakes per player (45 with a 30 s launch; halved for 15 s); a team needs this x its size, so each player shakes about the same
   // Points (Tal, 29 Nov): no caps anywhere; the team with the most points wins.
   launchPoints: [50, 40, 30], // launch: 1st, 2nd, 3rd full tank (tanks never filled rank after, by fuel)
@@ -21,8 +21,8 @@ export const CONFIG = {
   hitRadius: 0.09, // crosshair to rock, in screen units (0..1)
   fixSeconds: 2, // hold to repair a broken room
   walkSpeed: 120, // world units per second (ship-map README)
-  voteSeconds: 10,
-  brakeSeconds: 12,
+  voteSeconds: 4, // landing = vote + brake = the whole 10 s cap (fix plan A5)
+  brakeSeconds: 6,
   barPeriod: 1.6,
   softLanding: 0.55, // brake accuracy at the edge of the light green zone (a team average this high = soft landing)
   perfectLanding: 0.9, // brake accuracy at the edge of the bright green zone in the middle
@@ -59,7 +59,7 @@ export const CONFIG = {
   // Points are decided; cooldowns and minimum times are proposed (docs/VOYAGE-IMPLEMENTATION.md 3.2).
   voyage: {
     tasks: {
-      "commons": { points: 2, cooldown: 4, minSeconds: 0 }, // the gun console: +2 a hit, see hitPoints
+      "commons": { points: 2, cooldown: 0, minSeconds: 0 }, // the gun console: +2 a hit, see hitPoints; no cooldown (B5)
       "bridge": { points: 15, cooldown: 8, minSeconds: 4.5 },
       "port-thruster": { points: 15, cooldown: 10, minSeconds: 3 },
       "starboard-thruster": { points: 15, cooldown: 10, minSeconds: 2 },
@@ -75,6 +75,7 @@ export const CONFIG = {
     },
     gunTurn: 10, // seconds a gun console turn lasts
     hitPoints: 2,
+    streakHalf: 3, // B5: from a player's 3rd hit in a row (no teammate hit between), each hit pays half
     missPoints: 5, // a rock that reaches the ship
     taskTimeout: 30, // a task still open after this is dropped
     // Step 5 (docs/VOYAGE-IMPLEMENTATION.md 3.6-3.9), all proposed: a wrong verdict freezes longer here so Sick Bay matters.
@@ -346,7 +347,7 @@ export function createGame({ ship, config = {}, random = Math.random, stages = S
       )),
       players: [...players.values()].map((p) => ({
         id: p.id, name: p.name, team: p.team, suit: p.suit, x: p.x, y: p.y, aim: p.aim, carrying: p.carrying,
-        holding: p.holding, task: p.task, frozen: frozen(p), avatar: p.avatar, connected: p.connected, bot: p.bot, taps: p.stats.taps ?? 0,
+        holding: p.holding, task: p.task, frozen: frozen(p), avatar: p.avatar, connected: p.connected, bot: p.bot, taps: p.stats.taps ?? 0, points: p.stats.points,
       })),
     };
   }

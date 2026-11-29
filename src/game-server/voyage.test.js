@@ -116,16 +116,31 @@ test("voyage: gun console has two seats; rocks only while someone shoots; +2 a h
   assert.equal(a.task, null, "a turn lasts 10 s");
   assert.equal(team.rocks.length, 0, "no gunner, no rocks");
   game.input(a.id, { type: "task", room: "commons" });
-  assert.equal(replies(game, a).at(-1).why, "cooling");
-  run(game, 4.1);
+  assert.equal(a.task, "commons", "no cooldown at the gun (B5): sit down again at once");
+});
+
+test("voyage: at the gun, from a player's 3rd hit in a row each hit pays half; a teammate's hit restarts the run", () => {
+  const { game, team, a, b } = inVoyage();
+  at(a, "commons");
+  at(b, "commons");
   game.input(a.id, { type: "task", room: "commons" });
-  assert.equal(a.task, "commons");
+  game.input(b.id, { type: "task", room: "commons" });
+  const hit = (p) => {
+    for (let i = 0; i < 40 && !team.rocks.length; i++) game.tick(0.1);
+    const rock = team.rocks[0];
+    game.input(p.id, { type: "aim", x: rock.x, y: rock.y });
+    game.tick(0.3); // past the 0.25 s between shots
+    const before = team.points;
+    game.input(p.id, { type: "fire" });
+    return team.points - before;
+  };
+  assert.deepEqual([hit(a), hit(a), hit(a), hit(a), hit(b), hit(a)], [2, 2, 1, 1, 2, 2]);
 });
 
 test("voyage: points have no ceiling; 6, 30 and 120 bots play a whole game on time", () => {
   for (const n of [6, 30, 120]) {
     const random = seeded(n);
-    const game = createGame({ ship, random, stages: STAGES, config: { total: 330, shakesToFill: 22, caps: { launch: 15, landing: 35 } } });
+    const game = createGame({ ship, random, stages: STAGES, config: { total: 305, shakesToFill: 22, caps: { launch: 15, landing: 10 } } });
     for (let i = 0; i < n; i++) game.join(`bot${i}`, { bot: true });
     const bots = createBots(game, ship, random);
     game.start();
@@ -136,7 +151,7 @@ test("voyage: points have no ceiling; 6, 30 and 120 bots play a whole game on ti
       for (const e of game.drain()) if (e.type === "stage" && e.stage === "landing") left[e.team] = game.teams.find((t) => t.id === e.team);
       assert.doesNotMatch(JSON.stringify(game.snapshot()), /mole|forTeam/);
     }
-    assert.ok(game.clock <= 330 + 0.1, `${n} bots: the game ends on time`);
+    assert.ok(game.clock <= 305 + 0.1, `${n} bots: the game ends on time`);
     const podium = game.result().podium;
     assert.equal(podium.length, 3);
     for (const t of podium) assert.ok(t.points > 0, `${n} bots: team ${t.team} scored`);

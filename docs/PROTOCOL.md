@@ -8,7 +8,7 @@ Page → server, first message:
 {"type": "hello", "role": "player" | "screen" | "host", "name": "Ana", "token": "<saved token or omit>", "suit": "<saved suit colour or omit>", "key": "<host key, host only>"}
 ```
 `suit` (players, optional): the colour this phone picked in an earlier lobby, one of `SUIT_NAMES` (`public/suit/art/suits.js`: pink, purple, lilac, orange, yellow, teal, peach, sand, brown, white, grey, black). A new player gets it; an unknown or missing one gets a random colour from those used least in the lobby (bots too). It is needed because a phone that drops in the lobby is deleted and joins again as a new player.
-Server → page: `{"type":"welcome","role":"player","playerId":"p7","token":"…","taskPoints":{"bridge":15,…}}`. `taskPoints` = the voyage points per station from `CONFIG.voyage.tasks`, so the phone's START +N button shows the server's numbers (sent once, not in every state). A phone saves the token (localStorage) and sends it again after a reload: it gets the same player back, face included. A new token (a new game) sends the phone back to the face scan: no selfie is kept from one game to the next. `{"type":"error","message":"…"}` on a wrong host key or a full game.
+Server → page: `{"type":"welcome","role":"player","playerId":"p7","token":"…","taskPoints":{"bridge":15,…}}`. `taskPoints` = the voyage points per station from `CONFIG.voyage.tasks`, so the phone's START +N button shows the server's numbers (sent once, not in every state). A phone saves the token (localStorage) and sends it again after a reload: it gets the same player back, face included. A new token (a new game) sends the phone back to the face scan: no selfie is kept from one game to the next. `{"type":"error","message":"…"}` on a wrong host key or a full game. A host page with a wrong key may send `hello` again on the same socket. The host page asks for the key in a password box and keeps it in that browser tab only (sessionStorage); an old `/host/?key=…` link still works once and the key is then removed from the address. A phone that drops in the lobby and comes back in the same game keeps its token and its face.
 
 ## Phone → server (only counted when the player's team is in the right stage)
 | Message | Stage | Notes |
@@ -20,7 +20,7 @@ Server → page: `{"type":"welcome","role":"player","playerId":"p7","token":"…
 | `{"type":"task","room":"power-bay"}` | voyage | take the task at the station you stand at (one player per station, two at the gun console in `commons`) |
 | `{"type":"taskDone","room":"power-bay"}` | voyage | finished it; accepted only after the task's minimum time |
 | `{"type":"taskCancel"}` | voyage | closed it; no cooldown starts |
-| `{"type":"aim","x":0..1,"y":0..1}` / `{"type":"fire"}` | voyage | only while holding a gun console seat. Screen units: x left→right, y 0 = top, 1 = the ship. `fire` hits the nearest rock within 0.09 of the aim; 0.25 s between shots |
+| `{"type":"aim","x":0..1,"y":0..1}` / `{"type":"fire"}` | voyage | only while holding a gun console seat. Screen units: x left→right, y 0 = top, 1 = the ship. `fire` hits the nearest rock within 0.09 of the aim; 0.25 s between shots. +2 a hit, +1 from the same player's 3rd hit in a row (`CONFIG.voyage.streakHalf`); no cooldown after a turn |
 | `{"type":"move",…}` | voyage | everyone walks; leaving the station's range cancels a running task |
 | `{"type":"hold","targetId":"<room>-station"}` / `{"type":"release"}` | voyage | repair a broken room: stand at its station and hold for 2 s (any teammate; no points, counts as a fix) |
 | `{"type":"sabotage"}` | any of the 4 | moles only, 20 s recharge. In the voyage it breaks the room the mole stands in (a corridor or an already broken room: nothing, and the recharge is not used) |
@@ -52,7 +52,7 @@ Events: `placed {team, module, kind, playerId, points}`, `running {team, kind, p
    "site":null|"ice"|"plain"|"ridge","landing":"vote|brake|touchdown","landingAt":10.0,"votes":[ice,plain,ridge],"braked":4,"shifted":false,
    "mars":true, …(the Mars base fields above, in base),"finish":null|187.2,"boosted":false}],
  "players":[{"id":"p7","name":"Ana","team":"red","suit":"teal","x":…,"y":…,"aim":{"x":0.5,"y":0.5},
-   "carrying":null|2,"holding":null|"sick-bay-station","task":null|"power-bay","frozen":false,"avatar":null|"/avatar/<uuid>","connected":true,"bot":false}],
+   "carrying":null|2,"holding":null|"sick-bay-station","task":null|"power-bay","frozen":false,"avatar":null|"/avatar/<uuid>","connected":true,"bot":false,"taps":0,"points":0}],
  "events":[…]}
 ```
 - `progress` = stage number (draw 0, launch 1, voyage 2, landing 3, base 4, done 5) + how far through it: use it for the race strip.

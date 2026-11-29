@@ -51,7 +51,7 @@ test("teams smaller than 4 get no mole", () => {
   assert.equal([...game.players.values()].filter((p) => p.mole).length, 0);
 });
 
-test("30 bots play a whole game: every team builds its base inside the 330 s game, and no screen learns the moles", () => {
+test("30 bots play a whole game: every team builds its base inside the 305 s game, and no screen learns the moles", () => {
   const { game, bots } = lobby(30, 7, MOLES);
   game.start();
   let leaked = false;
@@ -245,23 +245,41 @@ test("the winner has the most points; the podium shows the points per stage", ()
   assert.equal("score" in podium[0] || "max" in podium[0], false, "no score out of 500");
 });
 
-test("landing runs its full 35 s for every team; each brake pays: bright green 10, light green 5, red 0", () => {
+test("landing lasts 10 s for every team (vote 4 s, brake 6 s); each brake pays: bright green 10, light green 5, red 0", () => {
   const { game } = lobby(2, 1, { teams: ["red", "blue"] });
   game.start();
   for (let i = 0; i < 2200 && game.teams[0].stage !== "landing"; i++) game.tick(0.1); // draw, launch and voyage (210 s): nobody did anything
   const [red, blue] = game.teams;
   assert.ok(game.teams.every((t) => t.stage === "landing"));
+  const start = game.clock;
   const pilot = (team) => [...game.players.values()].find((p) => p.team === team.id);
   while (red.landing !== "brake") game.tick(0.1);
+  assert.ok(Math.abs(red.landingAt - 4) < 0.15, `the vote takes 4 s (${red.landingAt})`);
   const before = red.points;
   for (let i = 0; i < 100 && Math.abs(barPosition(red.stageTime - red.landingAt, game.cfg.barPeriod) - 0.5) > 0.04; i++) game.tick(0.01);
   game.input(pilot(red).id, { type: "brake" }); // in the bright green; blue never brakes
   assert.equal(red.points - before, 10);
-  for (let i = 0; i < 200 && blue.landing !== "touchdown"; i++) game.tick(0.1);
-  assert.ok(game.teams.every((t) => t.stage === "landing"), "landed teams wait for the cap");
-  for (let i = 0; i < 400 && red.stage === "landing"; i++) game.tick(0.1);
+  const touchdowns = [];
+  for (let i = 0; i < 200 && red.stage === "landing"; i++) {
+    game.tick(0.1);
+    touchdowns.push(...game.drain().filter((e) => e.type === "touchdown").map((e) => e.team));
+  }
   assert.equal(blue.stage, "base", "both reach Mars in the same tick");
+  assert.ok(touchdowns.includes("blue"), "a team that never braked still touches down when the 10 s end");
+  assert.ok(Math.abs(game.clock - start - 10) < 0.25, `landing took ${game.clock - start} s`);
   assert.deepEqual([red.stages.landing, blue.stages.landing], [10, 0]);
+});
+
+test("a vote tie lands on the leftmost tied site", () => {
+  const { game } = lobby(2, 1, { teams: ["red"] });
+  game.start();
+  const red = game.teams[0];
+  for (let i = 0; i < 2200 && red.stage !== "landing"; i++) game.tick(0.1);
+  const [a, b] = [...game.players.values()];
+  game.input(a.id, { type: "vote", siteId: "ridge" });
+  game.input(b.id, { type: "vote", siteId: "plain" });
+  game.tick(0.1);
+  assert.equal(red.site, "plain");
 });
 
 test("the host chooses 1, 2 or 3 teams in the lobby; one team plays a whole game without a mole", () => {

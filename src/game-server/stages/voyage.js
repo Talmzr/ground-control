@@ -17,7 +17,7 @@ function end(g, p, team, why, points = 0) {
   const key = p.seat;
   if (key && team.seats[key]?.playerId === p.id) {
     delete team.seats[key];
-    if (why === "done") team.cooling[key] = task(g, p.task).cooldown;
+    if (why === "done" && task(g, p.task).cooldown > 0) team.cooling[key] = task(g, p.task).cooldown;
   }
   const room = p.task;
   p.task = null;
@@ -57,7 +57,7 @@ function take(g, p, team, room) {
     if (!key) return refuse(GUN_SEATS.some((k) => !team.seats[k]) ? "cooling" : "busy");
   } else if (team.seats[key]) return refuse("busy");
   else if (team.cooling[key] > 0) return refuse("cooling");
-  team.seats[key] = { playerId: p.id, since: g.clock, hits: 0 };
+  team.seats[key] = { playerId: p.id, since: g.clock, hits: 0, points: 0 };
   p.task = room;
   p.seat = key;
   if (room === GUN && team.nextRock <= 0) team.nextRock = 0.5;
@@ -106,7 +106,7 @@ export default {
   freezeSeconds: (g) => g.cfg.voyage.freezeSeconds, // a wrong verdict, while in the voyage
 
   enter(g, team, crew) {
-    Object.assign(team, { seats: {}, cooling: {}, rocks: [], nextRock: 0, broken: new Set(), lastSabotage: null, slowUntil: 0, doneRooms: new Set() }); // points carry on
+    Object.assign(team, { seats: {}, cooling: {}, rocks: [], nextRock: 0, broken: new Set(), lastSabotage: null, slowUntil: 0, doneRooms: new Set(), streak: null }); // points carry on
     for (const p of crew) Object.assign(p, { task: null, seat: null });
   },
 
@@ -134,8 +134,8 @@ export default {
       else if (p.task === GUN && g.clock - seat.since >= cfg.voyage.gunTurn) {
         p.stats.tasks++;
         team.doneRooms.add(GUN);
-        g.emit("taskDone", { team: team.id, playerId: p.id, room: GUN, points: seat.hits * cfg.voyage.hitPoints });
-        end(g, p, team, "done", seat.hits * cfg.voyage.hitPoints);
+        g.emit("taskDone", { team: team.id, playerId: p.id, room: GUN, points: seat.points });
+        end(g, p, team, "done", seat.points);
       }
       else if (p.task !== GUN && g.clock - seat.since >= cfg.voyage.taskTimeout) end(g, p, team, "timeout");
     }
@@ -194,9 +194,13 @@ export default {
         .sort((h1, h2) => h1.d - h2.d)[0];
       if (!near) return;
       team.rocks = team.rocks.filter((a) => a !== near.a);
-      const points = Math.round(g.cfg.voyage.hitPoints * g.boost(team));
+      // The same player's hits in a row, across turns; a teammate's hit starts a new run.
+      team.streak = team.streak?.playerId === p.id ? { playerId: p.id, n: team.streak.n + 1 } : { playerId: p.id, n: 1 };
+      const half = team.streak.n >= g.cfg.voyage.streakHalf ? 0.5 : 1;
+      const points = Math.round(g.cfg.voyage.hitPoints * half * g.boost(team));
       team.points += points;
       team.seats[p.seat].hits++;
+      team.seats[p.seat].points += points;
       p.stats.hits++;
       p.stats.points += points;
       g.emit("hit", { team: team.id, asteroid: near.a.id, playerId: p.id });

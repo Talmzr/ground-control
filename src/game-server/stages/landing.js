@@ -9,6 +9,13 @@ export function barPosition(t, period = 1.6) {
   return p < 0.5 ? p * 2 : 2 - p * 2;
 }
 
+function touchdown(g, team, crew) {
+  const average = crew.length ? crew.reduce((sum, p) => sum + (team.brakes[p.id] ?? 0), 0) / crew.length : 0;
+  team.landing = "touchdown";
+  team.accuracy = average;
+  g.emit("touchdown", { team: team.id, soft: average >= g.cfg.softLanding, accuracy: average });
+}
+
 export default {
   id: "landing",
   fields: () => ({ site: null, votes: {}, brakes: {}, landing: "vote", landingAt: 0, shift: 0, accuracy: 0 }),
@@ -25,29 +32,24 @@ export default {
 
   tick(g, team, dt, late) {
     const { cfg } = g;
+    const crew = g.members(team);
     if (late) {
       team.site = team.site ?? g.pick(SITES);
+      if (team.landing === "brake") touchdown(g, team, crew); // the brake ends with the cap (vote + brake = cap)
       return true;
     }
-    const crew = g.members(team);
     if (team.landing === "vote") {
       if (team.stageTime >= cfg.voteSeconds || (crew.length && crew.every((p) => team.votes[p.id]))) {
         const counts = SITES.map((s) => crew.filter((p) => team.votes[p.id] === s).length);
         const best = Math.max(...counts);
-        team.site = g.pick(SITES.filter((_, i) => counts[i] === best)); // ties, or no votes, at random
+        team.site = best ? SITES[counts.indexOf(best)] : g.pick(SITES); // a tie: the leftmost site (fix plan A5); no votes: at random
         team.landing = "brake";
         team.landingAt = team.stageTime;
         g.emit("site", { team: team.id, site: team.site });
       }
     } else if (team.landing === "brake") {
       const braked = crew.filter((p) => p.id in team.brakes);
-      if (team.stageTime - team.landingAt >= cfg.brakeSeconds || (crew.length && braked.length === crew.length)) {
-        const average = crew.length ? crew.reduce((sum, p) => sum + (team.brakes[p.id] ?? 0), 0) / crew.length : 0;
-        const soft = average >= cfg.softLanding;
-        team.landing = "touchdown";
-        team.accuracy = average;
-        g.emit("touchdown", { team: team.id, soft, accuracy: average });
-      }
+      if (team.stageTime - team.landingAt >= cfg.brakeSeconds || (crew.length && braked.length === crew.length)) touchdown(g, team, crew);
     }
     return false;
   },

@@ -96,7 +96,7 @@ Task id = room id. Station id = `<room id>-station`. Points and tasks are [Decid
 
 | Room id | Station | Task | Tier | Points | **Cooldown** | Why it comes back then | Minimum time the server accepts |
 |--|--|--|--|--|--|--|--|
-| `commons` | Gun console | Shoot the asteroids | gunnery | +2 a hit, −5 a miss | **4 s** | Rocks never stop | server-run (3.5) |
+| `commons` | Gun console | Shoot the asteroids | gunnery | +2 a hit, −5 a miss | **none** (30 Nov, B5; +1 a hit from the same player's 3rd hit in a row) | Rocks never stop | server-run (3.5) |
 | `bridge` | Helm | Steer | critical | 15 | **8 s** | The ship keeps drifting | 4.5 s |
 | `port-thruster` | Fuel injectors | Prime the injectors | critical | 15 | **10 s** | Engines need regular care | 3 s |
 | `starboard-thruster` | Thrust valve | Open the valve | critical | 15 | **10 s** | Engines need regular care | 2 s |
