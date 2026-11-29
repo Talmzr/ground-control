@@ -6,7 +6,7 @@
 <table class="proof-table a" style="--i:2">
 <tr><th style="width:22%">Function</th><th style="width:30%">Woken by</th><th>Its job</th></tr>
 <tr><td class="ask">avatar</td><td>a new photo (Event Grid → queue)</td><td>turns the selfie into a game face</td></tr>
-<tr><td class="ask">director</td><td>a game summary, every 10 s</td><td>chooses which room on a ship breaks; the team leading per player gets more</td></tr>
+<tr><td class="ask">director</td><td>a game summary, every 10 s</td><td>chooses which room on a ship breaks; the leading team gets more</td></tr>
 <tr><td class="ask">debrief</td><td>“game over” message</td><td>saves the result as one file in Blob Storage</td></tr>
 </table>
 <p class="body not a" style="--i:3"><b>Why queues:</b> the game never waits for a function. A failed message is retried 5 times, then kept in a side queue. <b>Why Event Grid:</b> Blob Storage tells us about a new photo; nothing has to keep checking.</p>
