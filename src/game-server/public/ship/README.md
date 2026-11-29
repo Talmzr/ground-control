@@ -18,7 +18,7 @@ For pictures: `?shot=ship`, `alarm`, `front`, `middle` or `rear` draws one still
 
 | File | What it holds |
 |--|--|
-| `ship-map.json` | The map. `obstacles` holds only the bridge's slanted nose pieces (they act as hull walls); furniture does not block walking since 30 Nov. Do not run `tools/gen_ship.py`: it writes the upright plan over it |
+| `ship-map.json` | The map. All furniture is listed under `obstacles`. Do not run `tools/gen_ship.py`: it writes the upright plan over it |
 | `ship-map.js` | Walking, collisions, rooms, stations, spawn points. No DOM |
 | `art/renderer.js` | `createShipArt(map)` → `{ draw(ctx, state), problems }`: the ship art (below) |
 | `art/furniture.js` | Each room's equipment, placed in world units for this floor plan |
@@ -84,4 +84,4 @@ After editing the map, open the demo and run `ship.unreachable()` in the browser
 
 Checks run on it: `node tools/check_ship.mjs` (no unreachable rooms or stations, every station inside its room, 40 spawn points in the Commons) and the reach test in `game.test.js`.
 
-Since 30 Nov (fix plan C3) furniture no longer blocks walking: players got stuck between chairs and stools, so only walls, the hull and the bridge's nose pieces (kept in `obstacles`) stop a player. The text below is how furniture used to be made solid, kept in case it comes back. An obstacle is a rectangle `{x, y, w, h}` or an ellipse `{x, y, rx, ry}`. The two tables are written in `tools/gen_ship.py`; the rest are in `tools/furniture_obstacles.json`, worked out from the art. After moving furniture, replace that file with the output of `JSON.stringify(art.footprints)` from the demo's console, run `python3 tools/gen_ship.py src/game-server/public/ship/ship-map.json`, and check that `art.problems` is empty.
+Every piece of furniture blocks walking. An obstacle is a rectangle `{x, y, w, h}` or an ellipse `{x, y, rx, ry}`. The two tables are written in `tools/gen_ship.py`; the rest are in `tools/furniture_obstacles.json`, worked out from the art. After moving furniture, replace that file with the output of `JSON.stringify(art.footprints)` from the demo's console, run `python3 tools/gen_ship.py src/game-server/public/ship/ship-map.json`, and check that `art.problems` is empty.
