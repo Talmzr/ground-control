@@ -7,6 +7,7 @@ import { TASKS, createRunner } from "/tasks/art/index.js";
 import { MARS_TASKS } from "/mars/tasks.js";
 import * as Mars from "/mars/scene.js";
 import * as Sound from "/screen/sound.js";
+import { A } from "/screen/stage-art.js";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -192,6 +193,8 @@ function route() {
   if (state.phase === "over") return showResult();
   if (!team || team.stage === "lobby") {
     show("lobby");
+    helpShown.clear();
+    $("help").hidden = true;
     $("lobby-count").textContent = `${state.players.length} on board · wait for the host to start`;
     renderSuits(p);
     return;
@@ -231,6 +234,39 @@ function tipFor(team, stage, landing) {
   if (stage === "base") return "CARRY MODULES TO THE PLOTS";
   return "WATCH THE BIG SCREEN";
 }
+
+// ---------- "what do I do" card (fix plan C4): existing stage art + two lines, ~3 s or until tapped; HELP shows it again ----------
+const HELP = {
+  launch: (t) => [A.rocket(t.id), "SHAKE YOUR PHONE TO FILL THE TANK!", "Can't shake? After 4 s you get a TAP button."],
+  voyage: () => [A.badge("bridge"), "WALK TO A ROOM, TAP START, PLAY ITS TASK.", "Follow the arrow. Every finished task pays points."],
+  fire: (t, room) => [A.badge(room), "A ROOM IS ON FIRE!", "Stand at its station and hold the button for 2 s."],
+  landing: (t) => [A.lander(t.id), "VOTE A SITE, THEN TAP BRAKE IN THE GREEN.", "Bright green 10 points, light green 5."],
+  base: (t) => [A.siteCard(t.site ?? "plain", t.id), "CARRY MODULES FROM THE LANDER TO THE PLOTS.", "Then start them and keep them running."],
+};
+const helpShown = new Set(); // per game: each card shows once by itself
+let helpTimer = null;
+function showHelp(kind, team, room) {
+  helpShown.add(kind);
+  const [art, line, sub] = HELP[kind](team, room);
+  const pic = document.createElement("canvas");
+  pic.className = "art";
+  pic.width = art.width;
+  pic.height = art.height;
+  pic.getContext("2d").drawImage(art, 0, 0);
+  const el = $("help");
+  el.replaceChildren(pic, Object.assign(document.createElement("p"), { textContent: line }), Object.assign(document.createElement("small"), { textContent: `${sub} Tap to close.` }));
+  el.hidden = false;
+  clearTimeout(helpTimer);
+  helpTimer = setTimeout(() => (el.hidden = true), 3000);
+}
+$("help").onclick = () => ($("help").hidden = true);
+$("help-btn").onclick = () => {
+  const team = myTeam();
+  if (!team) return;
+  const fire = Object.entries(team.voyage?.stations ?? {}).find(([, s]) => s.broken)?.[0];
+  if (team.stage === "voyage" && fire) showHelp("fire", team, fire);
+  else if (HELP[team.stage]) showHelp(team.stage, team);
+};
 
 // ---------- lobby: the suit colour picker ----------
 // Twelve buttons; a tap sends the colour (the server accepts it in the lobby only) and keeps it on this phone.
@@ -343,6 +379,9 @@ function updateGame(p, team) {
   const walking = stage === "base" || stage === "voyage";
   if (walking && (walkKey !== localKey || !local || Math.hypot(p.x - local.x, p.y - local.y) > 60)) local = { x: p.x, y: p.y };
   localKey = walkKey;
+  if (!helpShown.has(stage) && HELP[stage]) showHelp(stage, team);
+  const fire = Object.entries(team.voyage?.stations ?? {}).find(([, s]) => s.broken)?.[0];
+  if (stage === "voyage" && fire && !helpShown.has("fire")) showHelp("fire", team, fire);
   if (key !== controlsKey) {
     controlsKey = key;
     buildControls(stage, landing, team);
@@ -933,6 +972,7 @@ function heroTitle(res, p) {
 
 function showResult() {
   show("result");
+  $("help").hidden = true;
   const el = $("result");
   if (!result) {
     el.replaceChildren(V.pxElement("MISSION OVER", 4));
