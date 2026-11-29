@@ -1,0 +1,69 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ground Control: landing art</title>
+<style>
+  body { margin: 0; background: #0b0e17; color: #e8e3db; font: bold 14px monospace; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px; }
+  canvas { display: block; max-width: 100%; border: 4px solid #2b3145; image-rendering: pixelated; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  button { font: inherit; padding: 8px 12px; background: #171b29; color: #e8e3db; border: 3px solid #2b3145; cursor: pointer; }
+  button[aria-pressed="true"] { background: #e6a23a; color: #15141b; border-color: #ffd57d; }
+  body.sheet { padding: 0; }
+  body.sheet canvas { border: 0; max-width: none; }
+</style>
+<canvas id="phone" width="376" height="420"></canvas>
+<div class="row" id="controls"></div>
+<div id="clock"></div>
+<script type="module">
+  // ?sheet=storyboard-soft | storyboard-crash | pieces | sites draws a review sheet.
+  // Without it: the landing playing on a phone-sized view. ?freeze=b3.2 or ?freeze=e1.4 holds one moment.
+  import { SIZES, render, view } from "./art/sheets.js";
+  import { BRAKE_SECONDS, ENDING_SECONDS } from "./art/timeline.js";
+
+  const params = new URLSearchParams(location.search);
+  const canvas = document.getElementById("phone");
+  if (params.get("sheet") in SIZES) {
+    document.body.className = "sheet";
+    document.getElementById("controls").remove();
+    document.getElementById("clock").remove();
+    render(canvas, params.get("sheet"));
+  } else {
+    const choice = { soft: params.get("soft") !== "0", site: params.get("site") ?? "plain", team: params.get("team") ?? "red", tall: params.get("tall") === "1" };
+    canvas.height = Number(params.get("h")) || (choice.tall ? 560 : 420);
+    const MARS = 0.8; // seconds held on Mars before the loop starts again
+    let start = performance.now();
+    const groups = [
+      ["soft", [["SOFT", true], ["CRASH", false]]],
+      ["site", [["ICE", "ice"], ["PLAIN", "plain"], ["RIDGE", "ridge"]]],
+      ["team", [["RED", "red"], ["BLUE", "blue"], ["GREEN", "green"]]],
+      ["tall", [["SMALL PHONE", false], ["TALL PHONE", true]]],
+    ];
+    const buttons = [];
+    for (const [key, options] of groups) {
+      for (const [text, value] of options) {
+        const b = Object.assign(document.createElement("button"), { textContent: text });
+        b.onclick = () => {
+          choice[key] = value;
+          canvas.height = choice.tall ? 560 : 420;
+          start = performance.now();
+          press();
+        };
+        buttons.push([b, key, value]);
+        document.getElementById("controls").append(b);
+      }
+    }
+    const press = () => buttons.forEach(([b, key, value]) => b.setAttribute("aria-pressed", String(choice[key] === value)));
+    press();
+    const freeze = params.get("freeze");
+    const frame = (now) => {
+      const total = BRAKE_SECONDS + ENDING_SECONDS + MARS;
+      const t = ((now - start) / 1000) % total;
+      let moment = t < BRAKE_SECONDS ? { brake: t } : { end: Math.min(ENDING_SECONDS, t - BRAKE_SECONDS) };
+      if (freeze) moment = freeze.startsWith("b") ? { brake: Number(freeze.slice(1)) } : { end: Number(freeze.slice(1)) };
+      view(canvas, moment, choice);
+      document.getElementById("clock").textContent = moment.brake !== undefined ? `braking ${moment.brake.toFixed(1)} s` : `ending ${moment.end.toFixed(1)} s`;
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  }
+</script>
