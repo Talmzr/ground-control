@@ -144,7 +144,9 @@ function onMessage(ws, raw) {
     }
     game.players.get(playerId).connected = true;
     ws.playerId = playerId;
-    send(ws, { type: "welcome", role: "player", playerId, token });
+    // The voyage points per station, once: the phone labels its START +N button with the server's numbers.
+    const taskPoints = Object.fromEntries(Object.entries(game.cfg.voyage.tasks).map(([room, t]) => [room, t.points]));
+    send(ws, { type: "welcome", role: "player", playerId, token, taskPoints });
     const secret = game.secret(playerId);
     if (secret) send(ws, { type: "secret", ...secret });
   } else if (msg.type === "host" && ws.role === "host") {

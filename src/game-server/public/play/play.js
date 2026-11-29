@@ -21,7 +21,7 @@ const SITES = [
 ];
 const STAGE_NAMES = { launch: "LAUNCH", voyage: "VOYAGE", landing: "LANDING", base: "BASE", done: "DONE" };
 // game.js CONFIG.voyage.tasks: points per task (the gun console pays per hit)
-const POINTS = { "commons": 2, "bridge": 15, "port-thruster": 15, "starboard-thruster": 15, "fusion-core": 15, "lookout": 5, "power-bay": 10, "hydroponics": 10, "signal-deck": 5, "chart-room": 10, "sick-bay": 5, "cargo-hold": 5, "watch-room": 5 };
+let POINTS = {}; // voyage points per station, from the server's welcome (game.js CONFIG.voyage.tasks)
 const buzz = (pattern) => navigator.vibrate?.(pattern);
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 
@@ -54,6 +54,7 @@ function connect() {
 
 function onMessage(msg) {
   if (msg.type === "welcome") {
+    if (msg.taskPoints) POINTS = msg.taskPoints;
     $("conn").hidden = true;
     playerId = msg.playerId;
     if (msg.token !== token) {

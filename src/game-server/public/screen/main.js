@@ -258,18 +258,21 @@ function teamDraw(t) {
   const age = t - (drawAt || t - state.teams[0].stageTime);
   const players = state.players.filter((p) => p.team);
   const lobbyGrid = gridSlots(players.length, 160, 200, 1600, 860);
-  const columns = Object.fromEntries(TEAMS.map((id) => [id, players.filter((p) => p.team === id)]));
-  const colGrid = Object.fromEntries(TEAMS.map((id, i) => [id, gridSlots(columns[id].length, i * 640 + 30, 200, 580, 820)]));
+  // One column per team in play (the host may choose 1, 2 or 3), centred like the race lanes (laneX).
+  const ids = state.teams.map((team) => team.id);
+  const colX = (i) => ((3 - ids.length) * 640) / 2 + i * 640;
+  const columns = Object.fromEntries(ids.map((id) => [id, players.filter((p) => p.team === id)]));
+  const colGrid = Object.fromEntries(ids.map((id, i) => [id, gridSlots(columns[id].length, colX(i) + 30, 200, 580, 820)]));
   if (age < 4.5) stamped = false;
   else if (!stamped) (stamped = true), play("stamp");
 
   if (age > 4.5) {
-    TEAMS.forEach((id, i) => {
+    ids.forEach((id, i) => {
       ctx.fillStyle = TEAM[id].dark;
-      ctx.fillRect(i * 640 + 8, 110, 624, 950);
+      ctx.fillRect(colX(i) + 8, 110, 624, 950);
       ctx.fillStyle = TEAM[id].color;
-      ctx.fillRect(i * 640 + 8, 110, 624, 60);
-      text(ctx, `${TEAM[id].name} TEAM`, i * 640 + 320, 140, 6);
+      ctx.fillRect(colX(i) + 8, 110, 624, 60);
+      text(ctx, `${TEAM[id].name} TEAM`, colX(i) + 320, 140, 6);
     });
   }
   text(ctx, age < 4.5 ? "DEALING TEAMS..." : "CHECK YOUR PHONE: CLASSIFIED", W / 2, 60, 6, C.amber[1]);

@@ -9,3 +9,22 @@ Cloud Computing group project (IE, Segovia): Tal Mizrahi, Yasen Dzhenkov.
 Layout (from the handout): `infra/` Terraform · `src/<component>/` one folder per component · `docs/` diagram, evidence, plan.
 
 The full report (11 sections from the handout) will replace this README before 14 Dec.
+
+## Report outline (to write before 14 Dec)
+Where each of the handout's 11 sections already has material, and what is still missing.
+
+| # | Section | Material today | Still to do |
+|--|--|--|--|
+| 1 | Problem | [PLAN.md](docs/PLAN.md) §1 | Rewrite as the report's paragraph |
+| 2 | Architecture | [PLAN.md](docs/PLAN.md) §3 (diagram), [AZURE-OPTIMIZATION.md](docs/AZURE-OPTIMIZATION.md) | Diagram as an image; one line per component with "why not the obvious alternative" |
+| 3 | Azure ↔ AWS | [PLAN.md](docs/PLAN.md) §3 table | Copy in |
+| 4 | Deploy and tear down | [infra/README.md](infra/README.md) | Exact commands from a fresh clone, checked by someone who is not the host |
+| 5 | Cost | [COST.md](docs/COST.md) (estimate, sources, date) | Actual spend from the subscription ($1.67 of $100 on 29 Nov) and why it differs |
+| 6 | Reliability | [COST.md](docs/COST.md): composite SLA, redundancy per store, failed events | Copy in |
+| 7 | Security | [infra/README.md](infra/README.md): who needs which role, identities and roles | Copy in |
+| 8 | Scale | [COST.md](docs/COST.md) and [infra/README.md](infra/README.md): what saturates first | Load test in Azure for the number |
+| 9 | Limitations | Running game lost on a restart (PLAN.md §3) | Full list after the demo |
+| 10 | Team | [PLAN.md](docs/PLAN.md) §7 | Table of who did what |
+| 11 | AI acknowledgement | [AI-LOG.md](docs/AI-LOG.md) | Course format (Session 1) |
+
+Also before 14 Dec: cite the reference image the ship floor plan was traced from (`src/game-server/public/ship/README.md`, "Layout and source": source not recorded yet).

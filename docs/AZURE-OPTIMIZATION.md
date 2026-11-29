@@ -72,7 +72,7 @@ Source: `docs/HANDOUT.md` (the handout wins if anything here differs).
 
 ### Constraints
 
-- One Azure for Students subscription (Yasen's). Allowed regions on 27 Nov: `austriaeast`, `switzerlandnorth`, `denmarkeast`, `belgiumcentral`, `germanywestcentral`.
+- One Azure for Students subscription (Yasen's at the time of this review; now Tal's, CONTEXT.md 18). Allowed regions on 27 Nov: `austriaeast`, `switzerlandnorth`, `denmarkeast`, `belgiumcentral`, `germanywestcentral`.
 - Spending cap the team set: €80 for the whole project.
 - The handout expects groups of 4–6; the team is two. **Confirm that the instructor accepts this.**
 
