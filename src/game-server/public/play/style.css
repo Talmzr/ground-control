@@ -26,7 +26,9 @@ body {
 }
 [hidden] { display: none !important; }
 canvas, .px canvas { image-rendering: pixelated; }
-.px { display: inline-block; line-height: 0; }
+.px { display: inline-block; line-height: 0; max-width: 100%; }
+/* Pixel text shrinks to the screen: "TEAM GREEN" at scale 7 was 450 px wide and spilled off both sides of an iPhone. */
+.pxt { max-width: 100%; height: auto !important; }
 
 .screen {
   position: fixed;

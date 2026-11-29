@@ -297,14 +297,16 @@ export const starboardThruster = {
 };
 
 // ---------- Bridge: steer through the lane ----------
+// Tilt only (Yasen, 29 Nov): no drag or buttons on the phone. Arrow keys stay for testing on a laptop.
+// The run waits for the first tilt reading (or key), so a phone whose sensor is still off does not crash at once.
 
 const SHIP_Y = 240;
 
 export const bridge = {
   id: "bridge", room: "BRIDGE", station: "HELM", sign: "HELM", name: "STEER",
-  hint: "TILT OR DRAG - STAY IN LANE", points: 15, tier: "critical",
+  hint: "TILT TO STEER - STAY IN LANE", points: 15, tier: "critical",
   create(rand) {
-    const s = { t: 0, gone: 0, x: 90, from: null, tilt: null, steer: 0 };
+    const s = { t: 0, gone: 0, x: 90, tilt: null, steer: 0, live: false };
     const a = rand() * TAU;
     /** The middle of the lane, `d` pixels along the course. */
     const middle = (d) => {
@@ -323,7 +325,7 @@ export const bridge = {
       paint(p) {
         space(p, AREA.x, AREA.y, AREA.w, AREA.h, { seed: 31 });
         text(p, "TILT YOUR PHONE", 90, DECK.y + 20, C.ink);
-        text(p, "OR DRAG TO STEER", 90, DECK.y + 40, C.ink);
+        text(p, "TO STEER", 90, DECK.y + 40, C.ink);
         for (const x of [20, 146]) {
           piece(p, (t) => {
             t.box(x, DECK.y + 17, 14, 26, "dark");
@@ -332,24 +334,15 @@ export const bridge = {
         }
       },
       update(dt) {
+        s.live = s.live || s.tilt !== null || s.steer !== 0;
+        if (!s.live) return;
         s.t += dt;
         s.gone += 66 * dt;
-        if (s.tilt !== null && s.from === null) s.x += (clamp(90 + s.tilt * 2.8, 14, 166) - s.x) * Math.min(1, dt * 7);
+        if (s.tilt !== null) s.x += (clamp(90 + s.tilt * 2.8, 14, 166) - s.x) * Math.min(1, dt * 7);
         s.x = clamp(s.x + s.steer * 90 * dt, 16, 164);
         this.progress = s.t / 5;
         if (Math.abs(s.x - middle(s.gone)) > HALF - 7) this.result = "fail";
         else if (s.t >= 5) this.result = "done";
-      },
-      down(x) {
-        s.from = x;
-      },
-      move(x) {
-        if (s.from === null) return;
-        s.x = clamp(s.x + (x - s.from) * 1.1, 16, 164);
-        s.from = x;
-      },
-      up() {
-        s.from = null;
       },
       /** Sideways tilt in degrees. */
       tilt(gamma) {

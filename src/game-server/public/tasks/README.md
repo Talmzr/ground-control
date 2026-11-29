@@ -10,7 +10,7 @@ Run the game server (`npm start` in `src/game-server`), or any static server on 
 | `/tasks/?task=<room id>` | One task, full screen (for example `commons`, the gun console) |
 | `/tasks/?sheet=1`, `?sheet=2` | The pictures saved in `docs/design/ship-tasks/` |
 
-Touch, mouse and keyboard all work: arrows steer and aim, space presses the main button. The helm and the gun console also follow the phone's tilt.
+Touch, mouse and keyboard all work: arrows steer and aim, space presses the main button. The helm steers by tilt only on the phone (no drag; arrow keys on a laptop, for testing); the gun console also follows the tilt.
 
 ## Files
 

@@ -47,6 +47,7 @@ export function pxElement(text, scale = 3, color, outline) {
   el.getContext("2d").drawImage(src, 0, 0);
   el.style.width = `${src.width * scale}px`;
   el.style.height = `${src.height * scale}px`;
+  el.className = "pxt"; // style.css shrinks it to fit a narrow phone
   el.setAttribute("aria-label", text);
   return el;
 }

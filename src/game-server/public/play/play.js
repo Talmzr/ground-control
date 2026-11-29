@@ -42,9 +42,18 @@ function hello() {
   lastHello = performance.now();
   send({ type: "hello", role: "player", name: store.get("name"), token: token ?? undefined });
 }
+// A socket that died without a close event (phone Wi-Fi, iOS in the background) left the screen frozen:
+// no state for 4 s while "open" means dead, so drop it and connect again.
+setInterval(() => {
+  if (ws?.readyState !== 1 || !state || performance.now() - stateAt < 4000) return;
+  ws.onclose = null;
+  ws.close();
+  $("conn").hidden = false;
+  connect();
+}, 1000);
 function connect() {
   ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
-  ws.onopen = hello;
+  ws.onopen = () => ((stateAt = performance.now()), hello());
   ws.onmessage = (e) => onMessage(JSON.parse(e.data));
   ws.onclose = () => {
     $("conn").hidden = false;
@@ -58,14 +67,14 @@ function onMessage(msg) {
     $("conn").hidden = true;
     playerId = msg.playerId;
     if (msg.token !== token) {
-      // A new player on the server (first join, server restart or game reset): send the saved face again.
+      // A new player on the server (first join, server restart or a new game): a new selfie every game (Yasen, 29 Nov).
+      // A phone that only reconnects keeps its token, so it keeps this game's face.
       token = msg.token;
       store.set("token", token);
+      store.set("ready", null);
       secret = null;
-      const face = store.get("selfie");
-      if (face) fetch(face).then((r) => r.blob()).then(upload).catch(() => {});
-    }
-    if (screen === "join") scan();
+      if (screen !== "scan") scan();
+    } else if (screen === "join") scan();
   } else if (msg.type === "rejoin") {
     // The host started a new game: forget our old player id (it may now be someone else's) and join again.
     playerId = null;
@@ -116,12 +125,7 @@ $("join-form").onsubmit = (e) => {
 function scan() {
   show("scan");
   startScan(async (blob) => {
-    if (blob) {
-      const reader = new FileReader();
-      reader.onload = () => store.set("selfie", reader.result); // kept to resend after a reset
-      reader.readAsDataURL(blob);
-      upload(blob).catch(() => {});
-    }
+    if (blob) upload(blob).catch(() => {}); // not kept on the phone: the next game asks for a new one
     show("arm");
   });
 }
@@ -197,8 +201,8 @@ function route() {
 function showDraw(team) {
   show("draw");
   const flash = team.stageTime < 3;
-  $("team-flash").hidden = !flash;
-  $("card").hidden = flash;
+  $("team-flash").hidden = false;
+  $("card").hidden = true; // the CLASSIFIED card: moles are off for now (game.js CONFIG.moles)
   if (!$("team-name").dataset.team || $("team-name").dataset.team !== team.id) {
     $("team-name").dataset.team = team.id;
     $("team-name").replaceChildren(V.pxElement(`TEAM ${team.id}`, 7, "#ffffff"));
@@ -289,6 +293,10 @@ function updateGame(p, team) {
     document.querySelectorAll(".site").forEach((el, i) => (el.querySelector("i").textContent = `${team.votes[i]} votes`));
   }
   if (!$("roster").hidden) renderRoster();
+  // A task screen the server no longer knows about (a lost taskEnd) closes by itself, so the phone never sticks.
+  if (taskOpen && p.task !== taskOpen.room) {
+    if (performance.now() - taskOpen.since > 1500) closeTask();
+  } else if (taskOpen) taskOpen.since = performance.now();
 }
 
 /** The Mars top bar, as in the phone design (public/mars-drafts/art/phone.js): the points largest, then time left. */
@@ -386,7 +394,8 @@ function buildControls(stage, landing, team) {
   if (stage === "launch") {
     // Only real shaking fuels (Yasen, 29 Nov: no tapping). A tap here just asks iOS for the motion sensor.
     const b = bigButton("SHAKE!", 5);
-    press(b, armSensors);
+    press(b, () => {});
+    b.onclick = armSensors; // iOS grants motion only from a click or touchend, never from a pointerdown
     box.append(b);
     note(`SENT ${tapsSent}`);
     box.lastChild.id = "taps-sent";
@@ -663,16 +672,18 @@ function openTask(room, seed) {
   canvas.onpointerdown = (e) => {
     e.preventDefault();
     canvas.setPointerCapture(e.pointerId);
-    if (runner.game.tilt) window.DeviceOrientationEvent?.requestPermission?.().catch(() => {});
     runner.down(...point(e));
   };
+  // A tilt task (the helm): a tap asks iOS for the tilt sensor, from touchend or click as iOS requires.
+  const askTilt = () => window.DeviceOrientationEvent?.requestPermission?.().catch(() => {});
+  if (runner.game.tilt) for (const type of ["touchend", "click"]) box.addEventListener(type, askTilt);
   canvas.onpointermove = (e) => runner.move(...point(e));
   canvas.onpointerup = canvas.onpointercancel = (e) => runner.up(...point(e));
   const onTiltTask = (e) => e.gamma !== null && runner.game.tilt?.(e.gamma, e.beta);
   addEventListener("deviceorientation", onTiltTask);
   let last = performance.now();
   let sentDone = false;
-  const open = { room, box, stop: false, onTiltTask };
+  const open = { room, box, stop: false, onTiltTask, since: performance.now() };
   taskOpen = open;
   const loop = (now) => {
     if (open.stop) return;
@@ -741,13 +752,13 @@ function onEvent(e) {
     buzz([30, 30, 30]);
     Sound.play("confirm");
   } else if (e.type === "hit" && e.playerId === p.id) buzz(25);
-  else if (e.type === "bonus" && e.team === p.team && e.points > 0) flash(`+${e.points}`, translucent("#a4661d"), `${["", "1ST", "2ND", "3RD"][e.place] ?? ""} ${e.stage === "base" ? "BASE BUILT" : `OUT OF ${e.stage.toUpperCase()}`}`);
+  else if (e.type === "bonus" && e.team === p.team && e.points > 0) flash(`+${e.points}`, translucent("#a4661d"), `${["", "1ST", "2ND", "3RD"][e.place] ?? ""} ${e.stage === "base" ? "BASE BUILT" : e.stage === "launch" ? "FUEL FULL" : `OUT OF ${e.stage.toUpperCase()}`}`);
   else if (e.type === "stage" && STAGE_NAMES[e.stage] && e.stage !== "done") {
     flash(STAGE_NAMES[e.stage], translucent(V.TEAM[p.team][2]), "");
     touchdown = null;
   } else if (e.type === "touchdown") {
     touchdown = e;
-    flash(e.soft ? "SOFT LANDING" : "HARD LANDING", translucent(e.soft ? "#436633" : "#8a2926"));
+    flash(e.soft ? "SOFT LANDING" : "HARD LANDING", translucent(e.soft ? "#436633" : "#8a2926"), e.points ? `+${e.points}` : "");
     buzz(e.soft ? 80 : [200, 80, 200]);
   } else if (e.type === "verdict") {
     suspect = null;
@@ -846,7 +857,7 @@ function showResult() {
     const col = document.createElement("div");
     col.style.height = `${[0, 100, 72, 50][place]}%`;
     col.style.background = V.TEAM[t.team][0];
-    col.append(V.pxElement(ordinal[place], 3, "#ffffff"), V.pxElement(t.team, 2, "#ffffff"), `${t.points ?? 0} PTS`); // the most points wins
+    col.append(V.pxElement(ordinal[place], 3, "#ffffff"), V.pxElement(t.team, 2, "#ffffff"), `${t.perPlayer ?? t.points ?? 0} PTS EACH`); // the most points per player wins
     podium.append(col);
   }
   const moles = document.createElement("div");
@@ -865,8 +876,7 @@ function showResult() {
   el.replaceChildren(
     V.pxElement("MISSION OVER", 4),
     podium,
-    V.pxElement("THE MOLES", 3),
-    ...(result.moles.length ? [moles] : [document.createTextNode("No moles this time")]),
+    ...(result.moles.length ? [V.pxElement("THE MOLES", 3), moles] : []), // moles are off for now
     V.pxElement("YOUR CARD", 3),
     hero,
   );
@@ -890,6 +900,7 @@ function frame(now) {
 }
 
 // ---------- start ----------
+store.set("selfie", null); // older builds kept the last selfie on the phone; every game takes a new one now
 document.querySelectorAll(".px[data-px]").forEach((el) => el.replaceChildren(V.pxElement(el.dataset.px, Number(el.dataset.scale), "#ffffff")));
 if (store.get("name") && token) {
   if (store.get("ready")) {
