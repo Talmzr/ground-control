@@ -3,7 +3,7 @@
 
 import { qrEncode } from "./qr.js";
 import { ambient, isMuted, play, setup, soundOn, toggleMute, unlock } from "./sound.js";
-import { C, NEUTRAL, TEAM, blit, drawCharacter, panel, rocket, sprite, stars, text } from "./art.js";
+import { C, TEAM, blit, drawCharacter, panel, rocket, sprite, stars, text } from "./art.js";
 import { LH, LW, STAGE_NAME, clock, drawLane, ordinal } from "./lanes.js";
 
 const W = 1920;
@@ -248,8 +248,7 @@ function lobby(t) {
     const age = t - shown.get(p.id).since;
     const at = grid.at(i);
     const drop = Math.max(0, 1 - age * 3) ** 2 * 300;
-    const yaw = age < 1.2 ? (age / 1.2) * Math.PI * 2 : Math.sin(t + i) * 0.3;
-    drawCharacter(ctx, p, at.x, at.y - drop, grid.size, NEUTRAL, t, { yaw, name: true });
+    drawCharacter(ctx, p, at.x, at.y - drop, grid.size, null, t, { name: true });
   });
   if (!players.length) text(ctx, "WAITING FOR CREW...", 1240, 560, 5, "#ffffff88");
 }
@@ -289,7 +288,7 @@ function teamDraw(t) {
     const e = k * k * (3 - 2 * k);
     const size = lobbyGrid.size + (colGrid[p.team].size - lobbyGrid.size) * e;
     drawCharacter(ctx, p, from.x + (to.x - from.x) * e, from.y + (to.y - from.y) * e, size,
-      k > 0.5 ? TEAM[p.team].color : NEUTRAL, t, { name: k >= 1 });
+      k > 0.5 ? p.team : null, t, { name: k >= 1 }); // the antennas light up in the team colour
   });
 }
 
@@ -416,7 +415,7 @@ function moleCard(m, k, n, age, t) {
   const p = state.players.find((q) => q.id === m.playerId) ?? { id: m.playerId, name: m.name, avatar: null };
   const home = TEAM[m.team];
   const secret = TEAM[m.forTeam];
-  drawCharacter(ctx, p, 480, 900, 24, age > 1.4 ? secret.color : home.color, t, { yaw: Math.min(1, age / 1.4) * Math.PI * 2 });
+  drawCharacter(ctx, p, 480, 900, 24, age > 1.4 ? m.forTeam : m.team, t);
   const lift = Math.min(1, age / 1.2);
   if (lift < 1) {
     ctx.fillStyle = C.ink;
@@ -449,7 +448,7 @@ function awards(res, t) {
     const id = res.awards?.[key];
     const p = id && state.players.find((q) => q.id === id);
     if (!p) return text(ctx, "-", x, 560, 8);
-    drawCharacter(ctx, p, x, 700, 12, TEAM[p.team]?.color ?? NEUTRAL, t, { yaw: Math.sin(t + i) * 0.4 });
+    drawCharacter(ctx, p, x, 700, 12, p.team ?? null, t);
     text(ctx, p.name, x, 800, 5);
   });
   const winner = res.podium?.[0];

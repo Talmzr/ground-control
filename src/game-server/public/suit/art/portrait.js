@@ -1,5 +1,5 @@
 // The astronaut large, on a grid twice as fine as the walking sprite: for the lobby,
-// the podium and cards. Art only: the game does not use it yet.
+// the podium and cards. In the game through ./sprites.js.
 
 import { C, Pix, rgba } from "../../ship/art/pixels.js";
 import { photo } from "./face.js";

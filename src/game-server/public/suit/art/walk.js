@@ -1,5 +1,5 @@
 // The astronaut at walking size, one art pixel per ship unit: "porthole with legs".
-// Art only: the game does not use it yet (docs/SUIT-IMPLEMENTATION.md).
+// In the game through ./sprites.js (docs/SUIT-IMPLEMENTATION.md).
 
 import { C, Pix, rgba } from "../../ship/art/pixels.js";
 import { glass, photo } from "./face.js";

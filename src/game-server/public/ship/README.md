@@ -26,7 +26,7 @@ For pictures: `?shot=ship`, `alarm`, `front`, `middle` or `rear` draws one still
 | `art/hull.js` | Hull plates, accent stripes, vents, hatches, guns, sensor booms, engine nozzles |
 | `art/interior.js` | Floors, walls, windows, room symbols and names (`SIGNS`, `WINDOWS` placed for this plan) |
 | `art/space.js` | Background: space, nebula, stars, planet |
-| `art/crew.js` | Crew sprites in team colours; with a face, a round head with the selfie drawn flat ([`../common/head.js`](../common/head.js)) on the body |
+| `art/crew.js` | The crew as Tal's astronaut ([`../suit/`](../suit/)): suit colour per player, antenna in the team colour, the selfie behind the glass |
 | `art/pixels.js` | Pixel drawing, pixel font and colours |
 | `ship-render.js` | The older blueprint drawing (kept for `drawDebug` and for pages not yet on the art) |
 | `index.html` | Walk-around demo |

@@ -5,6 +5,8 @@ import { drawBackground, drawPlayer, drawShip } from "/ship/ship-render.js";
 import { A, CARD_LANDER_Y, PAD_TOP } from "/screen/stage-art.js";
 import { at as marsAt, drawMap } from "/mars-drafts/art/map.js";
 import { sceneOf } from "/mars/scene.js"; // Tal's stage designs (public/stage-drafts), as on the big screen
+import { BIG, BIG_FEET, FEET, big, walker } from "/suit/art/sprites.js";
+export { SUITS, SUIT_NAMES } from "/suit/art/suits.js";
 
 export const TEAM = { red: C.red, blue: C.blue, green: C.green };
 const SELF = "#ffe14d";
@@ -122,6 +124,22 @@ export function faceElement(player, size = 64) {
   };
   paint();
   if (player?.avatar && !faceOf(player)) images.get(player.avatar).addEventListener("load", paint, { once: true });
+  return el;
+}
+
+/** A DOM canvas with the player's large astronaut (Tal's portrait), for the result card. */
+export function portraitElement(player, scale = 2) {
+  const el = document.createElement("canvas");
+  el.width = BIG.width;
+  el.height = BIG.height;
+  el.style.width = `${BIG.width * scale}px`;
+  el.style.height = `${BIG.height * scale}px`;
+  const paint = () => el.getContext("2d").drawImage(big(player, faceOf(player)), 0, 0);
+  paint();
+  if (player?.avatar && !faceOf(player)) images.get(player.avatar).addEventListener("load", () => {
+    el.getContext("2d").clearRect(0, 0, el.width, el.height);
+    paint();
+  }, { once: true });
   return el;
 }
 
@@ -359,15 +377,20 @@ export function drawDone(ctx, w, h, { team, time }) {
   label(ctx, "BASE BUILT", w / 2, h * 0.82, 4, C.green[1]);
 }
 
-/** Lobby: your head spinning, then everyone who has joined. */
+/** Lobby: your astronaut large (its suit changes with the colour buttons), then everyone who has joined, small. */
 export function drawLobby(ctx, w, h, { me, players, time }) {
   ctx.clearRect(0, 0, w, h);
-  drawHead(ctx, faceOf(me), w / 2, h * 0.32, Math.min(w, h) * 0.24, time * 1.5);
-  label(ctx, me.name, w / 2, h * 0.62, 3, SELF);
+  ctx.imageSmoothingEnabled = false;
+  const k = Math.max(1, Math.floor(Math.min((w * 0.6) / BIG.width, (h * 0.5) / BIG.height))); // whole pixels
+  const feet = Math.round(h * 0.56);
+  ctx.drawImage(big(me, faceOf(me)), Math.round(w / 2 - BIG_FEET.x * k), feet - BIG_FEET.y * k, BIG.width * k, BIG.height * k);
+  label(ctx, me.name, w / 2, feet + 16, 3, SELF);
   const others = players.filter((p) => p.id !== me.id);
-  const size = 30;
-  const perRow = Math.floor(w / (size + 6));
+  const step = 32;
+  const perRow = Math.floor((w - 8) / step);
   others.slice(0, perRow * 2).forEach((p, i) => {
-    drawHead(ctx, faceOf(p), (i % perRow) * (size + 6) + size / 2 + 4, h * 0.74 + Math.floor(i / perRow) * (size + 6), size / 2);
+    const x = (i % perRow) * step + step / 2 + 4;
+    const y = Math.round(h * 0.78) + Math.floor(i / perRow) * 36;
+    ctx.drawImage(walker(p, faceOf(p), time + i * 0.37), Math.round(x - FEET.x), y - FEET.y);
   });
 }

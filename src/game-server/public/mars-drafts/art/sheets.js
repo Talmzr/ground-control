@@ -122,7 +122,7 @@ function pieceSheet() {
     MODULES.forEach((kind, i) => {
       const x = 144 + i * 95;
       if (state === "carried") {
-        drawCharacter(g, { id: `c${i}` }, x, y + 32, 1.5, TEAM.red.color, 0);
+        drawCharacter(g, { id: `c${i}` }, x, y + 32, 1.5, "red", 0);
         put(M.small(kind), x, y - 20);
       } else {
         put(M.module(kind, state), x, y);
@@ -148,7 +148,7 @@ function pieceSheet() {
   ITEMS.forEach((item, i) => {
     const y = 272 + i * 59;
     put(M.item(item), 622, y, 3);
-    drawCharacter(g, { id: `i${i}` }, 690, y + 24, 1.5, TEAM.blue.color, 0);
+    drawCharacter(g, { id: `i${i}` }, 690, y + 24, 1.5, "blue", 0);
     put(M.item(item), 690, y - 22, 1.5);
     text(g, item === "ice" ? "ICE" : item === "food" ? "FOOD" : "BATTERY", 735, y, 1, "#ffffff");
   });

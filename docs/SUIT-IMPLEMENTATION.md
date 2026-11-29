@@ -1,6 +1,6 @@
 # Astronaut suits: how they work in the game
 
-**Status:** the art is finished and approved. **Nothing is wired into the game yet.**
+**Status:** the art is finished and approved. **Wired into the game (29 Nov)**: server, protocol, ship, Mars, big screen, phone lobby and result card. The big-screen voyage lane keeps heads, each in a ring of its suit colour: at 0.41 px per ship unit the astronaut would be about 14 px tall and its face would not read. Mars figures other than your own stand (the state has no walking direction for them). Still to do: check on a real phone with a real selfie.
 
 **Task:** replace the current character with the astronaut ("porthole with legs") and let players change their suit colour in the lobby.
 

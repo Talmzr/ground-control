@@ -1,7 +1,7 @@
 // The Mars map, drawn the same way for the big-screen lane and the phone: lane pixels, 640 x 970 for a
 // world of 960 x 1680 units. Pictures only: a scene lists what stands where.
 
-import { C, TEAM, blit, drawCharacter, text } from "../../screen/art.js";
+import { C, TEAM, blit, drawAstronaut, text } from "../../screen/art.js";
 import { M } from "./pieces.js";
 
 export const LW = 640;
@@ -124,10 +124,11 @@ export function drawMap(ctx, scene, { arrow = null, labelSize = 1 } = {}) {
       ctx.ellipse(Math.round(s.x), Math.round(s.y) + 1, 17, 7, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
-    drawCharacter(ctx, c, s.x, s.y, 1.5, team.color, 0, { moving: c.moving });
+    // Tal's astronaut at scale 1, antenna in the team colour; what it carries rides above the antenna.
+    drawAstronaut(ctx, c, s.x, s.y, 1, scene.time ?? 0, { team: scene.team, moving: c.moving, left: c.left, shadow: !c.self });
     if (c.carry) {
       const module = !["ice", "battery", "food"].includes(c.carry);
-      blit(ctx, module ? M.small(c.carry) : M.item(c.carry), s.x, s.y - (module ? 54 : 46), module ? 1 : 1.5);
+      blit(ctx, module ? M.small(c.carry) : M.item(c.carry), s.x, s.y - (module ? 56 : 50), module ? 1 : 1.5);
     }
   }
 

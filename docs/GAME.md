@@ -27,8 +27,10 @@ Each stage has a fixed time, the same for every team, so the game always lasts 3
 | Finish + mole reveal | — | 15 s |
 
 ## Before the clock: join and face scan
-- Phone: name → selfie in the oval → your photo comes back as **your character's face: a flat (2D) round head** (the avatar function in the cloud cuts the face out and sizes it) → "Arm sensors".
-- Big screen: the lobby; each new character drops in with its face and name.
+- Phone: name → selfie in the oval → your photo shows **behind the glass of your astronaut's helmet** (Tal's "porthole with legs", [design](design/astronaut-suit.md), [how it works](SUIT-IMPLEMENTATION.md)) → "Arm sensors". No selfie: dark glass with dot eyes and a mouth; bots a green line.
+- **Suit colour:** each player gets a random one of twelve (from those least used); in the lobby the phone shows all twelve and a tap changes it at once on every screen. The phone remembers it for the next game. It locks when the host starts; late joiners keep their random colour.
+- **Antenna = team:** grey until the team draw, then red, blue or green.
+- Big screen: the lobby; each new astronaut drops in with its face and name.
 
 ## Team draw and secret role (15 s)
 - Host presses Start. The big screen deals all the faces into **3 random teams**, sizes differing by at most 1.
@@ -87,7 +89,7 @@ One palette for the whole game, plus one accent colour per team (red, blue, gree
 
 | Part | Big-screen lane | Phone screen | Sprites and effects | Sound |
 |--|--|--|--|--|
-| Join + draw | Lobby of characters; the 3-team shuffle | Name, face oval, face reveal, "CLASSIFIED" card | Round 2D head with the selfie on it, pixel body in 3 colours, team badges | Blip per face, drum roll, stamp |
+| Join + draw | Lobby of characters; the 3-team shuffle | Name, face oval, face reveal, "CLASSIFIED" card | Astronaut with the selfie behind the glass, suit colour per player, antenna in the team colour | Blip per face, drum roll, stamp |
 | 1 Launch | Launch pad, tower, sky turning to stars | Fuel gauge, beat pulse, big SHAKE | Rocket (3 colours), flame, smoke, countdown digits | Rumble, beat, lift-off |
 | 2 Ship voyage | The team's ship from inside (not rotated): station signs with points or seconds left, red broken rooms, teammates' heads, "+15" pop-ups, points and rank | Walking view of the ship, one button (START +15, HOLD TO REPAIR, WAIT 8, BUSY), arrow to a free station, 13 task screens | Room alarm stripes, repair signs, the gun console's rocks and laser | Task done, laser, rock hit, alarm, repaired |
 | 3 Landing | Planet from orbit with 3 sites, then the descent | 3 site cards, brake bar | Lander, parachute, dust, crater | Wind, thrusters, thud |

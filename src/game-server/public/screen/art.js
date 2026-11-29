@@ -2,7 +2,7 @@
 // of every scene. Built on Tal's ship-design kit, so all scenes share one palette.
 
 import { C, Pix, random, textWidth, writeText } from "/ship/art/pixels.js";
-import { drawCrew } from "/ship/art/crew.js";
+import { BIG, BIG_FEET, FEET, big, walker } from "/suit/art/sprites.js";
 
 export { C, Pix, random };
 
@@ -166,18 +166,25 @@ export function drawHead(ctx, player, x, y, r, yaw = 0, ring = C.ink) {
 }
 
 /**
- * A crew member: the kit's pixel body with a big round head. (x, y) = feet,
- * `size` = screen pixels per sprite pixel (the body is 17 x 18).
+ * Tal's astronaut at walking size, feet at (x, y), `scale` screen pixels per art pixel. `team` (or null) lights the antenna.
+ * The selfie shows once it has loaded.
  */
-export function drawCharacter(ctx, player, x, y, size, color, time, { moving = false, yaw = 0, name = false } = {}) {
-  ctx.save();
-  ctx.translate(Math.round(x), Math.round(y - 7 * size));
-  ctx.scale(size, size);
-  drawCrew(ctx, { x: 0, y: 0, color, moving }, time);
-  ctx.restore();
+export function drawAstronaut(ctx, player, x, y, scale, time = 0, { team = player.team ?? null, moving = false, left = false, shadow = true } = {}) {
   ctx.imageSmoothingEnabled = false;
-  const r = 6.2 * size;
-  drawHead(ctx, player, x + 0.5 * size, y - 12 * size, r, yaw, C.ink);
+  const art = walker(player, avatarImage(player.avatar), time, { team, moving, left, shadow });
+  ctx.drawImage(art, Math.round(x - FEET.x * scale), Math.round(y - FEET.y * scale), art.width * scale, art.height * scale);
+}
+
+/**
+ * A crew member: Tal's astronaut, about 18 x `size` px tall with the feet at (x, y), as the old character was.
+ * Large figures use the portrait, small ones the walking sprite. `team` (or null before the draw) is the antenna colour.
+ */
+export function drawCharacter(ctx, player, x, y, size, team, time, { moving = false, name = false } = {}) {
+  if (size > 3.4) {
+    const k = (size * 18) / 70; // the portrait is about 70 art pixels from antenna to soles
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(big(player, avatarImage(player.avatar), { team }), Math.round(x - BIG_FEET.x * k), Math.round(y - BIG_FEET.y * k), BIG.width * k, BIG.height * k);
+  } else drawAstronaut(ctx, player, x, y, size * 0.6, time, { team, moving });
   if (player.frozen) {
     ctx.fillStyle = "#9fe6ffaa";
     ctx.fillRect(x - 9 * size, y - 19 * size, 19 * size, 20 * size);

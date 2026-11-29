@@ -30,8 +30,10 @@ export function sceneOf(team, players, { selfId = null, time = 0, pos = {} } = {
     wants: runs("greenhouse") && gh.grow == null ? ["ice", "battery"].filter((k) => !gh[k]) : [],
     devil: { x: 480 + Math.sin(time * 0.31) * 330, y: 700 + Math.sin(time * 0.53) * 260 },
     blink: Math.floor(time * 2) % 2,
+    time,
+    // Standing unless `pos` says otherwise (the phone passes its own walking and facing).
     crew: players.filter((p) => p.team === team.id && p.connected).map((p) => ({
-      ...p, ...(pos[p.id] ?? {}), carry: held[p.id] ?? null, self: p.id === selfId, moving: true,
+      ...p, moving: false, ...(pos[p.id] ?? {}), carry: held[p.id] ?? null, self: p.id === selfId,
     })),
   };
 }

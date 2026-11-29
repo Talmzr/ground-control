@@ -8,7 +8,7 @@ The projector page and the laptop controls. Plain HTML, ES modules and canvas; n
 | `main.js` | WebSocket (`hello` role `screen`), events, interpolation, lobby with QR, team draw, race strip, lanes, podium, mole reveal, awards |
 | `lanes.js` | One team's lane per stage: launch, voyage (the ship from inside: stations, broken rooms, points), landing, Mars base; banners |
 | `stage-art.js` | Tal's stage designs (`/stage-drafts/art`) as cached canvases |
-| `art.js` | Pixel text, characters with faces, the race-strip rocket, stars. Uses the ship's pixel kit (`/ship/art/pixels.js`: palette, `Pix`, font) |
+| `art.js` | Pixel text, characters (Tal's astronaut, `/suit/art/sprites.js`), the race-strip rocket, stars. Uses the ship's pixel kit (`/ship/art/pixels.js`: palette, `Pix`, font) |
 | `qr.js` | A small QR encoder (byte mode, level M, versions 1 to 9) |
 | `sound.js` | Chiptune sound made by code (Web Audio, no files): a short sound per event, a quiet ambient bed per stage, rate limits, mute with `M` |
 | `../host/index.html` | Start, Add bots, Reset (asks twice), team table, links. Host key from `?key=` |

@@ -8,6 +8,8 @@ import { C, TEAM, bar, drawHead, panel, text } from "./art.js";
 import { A, CARD_LANDER_Y, PAD_TOP, SITES, put } from "./stage-art.js";
 import { at as marsAt, drawMap } from "/mars-drafts/art/map.js";
 import { sceneOf } from "/mars/scene.js";
+import { SUITS } from "/suit/art/suits.js";
+import { suitOf } from "/suit/art/sprites.js";
 
 export const LW = 640;
 export const LH = 970;
@@ -134,10 +136,19 @@ function voyage(g) {
     else if (!info.taken) text(ctx, VPOINTS[s.room] ?? "", at.x, at.y - 24, 2, C.amber[1]);
   }
 
-  // Teammates as heads on the map.
+  // Teammates as heads on the map, each in a ring of their suit colour. The astronaut would be about 14 px tall
+  // here (0.41 px per ship unit), too small for the face to read, so the lane keeps the heads (docs/SUIT-IMPLEMENTATION.md).
   for (const c of crew) {
     const at = toLane(c.x, c.y);
-    drawHead(ctx, c.p, at.x, at.y, 7, 0, TEAM[team.id].color);
+    ctx.fillStyle = C.ink;
+    ctx.beginPath();
+    ctx.arc(at.x, at.y, 11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = SUITS[suitOf(c.p)].tones[0];
+    ctx.beginPath();
+    ctx.arc(at.x, at.y, 9.5, 0, Math.PI * 2);
+    ctx.fill();
+    drawHead(ctx, c.p, at.x, at.y, 7, 0, C.ink);
   }
 
   // The score: the largest thing in the lane, with the rank and the time left.

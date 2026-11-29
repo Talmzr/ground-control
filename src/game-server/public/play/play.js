@@ -40,7 +40,8 @@ let screen = "join";
 const send = (msg) => ws?.readyState === 1 && ws.send(JSON.stringify(msg));
 function hello() {
   lastHello = performance.now();
-  send({ type: "hello", role: "player", name: store.get("name"), token: token ?? undefined });
+  // The suit colour picked in the lobby is kept on the phone (a dropped lobby phone joins again as a new player).
+  send({ type: "hello", role: "player", name: store.get("name"), token: token ?? undefined, suit: store.get("suit") ?? undefined });
 }
 // A socket that died without a close event (phone Wi-Fi, iOS in the background) left the screen frozen:
 // no state for 4 s while "open" means dead, so drop it and connect again.
@@ -190,11 +191,35 @@ function route() {
   if (!team || team.stage === "lobby") {
     show("lobby");
     $("lobby-count").textContent = `${state.players.length} on board`;
+    renderSuits(p);
     return;
   }
   if (team.stage === "draw") return showDraw(team);
   show("game");
   updateGame(p, team);
+}
+
+// ---------- lobby: the suit colour picker ----------
+// Twelve buttons; a tap sends the colour (the server accepts it in the lobby only) and keeps it on this phone.
+function renderSuits(p) {
+  const box = $("suits");
+  if (!box.children.length) {
+    box.append(...V.SUIT_NAMES.map((suit) => {
+      const b = document.createElement("button");
+      b.className = "suit";
+      b.dataset.suit = suit;
+      b.style.background = V.SUITS[suit].tones[0];
+      b.setAttribute("aria-label", `${suit} suit`);
+      b.onclick = () => {
+        store.set("suit", suit);
+        send({ type: "suit", suit });
+        buzz(10);
+        Sound.play("tap");
+      };
+      return b;
+    }));
+  }
+  for (const b of box.children) b.setAttribute("aria-pressed", String(b.dataset.suit === p.suit));
 }
 
 // ---------- team draw and the secret card ----------
@@ -575,12 +600,24 @@ function smooth(p, dt) {
   return s;
 }
 
+let facingLeft = false; // this player's astronaut walks left after the stick last pointed left
+/** Is this player walking, and which way they face. */
+function stride() {
+  const v = walkVector();
+  if (v.x) facingLeft = v.x < 0;
+  return { moving: !!(v.x || v.y), left: facingLeft };
+}
 function crew(team, p, dt) {
-  const color = V.TEAM[team.id][0];
+  const look = (o) => ({ id: o.id, suit: o.suit, team: team.id, bot: o.bot, name: o.name, face: V.faceOf(o) });
   return state.players
     .filter((o) => o.team === team.id && o.id !== p.id && o.connected)
-    .map((o) => ({ ...smooth(o, dt), id: o.id, color, name: o.name, face: V.faceOf(o), moving: true }))
-    .concat([{ ...local, id: p.id, color, name: p.name, face: V.faceOf(p), moving: !!(joy.x || joy.y), self: true }]);
+    .map((o) => {
+      const s = smooth(o, dt);
+      const dx = o.x - s.x; // still to go: which way they walk
+      if (Math.abs(dx) > 0.2) s.left = dx < 0;
+      return { x: s.x, y: s.y, ...look(o), moving: Math.hypot(dx, o.y - s.y) > 0.5, left: !!s.left };
+    })
+    .concat([{ ...local, ...look(p), ...stride(), self: true }]);
 }
 
 function sizeCanvas(el) {
@@ -621,7 +658,7 @@ function drawGame(now, dt) {
   } else if (stage === "landing") V.drawLanding(ctx, w, h, { team, since, touchdown, time });
   else if (stage === "base" && local) {
     const arrow = Mars.nextUseful(team, { ...p, x: local.x, y: local.y });
-    V.drawMars(ctx, w, h, dpr, { team, players: state.players, pos: local, meId: p.id, time, arrow });
+    V.drawMars(ctx, w, h, dpr, { team, players: state.players, pos: { ...local, ...stride() }, meId: p.id, time, arrow });
   } else if (stage === "done") V.drawDone(ctx, w, h, { team, time });
 }
 
@@ -872,7 +909,7 @@ function showResult() {
   }
   const hero = document.createElement("div");
   hero.className = "hero";
-  const face = V.faceElement(p, 96);
+  const face = V.portraitElement(p, 2);
   face.className = "face";
   hero.append(face, V.pxElement(p.name, 3, "#ffe14d"), V.pxElement(heroTitle(result, p), 3, "#ffffff"));
   el.replaceChildren(
