@@ -4,9 +4,9 @@ variable "subscription_id" {
 }
 
 variable "location" {
-  description = "Region. Student subscriptions only allow a few (see README: 'Pick a region'). Ours allows germanywestcentral."
+  description = "Region. Student subscriptions only allow a few (see README: 'Pick a region'). Ours allows francecentral (used since 29 Nov: closest to Spain)."
   type        = string
-  default     = "germanywestcentral"
+  default     = "francecentral"
 }
 
 variable "resource_group" {

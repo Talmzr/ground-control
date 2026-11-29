@@ -35,9 +35,10 @@ az account show --query "{name:name, id:id}" -o table
 az policy assignment list --query "[?contains(displayName,'region')].parameters.listOfAllowedLocations.value" -o tsv
 ```
 
-Ours (27 Nov 2026): `austriaeast switzerlandnorth denmarkeast belgiumcentral germanywestcentral`. We use
-**germanywestcentral** (the default in `variables.tf`): it is in the list, and Flex Consumption with Node is offered
-there (`az functionapp list-flexconsumption-runtimes --location germanywestcentral --runtime node -o table`).
+Ours (29 Nov 2026): `francecentral belgiumcentral polandcentral austriaeast germanywestcentral`. We use
+**francecentral** (the default in `variables.tf`, since 29 Nov; germanywestcentral before): it is in the list, it is the
+closest to Spain (lower lag for the phones), and Flex Consumption with Node 22/24/26 is offered there
+(`az functionapp list-flexconsumption-runtimes --location francecentral --runtime node -o table`).
 
 **Resource providers.** `Microsoft.App`, `Microsoft.OperationalInsights`, `Microsoft.EventGrid` and
 `Microsoft.Insights` were *NotRegistered* on our subscription. Terraform registers the list in `versions.tf` on the
@@ -157,8 +158,8 @@ creates and writes the poison queue itself.
 
 ## Decisions (and why)
 
-**Function plan: Flex Consumption.** It is offered in germanywestcentral for this subscription with Node 22/24/26
-(checked with `az functionapp list-flexconsumption-runtimes`, 27 Nov), Microsoft calls it "the recommended serverless
+**Function plan: Flex Consumption.** It is offered in francecentral for this subscription with Node 22/24/26
+(checked with `az functionapp list-flexconsumption-runtimes`, 29 Nov; germanywestcentral too, 27 Nov), Microsoft calls it "the recommended serverless
 hosting plan for Azure Functions" (learn.microsoft.com/azure/azure-functions/flex-consumption-plan), and it runs
 entirely on managed identities (host storage, deployment package, telemetry). The classic Consumption plan needs a
 storage-account connection string for its content file share, i.e. a key in the app settings. Flex scales each
