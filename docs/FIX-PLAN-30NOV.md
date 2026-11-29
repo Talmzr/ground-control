@@ -1,7 +1,9 @@
-# Fix plan after the 29 Nov evening playtest (for Yasen + Tal to confirm)
+# Fix plan after the 29 Nov evening playtest (CONFIRMED 29 Nov ~22:00)
 
 Source: Yasen's transcript of the playtest with Tal and Uroš (29 Nov, ~21:00), on Tal's France Central copy.
-Nothing here is built yet. Part A runs after "yes"; part B needs a decision first; part C is Tal's (designs and animations: we don't draw or animate on our own); part D waits.
+**Status:** confirmed by Yasen and Tal. Part A + the B decisions: Yasen's side (Claude) is building them now. **Part C is Tal's: start there.** Part D is archived in `docs/IDEAS-LATER.md`.
+
+**Demo = Tal's France Central copy only.** Yasen's Germany copy was deleted on 29 Nov ~22:00. Yasen's side cannot deploy to France: when part A is pushed, **Tal deploys it** (`infra/up.sh`).
 
 ## What I found (the "find the issue and tell me" part)
 1. **Host key.** The host page reads the key from the address (`/host/?key=…`). Anyone who sees the address bar, the projector, a screenshot or browser history has the key. Without the key the host page connects but every button is ignored, so it looks broken. That is why your link "had no rights": it had no key in it.
@@ -28,22 +30,19 @@ Nothing here is built yet. Part A runs after "yes"; part B needs a decision firs
 11. **Decks:** update both to the final scoring rule (after B1) and the final URL (after B2).
 Then tests, push, deploy to the copy chosen in B2, check on Azure with bots.
 
-## B. Decide first (you disagreed or it's a trade-off)
-1. **Scoring.** Tal's plain total points (now in the code) or Yasen's points per player (fair to small teams). *Recommend:* keep Tal's points as they are, but rank by **points per player** (one line), since team sizes will differ in class.
-2. **Which Azure copy is the demo.** *Recommend:* Tal's France copy (current code, the URL already in the deck). Then Yasen's Germany copy is deleted (Yasen's yes needed for the delete), or kept as a backup at about €0.15 a day.
-3. **Host key at all?** Yasen: "should not require the key". Without a key, anyone in the room can open /host and reset the game mid-demo. *Recommend:* keep the key, but typed in a box (A1), never in the address.
-4. **Phones without working shake.** Shake-only (Yasen's rule) leaves those players unable to fuel. *Recommend:* if a phone sends no motion at all for 3 s, show a TAP button for that phone only. Phones that shake keep shake-only.
-5. **Gun console farming.** The asteroid gun resets every 4 s, so one player can camp it for lots of points. *Recommend:* lower gun points after a few hits in a row (e.g. half points after 5 in a row), or a 10 s cooldown.
+## B. Decided (29 Nov ~22:00)
+1. **Scoring:** keep Tal's plain points (no change). Decks get updated to say so.
+2. **Demo copy:** Tal's France Central. Yasen's Germany copy deleted.
+3. **Host key:** keep it, typed in a box (A1), never in the address.
+4. **Phones that can't shake:** if a phone sends no motion for **4 s**, it gets a TAP button (that phone only). Shaking phones stay shake-only.
+5. **Asteroid gun:** no longer cooldown (as many players as possible should play it). Half points from the 3rd hit in a row by the same player (Tal: "half point after the second"). *Our reading; Tal, say if you meant something else.*
+6. **Chart room task:** keep as is. **Suit colours:** keep as they are.
 
-## C. For Tal (designs, art and animation, in his chat)
-Describe, don't build; Tal makes them.
-1. **Landing touchdown on the phone:** lander coming down, parachute, dust on touchdown, a "SOFT LANDING / CRASH" moment, plus a touchdown sound.
-2. **Face crop in the helmet:** zooms in too much on real selfies (drawn faces only so far).
-3. **Ship collisions:** players get stuck between chairs and can't pass the blue dots (furniture obstacles / door markers in the floor plan).
-4. **Chart room task** felt too hard (Uroš skipped it): easier version.
-5. **Suit colours:** no blue/green/red (team colours) confused players; keep or rename the rule on the lobby screen.
-6. **Clear "what do I do" art** per stage, if the one-line text (A8) isn't enough.
+## C. For Tal (in his own chat): designs, art, animation, collisions
+Yasen's side does not draw, animate or redesign these.
+1. **Landing touchdown on the phone:** lander coming down, parachute, dust on touchdown, a "SOFT LANDING / CRASH" moment, and a touchdown sound. Landing is now 10 s (vote 4 s, brake 6 s), so the animation fits the last seconds of the brake or the first of Mars.
+2. **Face crop in the helmet:** zooms in too much on real selfies (it was tuned on drawn faces only).
+3. **Ship collisions:** players get stuck between chairs and can't pass the blue dots. Tal: "remove the hitboxes" (furniture obstacles in the floor plan, `tools/furniture_obstacles.json`, `ship/`).
+4. **Optional:** "what do I do" art per stage, only if the one-line instructions (A8) are not enough after a test.
 
-## D. Archive (not now)
-- End of game: each team jumps onto its own coloured podium stage (Yasen: "put that in archives").
-- Bots at scale for a load test (14 Dec).
+## D. Archive (done: moved to `docs/IDEAS-LATER.md`)
