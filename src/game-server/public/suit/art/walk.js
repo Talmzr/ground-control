@@ -144,7 +144,7 @@ function face(pix, x, y, who, shear) {
   const y0 = Math.min(...cells.map((c) => c[1]));
   const gw = Math.max(...cells.map((c) => c[0])) - x0 + 1;
   const gh = Math.max(...cells.map((c) => c[1])) - y0 + 1;
-  const look = who.image ? { photo: photo(who.image, gw, gh, { crop: 0.66, centre: 0.6, punch: 0.85, fit: 0.8 }) } : { kind: who.kind ?? "grin" };
+  const look = who.image ? { photo: photo(who.image, gw, gh, { crop: 0.66, centre: 0.6, punch: 0.85 }) } : { kind: who.kind ?? "grin" };
   for (const [i, j] of cells) pix.set(x + i, y + j + tip(x + i, shear), rgba(glass(look, i - x0, j - y0, gw, gh)));
 }
 

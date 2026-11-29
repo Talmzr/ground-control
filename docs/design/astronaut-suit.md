@@ -11,7 +11,7 @@
 | [Suit colours](astronaut/suit-colours.png) | The twelve suits, and every colour on every team |
 | [Team antennas](astronaut/team-antennas.png) | One suit in each team, mixed teams on the ship and Mars, near phone size |
 
-The drawing code is in `src/game-server/public/suit/`. The faces on the sheets are made-up test faces, not photos. At walking size a face is cropped tighter and its eyes, brows and mouth are strengthened (the code does this). A real selfie is placed differently from the drawn test faces (30 Nov, fix plan C2): the face scan's whole oval goes into the window, so forehead, chin and both cheeks show with a little margin (`fit` in `suit/art/face.js`: 0.9 in the portrait, 0.8 at walking size). The drawn test faces keep their crop.
+The drawing code is in `src/game-server/public/suit/`. The faces on the sheets are made-up test faces, not photos. At walking size a face is cropped tighter and its eyes, brows and mouth are strengthened (the code does this).
 
 ## 1. The idea
 

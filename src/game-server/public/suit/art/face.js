@@ -3,15 +3,11 @@
 import { C } from "../../ship/art/pixels.js";
 
 /**
- * Shrink a loaded picture to a gw x gh window. Returns one "#rrggbb" per pixel.
- * A drawn test face (a canvas, public/common/head.js) is cropped to eyes and mouth by `crop` and `centre`, as tuned on
- * the sheets. A real selfie (an image from the server) is the face scan's oval, so the face fills the picture: the
- * whole oval is fitted into the window, `fit` times larger for a margin (fix plan C2; a real selfie was zoomed in
- * too far). The cloud's square head texture is the oval's middle square, so its oval is taken as 1.375 x as tall.
+ * Shrink a loaded picture to a gw x gh window, cropped to eyes and mouth. Returns one
+ * "#rrggbb" per pixel. The picture's centred square is used (as the avatar function does).
  * `punch` (0..1) keeps dark features (eyes, brows, mouth) from fading into the skin.
  */
-export const OVAL = 1.375; // the scan oval's height / width (play/style.css #cam 3:4, #oval 64% x 66%)
-export function photo(image, gw, gh, { crop = 0.78, centre = 0.57, punch = 0, fit = 0.9 } = {}) {
+export function photo(image, gw, gh, { crop = 0.78, centre = 0.57, punch = 0 } = {}) {
   const N = 5; // samples per window pixel, each way
   const c = document.createElement("canvas");
   c.width = gw * N;
@@ -20,26 +16,12 @@ export function photo(image, gw, gh, { crop = 0.78, centre = 0.57, punch = 0, fi
   g.imageSmoothingQuality = "high";
   const width = image.naturalWidth || image.width;
   const height = image.naturalHeight || image.height;
-  let cropW, cropH, left, top;
-  if (typeof HTMLCanvasElement !== "undefined" && image instanceof HTMLCanvasElement) {
-    const side = Math.min(width, height);
-    cropW = side * crop;
-    cropH = (cropW * gh) / gw;
-    left = (width - cropW) / 2;
-    top = (height - side) / 2 + side * centre - cropH / 2;
-  } else {
-    const ovalH = Math.max(height, width * OVAL);
-    cropW = Math.max(width, (ovalH * gw) / gh) * fit;
-    cropH = (cropW * gh) / gw;
-    left = (width - cropW) / 2;
-    top = (height - cropH) / 2;
-    g.fillStyle = "#24344d"; // the glass, wherever the margin reaches past the picture
-    g.fillRect(0, 0, c.width, c.height);
-    g.drawImage(image, 0, 0, width, 1, 0, 0, c.width, c.height); // ... in the colour along the photo's top edge
-  }
-  // The whole picture is drawn into a destination box (not a source box), so a box past the edges works in Safari too.
-  const k = c.width / cropW;
-  g.drawImage(image, -left * k, -top * k, width * k, height * k);
+  const side = Math.min(width, height);
+  const cropW = side * crop;
+  const cropH = (cropW * gh) / gw;
+  const left = (width - cropW) / 2;
+  const top = (height - side) / 2 + side * centre - cropH / 2;
+  g.drawImage(image, left, top, cropW, cropH, 0, 0, c.width, c.height);
   const { data } = g.getImageData(0, 0, c.width, c.height);
   const light = ([r, green, b]) => 0.3 * r + 0.55 * green + 0.15 * b;
   const mean = (list) => [0, 1, 2].map((k) => list.reduce((sum, p) => sum + p[k], 0) / list.length);
