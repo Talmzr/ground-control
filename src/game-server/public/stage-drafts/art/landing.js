@@ -78,7 +78,7 @@ export function pit() {
   });
 }
 
-function crystal(h, seed) {
+export function crystal(h, seed) {
   const lean = (seed % 5) - 2;
   return sprite(14, h + 2, (p) => {
     p.poly([[7 + lean, 1], [11, h * 0.4], [10, h], [3, h], [2, h * 0.45]], ICE[3]);
@@ -88,7 +88,7 @@ function crystal(h, seed) {
 }
 
 /** Mountain with a lit left face and a shaded right face. */
-function peak(w, h, seed, tones = SOIL) {
+export function peak(w, h, seed, tones = SOIL) {
   const n = noise(seed);
   return sprite(w, h + 2, (p) => {
     const summit = w * (0.4 + (seed % 3) * 0.1);
