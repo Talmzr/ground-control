@@ -3,7 +3,6 @@
 # Works the same on Linux, macOS and Windows (Git Bash), on Intel or ARM: the image is always built for linux/amd64.
 set -euo pipefail
 cd "$(dirname "$0")"
-: "${TF_VAR_host_key:?first run: export TF_VAR_host_key='<a host password you choose>'}"
 TAG="${TAG:-$(date -u +%Y%m%d-%H%M%S)}" # a new tag per build, so every deploy is a new revision
 export MSYS_NO_PATHCONV=1                # Git Bash: pass the paths below to Docker unchanged
 here() { (cd "$1" && (pwd -W 2>/dev/null || pwd)); } # a folder path Docker understands on every OS
@@ -55,4 +54,4 @@ docker run --rm -v "$(here ../src/functions):/src:ro" -v "$(here .):/out" node:2
 az functionapp deployment source config-zip -g "$RG" -n "$(terraform output -raw function_app)" --src functions.zip
 
 echo "Ground Control: $(terraform output -raw game_url)"
-echo "Host link (private, nothing to type): $(terraform output -raw game_url)/host/#<key in infra/.env>  (docs/HOST-KEY.md copies it for you)"
+echo "Big screen: $(terraform output -raw game_url)/screen/   Phones: $(terraform output -raw game_url)/play/"

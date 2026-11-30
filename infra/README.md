@@ -35,10 +35,11 @@ az account show --query "{name:name, id:id}" -o table
 az policy assignment list --query "[?contains(displayName,'region')].parameters.listOfAllowedLocations.value" -o tsv
 ```
 
-Ours (29 Nov 2026): `francecentral belgiumcentral polandcentral austriaeast germanywestcentral`. We use
-**francecentral** (the default in `variables.tf`, since 29 Nov; germanywestcentral before): it is in the list, it is the
-closest to Spain (lower lag for the phones), and Flex Consumption with Node 22/24/26 is offered there
-(`az functionapp list-flexconsumption-runtimes --location francecentral --runtime node -o table`).
+The default in `variables.tf` is **germanywestcentral**, where the live system runs (resource group
+`ground-control-rg`, since 30 Nov in Yasen's Azure for Students subscription). The host subscription blocks
+francecentral; that region was used on Tal's subscription on 29 Nov (closest to Spain) and is fine wherever it is
+allowed: set `location` in `terraform.tfvars` to any region in your list. Check that Flex Consumption offers Node 24
+there: `az functionapp list-flexconsumption-runtimes --location <region> --runtime node -o table`.
 
 **Resource providers.** `Microsoft.App`, `Microsoft.OperationalInsights`, `Microsoft.EventGrid` and
 `Microsoft.Insights` were *NotRegistered* on our subscription. Terraform registers the list in `versions.tf` on the
@@ -54,9 +55,10 @@ az provider show -n Microsoft.App --query registrationState -o tsv       # repea
 
 ```bash
 cd infra
-cp terraform.tfvars.example terraform.tfvars    # put in your subscription id and the budget e-mail
-export TF_VAR_host_key='<a long host password you choose>'   # the host page's key; never written to a file
+cp terraform.tfvars.example terraform.tfvars    # put in your subscription id and the budget e-mail (+ location if needed)
 ```
+
+Nothing else: there is no password or key to set (see "Identities and roles").
 
 ## Deploy
 
@@ -77,7 +79,8 @@ It runs, in order (each `terraform apply` shows the plan and waits for `yes`):
 5. Packages `src/functions` inside a `node:24-alpine` container (`npm ci --omit=dev`, zip without tests), then
    `az functionapp deployment source config-zip` — the three functions
 
-It ends by printing the game URL. Open it on the big screen; the host page (`/host/`) asks for the host key in a password box. Never put the key in the address: projectors, screenshots and browser history show it.
+It ends by printing the game URL. Open `<URL>/screen/` on the big screen: it opens a lobby, shows its code and QR,
+and is that lobby's host (Start, Reset). Phones join at `/play/`. The old `/host/` page redirects to `/screen/`.
 
 **Demo day / rehearsal** (no cold start): add `min_replicas = 1` to `terraform.tfvars` and run `./up.sh` again.
 Set it back to 0 (or run `./down.sh`) afterwards: one idle replica bills all the time.
@@ -129,8 +132,8 @@ The resource group is recreated by each `up.sh`, so this is repeated after every
 ## Identities and roles (least privilege; no keys anywhere)
 
 Both storage accounts refuse keys (`shared_access_key_enabled = false`), the registry has no admin user,
-Application Insights accepts only Entra ID. The only secret is the host key: a Terraform variable marked sensitive,
-stored as a Container App secret (and in the local, git-ignored Terraform state).
+Application Insights accepts only Entra ID, and the container app has no secrets: **there is no secret at all**.
+(The host key was removed on 30 Nov: lobbies replaced it, and each big screen gets a random per-lobby token in memory.)
 
 | Identity | Role | Scope |
 |--|--|--|
@@ -158,8 +161,8 @@ creates and writes the poison queue itself.
 
 ## Decisions (and why)
 
-**Function plan: Flex Consumption.** It is offered in francecentral for this subscription with Node 22/24/26
-(checked with `az functionapp list-flexconsumption-runtimes`, 29 Nov; germanywestcentral too, 27 Nov), Microsoft calls it "the recommended serverless
+**Function plan: Flex Consumption.** It is offered in germanywestcentral with Node 24 (the runtime we use; checked
+with `az functionapp list-flexconsumption-runtimes`, 27 Nov; francecentral too, 29 Nov), Microsoft calls it "the recommended serverless
 hosting plan for Azure Functions" (learn.microsoft.com/azure/azure-functions/flex-consumption-plan), and it runs
 entirely on managed identities (host storage, deployment package, telemetry). The classic Consumption plan needs a
 storage-account connection string for its content file share, i.e. a key in the app settings. Flex scales each
@@ -220,12 +223,16 @@ az storage message put --queue-name mission-ended --account-name $ACC --auth-mod
 
 (`get` hides the message for 30 s; delete it from the poison queue with `az storage message delete` once debrief ran.)
 
-## Not verified (nothing has been deployed yet, 28 Nov 2026)
+## Verified, and what is still open
 
-Checked on 28 Nov: `terraform validate` and `terraform fmt -check` pass (azurerm 4.81.0, Terraform 1.17); unit tests
-of the game server (11) and functions (6) pass in `node:24-alpine`; the `linux/amd64` image builds on an ARM laptop
-and passes a smoke test (pages, host key, screen cap, selfie upload, unguessable photo addresses, reset and rejoin).
-Everything else is untested against Azure, in particular:
+**Verified in Azure (30 Nov 2026):** the full deploy with `up.sh` in germanywestcentral, and the class demo: one real
+game with 18 players, 50 function runs all successful (17 avatar, 32 director, 1 debrief), and debrief wrote
+`results/<missionId>.json`. Scale from zero on the first request took 6.7 s, later requests ~0.2 s. Tests: 50 game-server
+and 6 function tests pass. Most items in the list below (written 28 Nov, before the first deploy) are therefore
+answered by working deploys; still open: the lifecycle rule and the budget mails firing, how long a function's first
+message waits after it scaled to zero, and whether an open WebSocket keeps a replica from scaling to zero.
+
+The 28 Nov list of things not yet tested against Azure:
 
 - `terraform plan` / `apply`: names, quotas, provider registration timing, role-propagation delays. If an apply fails on a role or an image pull right after creating identities, wait a minute and run `./up.sh` again.
 - Whether the budget is accepted on Azure for Students (see "Check spend").

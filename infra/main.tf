@@ -200,10 +200,6 @@ resource "azurerm_container_app" "game" {
     server   = azurerm_container_registry.acr.login_server
     identity = azurerm_user_assigned_identity.id["game"].id # AcrPull, no registry password
   }
-  secret {
-    name  = "host-key"
-    value = var.host_key
-  }
   ingress {
     external_enabled = true
     target_port      = 8080
@@ -223,10 +219,6 @@ resource "azurerm_container_app" "game" {
       image  = "${azurerm_container_registry.acr.login_server}/game-server:${var.image_tag}"
       cpu    = 1
       memory = "2Gi"
-      env {
-        name        = "HOST_KEY"
-        secret_name = "host-key"
-      }
       env {
         name  = "AZURE_CLIENT_ID" # tells DefaultAzureCredential which managed identity to use
         value = azurerm_user_assigned_identity.id["game"].client_id
@@ -294,7 +286,7 @@ resource "azurerm_function_app_flex_consumption" "fn" {
   resource_group_name         = azurerm_resource_group.rg.name
   service_plan_id             = azurerm_service_plan.fn.id
   runtime_name                = "node"
-  runtime_version             = "24" # Flex default for Node in francecentral (az functionapp list-flexconsumption-runtimes)
+  runtime_version             = "24" # Flex default for Node in germanywestcentral (az functionapp list-flexconsumption-runtimes)
   instance_memory_in_mb       = 512  # smallest size; image work on a 256 px face needs far less
   maximum_instance_count      = 10   # 10 x 0.25 cores, well inside the student quota of 15 cores
   storage_container_type      = "blobContainer"

@@ -1,7 +1,6 @@
-# Copy to terraform.tfvars (git-ignored) and fill in. The host key is NOT set here:
-#   export TF_VAR_host_key='<a password you choose>'
+# Copy to terraform.tfvars (git-ignored) and fill in. Nothing secret goes here.
 subscription_id = "00000000-0000-0000-0000-000000000000" # az account show --query id -o tsv
 budget_email    = "you@example.com"
-# location     = "germanywestcentral"  # must be in your subscription's allowed list (README)
+# location     = "germanywestcentral"  # the default; must be in your subscription's allowed list (README)
 # min_replicas = 1                     # 1 only for rehearsals and the demo
 # budget_enabled = false              # only if the subscription refuses the budget (README "Check spend")
