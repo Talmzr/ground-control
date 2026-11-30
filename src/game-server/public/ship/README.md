@@ -18,7 +18,7 @@ For pictures: `?shot=ship`, `alarm`, `front`, `middle` or `rear` draws one still
 
 | File | What it holds |
 |--|--|
-| `ship-map.json` | The map. `obstacles` holds only the five Commons tables, which the art reads to place them; they do not block. Do not run `tools/gen_ship.py`: it writes the upright plan over it |
+| `ship-map.json` | The map. All furniture is listed under `obstacles`. Do not run `tools/gen_ship.py`: it writes the upright plan over it |
 | `ship-map.js` | Walking, collisions, rooms, stations, spawn points. No DOM |
 | `art/renderer.js` | `createShipArt(map)` → `{ draw(ctx, state), problems }`: the ship art (below) |
 | `art/furniture.js` | Each room's equipment, placed in world units for this floor plan |
@@ -46,10 +46,10 @@ art.draw(ctx, {
   alarm: new Set(["fusion-core"]), // room ids in a fault
   names: true,        // room names on or off (off for the small projector lanes)
 });
-art.problems; // furniture that covers a door, station, label or wall
+art.problems; // furniture that covers a door, station, label or wall, or that can be walked on
 ```
 
-Check after any furniture or map change: `art.problems` in the demo's console must be empty, and from the repository root `node tools/check_ship.mjs "$PWD/src/game-server/public/ship"` must report no unreachable rooms or stations and 40 spawn points.
+Check after any furniture or map change: `art.problems` in the demo's console must list only the chart room shelves (12 units of their left end stay walkable so the star chart station can be reached), and from the repository root `node tools/check_ship.mjs "$PWD/src/game-server/public/ship"` must report no unreachable rooms or stations and 40 spawn points.
 
 ## Coordinates
 
@@ -84,4 +84,4 @@ After editing the map, open the demo and run `ship.unreachable()` in the browser
 
 Checks run on it: `node tools/check_ship.mjs` (no unreachable rooms or stations, every station inside its room, 40 spawn points in the Commons) and the reach test in `game.test.js`.
 
-Only walls block walking (Tal, 29 Nov, after a playtest where players got stuck between chairs and stools): furniture is art only, players walk over it. `tools/furniture_obstacles.json` is kept empty; to bring a hitbox back, add it to `obstacles` and restore the check in `canStand` (`ship-map.js`, removed in the same commit).
+Every piece of furniture blocks walking. An obstacle is a rectangle `{x, y, w, h}` or an ellipse `{x, y, rx, ry}`. The two tables are written in `tools/gen_ship.py`; the rest are in `tools/furniture_obstacles.json`, worked out from the art. After moving furniture, replace that file with the output of `JSON.stringify(art.footprints)` from the demo's console, run `python3 tools/gen_ship.py src/game-server/public/ship/ship-map.json`, and check that `art.problems` is empty.

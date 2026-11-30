@@ -53,9 +53,18 @@ export function createShip(data) {
     return cells[i] === 1;
   }
 
-  /** Can a player's circle sit at (x, y) without touching a wall? Furniture never blocks (Tal, 29 Nov: players got stuck between chairs). */
+  // An obstacle is a rectangle {x, y, w, h} (top-left corner) or an ellipse {x, y, rx, ry} (centre).
+  function hitsObstacle(x, y, r) {
+    return data.obstacles.some((o) =>
+      o.w === undefined
+        ? ((x - o.x) / (o.rx + r)) ** 2 + ((y - o.y) / (o.ry + r)) ** 2 < 1
+        : Math.hypot(Math.max(o.x - x, 0, x - o.x - o.w), Math.max(o.y - y, 0, y - o.y - o.h)) < r,
+    );
+  }
+
+  /** Can a player's circle sit at (x, y) without touching a wall or furniture? */
   function canStand(x, y, r = radius) {
-    if (!Number.isFinite(x) || !Number.isFinite(y) || !isFloor(x, y)) return false;
+    if (!Number.isFinite(x) || !Number.isFinite(y) || hitsObstacle(x, y, r) || !isFloor(x, y)) return false;
     for (let d = r; d > 0; d -= STEP) {
       if (!DIRECTIONS.every(([cx, cy]) => isFloor(x + cx * d, y + cy * d))) return false;
     }
