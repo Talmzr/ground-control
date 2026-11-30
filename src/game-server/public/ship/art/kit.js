@@ -171,6 +171,12 @@ function footprint(id, p) {
   return shapes.map((shape, n) => ({ id: `${id}-${n + 1}`, ...shape }));
 }
 
+/** True if (x, y) is on the obstacle or within `slack` of it. */
+const covers = (o, x, y, slack) =>
+  o.w === undefined
+    ? ((x - o.x) / (o.rx + slack)) ** 2 + ((y - o.y) / (o.ry + slack)) ** 2 <= 1
+    : x >= o.x - slack && x <= o.x + o.w + slack && y >= o.y - slack && y <= o.y + o.h + slack;
+
 /** Furniture for the whole ship, painted onto one layer. */
 export function createFurnisher(data, layer) {
   // `footprints` are the furniture shapes for tools/furniture_obstacles.json.
@@ -196,7 +202,7 @@ export function createFurnisher(data, layer) {
     ];
 
     return {
-      /** A piece of furniture. Players walk through furniture: only walls block (29 Nov). */
+      /** Every piece blocks walking, so it must be listed under `obstacles` in ship-map.json. */
       piece(name, draw) {
         const p = new Pix(width, height, left, top);
         draw(tools(p, fx));
@@ -205,17 +211,21 @@ export function createFurnisher(data, layer) {
         // The tables are already obstacles under their own names.
         const isTable = data.obstacles.some((o) => o.id === name);
         if (!isTable) fx.footprints.push(...footprint(`${id}-${name}`, p));
+        const mine = data.obstacles.filter((o) => (isTable ? o.id === name : o.id.startsWith(`${id}-${name}-`)));
 
         let outside = 0;
+        let walkable = 0;
         const hits = new Set();
         for (let i = 0; i < p.data.length; i++) {
           if (!p.data[i]) continue;
           const x = left + (i % width);
           const y = top + Math.floor(i / width);
           if (!inside.has(x, y)) outside++;
+          if (!mine.some((o) => covers(o, x + 0.5, y + 0.5, 3))) walkable++;
           for (const k of keepClear) if (x >= k.x && x < k.x + k.w && y >= k.y && y < k.y + k.h) hits.add(k.what);
         }
         if (outside) fx.problems.push(`${id}: ${name} has ${outside} pixels in a wall`);
+        if (walkable > 12) fx.problems.push(`${id}: ${name} has ${walkable} pixels you can walk on`);
         for (const what of hits) fx.problems.push(`${id}: ${name} covers ${what}`);
 
         layer.clip = inside.has;
