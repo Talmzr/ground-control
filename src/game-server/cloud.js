@@ -78,7 +78,7 @@ export async function createCloud({ env = process.env, log = console } = {}) {
     loop();
   }
 
-  let lastTick = 0;
+  const lastTicks = new Map(); // missionId -> when its game was last summarised (one per lobby)
   return {
     /** selfies/raw/<missionId>.<playerId>.jpg; Event Grid then wakes the avatar function. */
     saveSelfie: (missionId, playerId, jpeg) =>
@@ -92,8 +92,9 @@ export async function createCloud({ env = process.env, log = console } = {}) {
         selfies.getBlockBlobClient(`${dir}/${missionId}.${p}.jpg`).deleteIfExists().catch(warn("photo delete"))))),
     /** Called every game tick; tells the director about a running game at most every TICK_MS. */
     tick(game, missionId) {
-      if (game.phase !== "running" || Date.now() - lastTick < TICK_MS) return;
-      lastTick = Date.now();
+      if (game.phase !== "running" || Date.now() - (lastTicks.get(missionId) ?? 0) < TICK_MS) return;
+      lastTicks.set(missionId, Date.now());
+      for (const [id, at] of lastTicks) if (Date.now() - at > 10 * TICK_MS) lastTicks.delete(id); // finished games
       queue("game-tick").sendMessage(JSON.stringify(summary(game, missionId)), { messageTimeToLive: TICK_TTL_S })
         .catch(warn("game-tick"));
     },

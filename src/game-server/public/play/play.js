@@ -33,6 +33,15 @@ const clamp01 = (v) => Math.max(0, Math.min(1, v));
 let ws = null;
 let playerId = null;
 let token = store.get("token");
+// The lobby: from the big screen's QR (/play/?room=CODE), or typed in. A different lobby is a new player.
+const urlRoom = new URLSearchParams(location.search).get("room")?.trim().toUpperCase() || null;
+let room = urlRoom ?? store.get("room");
+if (urlRoom && urlRoom !== store.get("room")) {
+  token = null;
+  store.set("token", null);
+  store.set("ready", null);
+}
+if (room) store.set("room", room);
 let secret = null;
 let clue = null; // the Watch Room's camera feeds, for this phone only
 let state = null;
@@ -45,7 +54,7 @@ const send = (msg) => ws?.readyState === 1 && ws.send(JSON.stringify(msg));
 function hello() {
   lastHello = performance.now();
   // The suit colour picked in the lobby is kept on the phone (a dropped lobby phone joins again as a new player).
-  send({ type: "hello", role: "player", name: store.get("name"), token: token ?? undefined, suit: store.get("suit") ?? undefined });
+  send({ type: "hello", role: "player", room: room ?? undefined, name: store.get("name"), token: token ?? undefined, suit: store.get("suit") ?? undefined });
 }
 // A socket that died without a close event (phone Wi-Fi, iOS in the background) left the screen frozen:
 // no state for 4 s while "open" means dead, so drop it and connect again.
@@ -71,6 +80,7 @@ function onMessage(msg) {
     if (msg.taskPoints) POINTS = msg.taskPoints;
     $("conn").hidden = true;
     playerId = msg.playerId;
+    if (msg.room) store.set("room", (room = msg.room));
     if (msg.token !== token) {
       // A new player on the server (first join, server restart or a new game): a new selfie every game (Yasen, 29 Nov).
       // A phone that only reconnects keeps its token, so it keeps this game's face.
@@ -96,6 +106,17 @@ function onMessage(msg) {
   } else if (msg.type === "taskEnd") {
     closeTask();
     if (msg.why === "done") flash(`+${msg.points}`, "#2f5a28e6"), Sound.play("done");
+  } else if (msg.type === "error" && msg.message === "No such lobby") {
+    // A wrong or finished lobby code: ask for the code again (no reconnect loop).
+    store.set("room", (room = null));
+    store.set("token", (token = null));
+    ws.onclose = null;
+    ws.close();
+    $("conn").hidden = true;
+    $("room").hidden = false;
+    $("room").value = "";
+    $("room").placeholder = "WRONG CODE - TRY AGAIN";
+    show("join");
   } else if (msg.type === "error") {
     $("conn").hidden = false;
     $("conn").textContent = msg.message;
@@ -123,6 +144,11 @@ $("join-form").onsubmit = (e) => {
   e.preventDefault();
   const name = $("name").value.trim().slice(0, 12);
   if (!name) return;
+  if (!room) {
+    const typed = $("room").value.trim().toUpperCase();
+    if (typed.length !== 4) return ($("room").hidden = false), $("room").focus();
+    store.set("room", (room = typed));
+  }
   store.set("name", name);
   connect();
 };
@@ -1065,7 +1091,8 @@ function frame(now) {
 // ---------- start ----------
 store.set("selfie", null); // older builds kept the last selfie on the phone; every game takes a new one now
 document.querySelectorAll(".px[data-px]").forEach((el) => el.replaceChildren(V.pxElement(el.dataset.px, Number(el.dataset.scale), "#ffffff")));
-if (store.get("name") && token) {
+$("room").hidden = !!room; // no lobby from the QR: type the code shown on the big screen
+if (store.get("name") && token && room) {
   if (store.get("ready")) {
     listen(); // Android keeps sensor access; iOS must ask again after a reload, from a tap
     // iOS grants the sensor only from a touchend or click, not from a pointerdown.

@@ -8,10 +8,28 @@
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
   canvas { display: block; width: 100vw; height: 100vh; cursor: pointer; }
+  /* Host controls: only on the screen that opened this lobby; hidden while a game runs (H shows them). */
+  #controls { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 10px; align-items: center;
+    padding: 10px 14px; background: #15141bee; border: 3px solid #6e727b; font: 700 16px ui-monospace, Menlo, Consolas, monospace;
+    color: #e6ebec; text-transform: uppercase; }
+  #controls button, #controls input, #controls select { font: inherit; padding: 8px 12px; border: 3px solid #15141b; background: #d9d4ca; color: #15141b; }
+  #controls #start { background: #a3d074; }
+  #controls #reset.armed { background: #ee7b68; }
+  #controls input { width: 64px; }
+  #controls [hidden] { display: none; }
+  #toggle { position: fixed; right: 10px; bottom: 10px; font: 700 12px ui-monospace, monospace; padding: 6px 10px; border: 2px solid #6e727b; background: #15141bcc; color: #b8bec7; }
 </style>
 </head>
 <body>
 <canvas id="screen" aria-label="Ground Control big screen"></canvas>
+<div id="controls" hidden>
+  <button id="start" type="button">Start</button>
+  <label for="bots-n">Bots</label><input id="bots-n" type="number" min="1" max="120" value="10">
+  <button id="bots" type="button">Add bots</button>
+  <label for="team-count">Teams</label><select id="team-count"><option>1</option><option>2</option><option selected>3</option></select>
+  <button id="reset" type="button">Reset</button>
+</div>
+<button id="toggle" type="button" hidden>Host (H)</button>
 <script type="module" src="./main.js"></script>
 </body>
 </html>
