@@ -347,7 +347,15 @@ export function drawLanding(ctx, w, h, { team, since, brakedAt = null }) {
   ctx.drawImage(bg, Math.round((w - bg.width * k) / 2), Math.round(h - bg.height * k), bg.width * k, bg.height * k);
   if (team.landing === "vote") {
     label(ctx, "PICK A SITE", w / 2, 40, 3);
-    label(ctx, String(Math.max(0, Math.ceil(4 - team.stageTime - since))), w / 2, h * 0.42, 8, "#ffe14d"); // 4 = game.js CONFIG.voteSeconds
+    label(ctx, String(Math.max(0, Math.ceil(8 - team.stageTime - since))), w / 2, h * 0.42, 8, "#ffe14d"); // 8 = game.js CONFIG.voteSeconds
+  } else if (team.landing === "ready") {
+    // GET READY 3-2-1 with the chosen site, before the brake bar (game.js CONFIG.readySeconds = 3).
+    const card = A.card(team.site ?? "plain");
+    const cs = Math.max(1, Math.floor((w - 40) / card.width));
+    ctx.drawImage(card, Math.round((w - card.width * cs) / 2), Math.round(h * 0.5), card.width * cs, card.height * cs);
+    label(ctx, "GET READY", w / 2, 40, 4, "#ffffff");
+    label(ctx, `LANDING AT ${{ ice: "ICE CRATER", plain: "FLAT PLAIN", ridge: "RIDGE" }[team.site] ?? ""}`, w / 2, 84, 2, "#ffd57d");
+    label(ctx, String(Math.max(1, Math.ceil(3 - (team.stageTime - team.readyAt) - since))), w / 2, h * 0.32, 10, "#ffe14d");
   }
 }
 

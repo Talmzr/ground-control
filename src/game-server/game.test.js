@@ -245,28 +245,32 @@ test("the winner has the most points; the podium shows the points per stage", ()
   assert.equal("score" in podium[0] || "max" in podium[0], false, "no score out of 500");
 });
 
-test("landing lasts 10 s for every team (vote 4 s, brake 6 s); each brake pays: bright green 10, light green 5, red 0", () => {
+test("landing (Tal, 30 Nov): vote 8 s, GET READY 3 s, brake up to 6 s, then the 3 s animation; each brake pays 10 / 5 / 0", () => {
   const { game } = lobby(2, 1, { teams: ["red", "blue"] });
   game.start();
-  for (let i = 0; i < 2200 && game.teams[0].stage !== "landing"; i++) game.tick(0.1); // draw, launch and voyage (210 s): nobody did anything
+  for (let i = 0; i < 2200 && game.teams[0].stage !== "landing"; i++) game.tick(0.1); // draw, launch and voyage: nobody did anything
   const [red, blue] = game.teams;
   assert.ok(game.teams.every((t) => t.stage === "landing"));
-  const start = game.clock;
   const pilot = (team) => [...game.players.values()].find((p) => p.team === team.id);
-  while (red.landing !== "brake") game.tick(0.1);
-  assert.ok(Math.abs(red.landingAt - 4) < 0.15, `the vote takes 4 s (${red.landingAt})`);
+  while (red.landing === "vote") game.tick(0.1);
+  assert.equal(red.landing, "ready");
+  assert.ok(Math.abs(red.readyAt - 8) < 0.25, `nobody voted: the vote takes 8 s (${red.readyAt})`);
+  while (red.landing === "ready") game.tick(0.1);
+  assert.ok(Math.abs(red.landingAt - 11) < 0.25, `GET READY takes 3 s (${red.landingAt})`);
   const before = red.points;
   for (let i = 0; i < 100 && Math.abs(barPosition(red.stageTime - red.landingAt, game.cfg.barPeriod) - 0.5) > 0.04; i++) game.tick(0.01);
   game.input(pilot(red).id, { type: "brake" }); // in the bright green; blue never brakes
   assert.equal(red.points - before, 10);
-  const touchdowns = [];
-  for (let i = 0; i < 200 && red.stage === "landing"; i++) {
+  game.tick(0.1);
+  assert.equal(red.landing, "touchdown", "everyone in red braked: the animation starts at once");
+  const reachedMars = {};
+  for (let i = 0; i < 300 && blue.stage === "landing"; i++) {
     game.tick(0.1);
-    touchdowns.push(...game.drain().filter((e) => e.type === "touchdown").map((e) => e.team));
+    for (const t of [red, blue]) if (t.stage === "base" && reachedMars[t.id] === undefined) reachedMars[t.id] = t;
   }
-  assert.equal(blue.stage, "base", "both reach Mars in the same tick");
-  assert.ok(touchdowns.includes("blue"), "a team that never braked still touches down when the 10 s end");
-  assert.ok(Math.abs(game.clock - start - 10) < 0.25, `landing took ${game.clock - start} s`);
+  assert.equal(red.stage, "base");
+  assert.equal(blue.stage, "base", "a team that never braked still lands after the brake time and its animation");
+  assert.ok(blue.touchdownAt >= 17 - 0.25, `blue braked for the full 6 s (${blue.touchdownAt})`);
   assert.deepEqual([red.stages.landing, blue.stages.landing], [10, 0]);
 });
 

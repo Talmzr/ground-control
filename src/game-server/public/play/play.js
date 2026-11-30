@@ -16,8 +16,10 @@ const store = {
   get: (k) => { try { return localStorage.getItem(`gc-${k}`); } catch { return null; } },
   set: (k, v) => { try { v == null ? localStorage.removeItem(`gc-${k}`) : localStorage.setItem(`gc-${k}`, v); } catch {} },
 };
-const CAPS = { draw: 15, launch: 15, voyage: 180, landing: 10 }; // game.js CONFIG.caps
-const VOTE = 4; // game.js CONFIG.voteSeconds (the brake takes the rest of the landing cap)
+const CAPS = { draw: 15, launch: 15, voyage: 180, landing: 20 }; // game.js CONFIG.caps
+const VOTE = 8; // game.js CONFIG.voteSeconds
+const READY = 3; // game.js CONFIG.readySeconds: GET READY 3-2-1 before the brake bar
+const BRAKE = 6; // game.js CONFIG.brakeSeconds
 const SITES = [
   { id: "ice", name: "ICE", perk: "Crater: 4 modules, not 5" },
   { id: "plain", name: "PLAIN", perk: "Flat: walk faster" },
@@ -241,7 +243,7 @@ function waitBar(team) {
     if (team.stage === "draw") [left, of] = [CAPS.draw - team.stageTime, CAPS.draw];
     else if (team.stage === "landing") {
       const waiting = team.landing === "touchdown" || acted === `${team.stage}|${team.landing}`; // voted or braked: wait for the rest
-      const end = team.landing === "vote" ? VOTE : CAPS.landing;
+      const end = team.landing === "vote" ? VOTE : team.landing === "brake" ? team.landingAt + BRAKE : CAPS.landing;
       const from = team.landing === "vote" ? 0 : team.landing === "brake" ? team.landingAt : (touchdown?.at ?? team.landingAt);
       if (waiting) [left, of] = [end - team.stageTime, end - from];
     }
@@ -258,7 +260,7 @@ function tipFor(team, stage, landing) {
     const stations = team.voyage?.stations ?? {};
     return Object.values(stations).some((s) => s.broken) ? "ROOM ON FIRE: HOLD 2 S AT IT TO REPAIR" : "FOLLOW THE ARROW TO A ROOM, TAP START";
   }
-  if (stage === "landing") return { vote: "VOTE WHERE TO LAND", brake: "TAP BRAKE WHEN THE BAR IS GREEN" }[landing] ?? "TOUCHING DOWN…";
+  if (stage === "landing") return { vote: "VOTE WHERE TO LAND", ready: "GET READY TO BRAKE", brake: "TAP BRAKE WHEN THE BAR IS GREEN" }[landing] ?? "TOUCHING DOWN…";
   if (stage === "base") return "CARRY MODULES TO THE PLOTS";
   return "WATCH THE BIG SCREEN";
 }
@@ -609,6 +611,8 @@ function buildControls(stage, landing, team) {
       buzz(60);
     });
     box.append(b);
+  } else if (stage === "landing" && landing === "ready") {
+    note("Get ready: the brake bar comes next");
   } else if (stage === "landing") {
     note("Touching down…");
   } else if (stage === "done") {

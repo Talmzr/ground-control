@@ -7,9 +7,9 @@ export { SITES, barPosition } from "./stages/landing.js";
 
 export const CONFIG = {
   teams: ["red", "blue", "green"],
-  total: 305, // the whole game, seconds: 15 + 15 + 180 + 10 + 85 (Mars runs until the end)
+  total: 315, // the whole game, seconds: 15 + 15 + 180 + 20 + 85 (Mars runs until the end)
   // Every stage runs its full cap for every team (Yasen, 29 Nov): all teams launch, land and reach Mars together.
-  caps: { draw: 15, launch: 15, voyage: 180, landing: 10 }, // base runs until the game ends (launch 30 -> 15, landing 35 -> 10: Yasen 29 Nov)
+  caps: { draw: 15, launch: 15, voyage: 180, landing: 20 }, // base runs until the game ends (landing = vote 8 + ready 3 + brake 6 + ending 3, Tal 30 Nov)
   shakesToFill: 22, // full-power shakes per player (45 with a 30 s launch; halved for 15 s); a team needs this x its size, so each player shakes about the same
   // Points (Tal, 29 Nov): no caps anywhere; the team with the most points wins.
   launchPoints: [50, 40, 30], // launch: 1st, 2nd, 3rd full tank (tanks never filled rank after, by fuel)
@@ -21,8 +21,12 @@ export const CONFIG = {
   hitRadius: 0.09, // crosshair to rock, in screen units (0..1)
   fixSeconds: 2, // hold to repair a broken room
   walkSpeed: 120, // world units per second (ship-map README)
-  voteSeconds: 4, // landing = vote + brake = the whole 10 s cap (fix plan A5)
-  brakeSeconds: 6,
+  // Landing (Tal, 30 Nov): the team votes, then GET READY 3-2-1, then the brake bar, then the landing animation plays
+  // the result, and only then Mars. The vote and the brake end early once every real player (not bots) has acted.
+  voteSeconds: 8,
+  readySeconds: 3,
+  brakeSeconds: 6, // public/landing-art/art/timeline.js BRAKE_SECONDS
+  endingSeconds: 3, // the landing animation: public/landing-art/art/timeline.js ENDING_SECONDS
   barPeriod: 1.6,
   softLanding: 0.55, // brake accuracy at the edge of the light green zone (a team average this high = soft landing)
   perfectLanding: 0.9, // brake accuracy at the edge of the bright green zone in the middle

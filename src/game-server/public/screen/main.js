@@ -100,7 +100,7 @@ function showControls() {
   if (state && document.activeElement !== $("team-count")) $("team-count").value = String(state.teams.length);
 }
 $("start").onclick = () => hostSend("start");
-$("bots").onclick = () => hostSend("addBots", { n: Number($("bots-n").value) || 0 });
+// No "Add bots" on screen (Tal, 30 Nov): the server keeps bots for the tests and the load test only.
 $("team-count").onchange = () => hostSend("teams", { n: Number($("team-count").value) });
 let resetArmed = 0;
 $("reset").onclick = () => {
