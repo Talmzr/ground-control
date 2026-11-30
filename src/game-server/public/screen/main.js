@@ -120,6 +120,8 @@ addEventListener("keydown", (e) => {
 for (const id of ["controls", "toggle"]) $(id).addEventListener("pointerdown", (e) => e.stopPropagation());
 
 connect();
+// Azure's scale-to-zero counts HTTP requests, not open WebSockets: a 5-min game cut off at ~315 s (1 Dec test). One ping a minute keeps it awake while a big screen is open.
+setInterval(() => fetch("/healthz", { cache: "no-store" }).catch(() => {}), 60_000);
 
 function onState(s) {
   if (s.phase === "lobby" && state && state.phase !== "lobby") resetView(); // the host reset the game

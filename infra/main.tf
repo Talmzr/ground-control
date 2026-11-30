@@ -214,9 +214,8 @@ resource "azurerm_container_app" "game" {
     # The live game is in this one process's memory, so a second replica would run a second, separate game.
     # Scaling out needs the connections and state moved out first (Azure Web PubSub): see README "Scale".
     max_replicas = 1
-    # Scale-to-zero counts HTTP requests, not open WebSockets: with the 300 s default, a bot game started from one
-    # page was cut off at ~315 s (fresh deploy test, 30 Nov). 30 min of quiet before sleeping covers a whole game.
-    cooldown_period_in_seconds = 1800
+    # Scale-to-zero counts HTTP requests, not open WebSockets (a game was cut off at ~315 s, 1 Dec test). The big
+    # screen pings /healthz every minute instead: cooldown_period_in_seconds was applied but not kept by Azure.
     container {
       name   = "game-server"
       image  = "${azurerm_container_registry.acr.login_server}/game-server:${var.image_tag}"
