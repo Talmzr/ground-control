@@ -1,7 +1,7 @@
 # Cost, SLA and what saturates first
 
-Region: the game runs in **francecentral** since 29 Nov (closest to Spain; see `infra/README.md`). The prices below were
-read for **germanywestcentral**, where it ran before; France Central prices were not re-read (TODO for 14 Dec).
+Region: the game runs in **germanywestcentral** (the default since 30 Nov; the host subscription blocks francecentral,
+which was used on Tal's subscription on 29 Nov; see `infra/README.md`). The prices below were read for germanywestcentral.
 Prices: **Azure Retail Prices API** (`https://prices.azure.com/api/retail/prices`, public), filter
 `armRegionName eq 'germanywestcentral'`, `priceType eq 'Consumption'`, read **27 Nov 2026**, in USD and EUR.
 Small unit prices come back as `0.0` in EUR (rounded), so every EUR figure here is **USD × 0.898**, the API's own
@@ -62,9 +62,8 @@ Earlier figure corrected: PLAN.md §5 said ≈ €0.136 per running hour for the
 give ≈ €0.097 (USD 0.000024 × 3600 + 2 × 0.000003 × 3600 = USD 0.108).
 
 ## What we actually spent
-Filled in after the demo (infra/README: "Check spend"), with why it differs from the estimate. Microsoft lists Azure
-for Students as not supported by Cost Management, so if cost analysis is empty we record the drop in the remaining
-credit instead, and say so.
+In the report: [README.md](../README.md) section 5 (figures so far, why they differ, and the TODO for the final
+number from the Azure for Students credit page).
 
 ## Composite SLA
 
