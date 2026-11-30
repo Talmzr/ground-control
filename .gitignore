@@ -17,3 +17,4 @@ crash.log
 functions.zip
 up.log
 infra/.image-tag
+infra/*.log
