@@ -2,6 +2,9 @@
 
 One WebSocket per page at `/ws`, JSON messages, each with a `type`. Rules live in `src/game-server/game.js` and, per stage, `src/game-server/stages/`; this file is the contract the pages are built against. Change it here first, in the same PR.
 
+## Lobbies (30 Nov)
+The server runs **many games at once, one per lobby**. A big screen that opens `/screen/` sends `{"type":"hello","role":"screen"}` and the server creates a lobby: `{"type":"welcome","role":"screen","room":"K7QM","host":true,"hostToken":"<secret>"}`. That screen is the lobby's **host** (Start, Add bots, Teams, Reset are on the screen itself); it keeps the token for its tab and sends `room` + `hostToken` again after a reload. `/screen/?room=K7QM` (no token) only watches. Phones join with `room` in their hello (from the QR `/play/?room=K7QM`, or typed); a wrong code gets `{"type":"error","message":"No such lobby"}`. Every `state` carries its `room`. Host commands (`{"type":"host",…}` below) are accepted only from the host screen's socket. Limits: `MAX_LOBBIES` (20) games per server, 120 players and 10 screens per lobby; a lobby nobody is connected to is deleted after 10 minutes. The old host page and the global host key are gone (`/host/` opens a lobby on `/screen/`); Azure messages reach the right lobby by their `missionId`.
+
 ## Connecting
 Page → server, first message:
 ```json

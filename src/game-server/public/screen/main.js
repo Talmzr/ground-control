@@ -13,7 +13,17 @@ const TEAMS = ["red", "blue", "green"];
 const SITE_NAME = { ice: "ICE CRATER", plain: "FLAT PLAIN", ridge: "RIDGE" };
 const canvas = document.getElementById("screen");
 const ctx = canvas.getContext("2d");
-const joinUrl = `${location.origin}/play/`;
+// Lobbies: this screen opens its own lobby and is its host (the server gives it a secret token, kept in this tab).
+// /screen/?room=CODE only watches that lobby. A reload comes back to the same lobby, still as host.
+const keep = {
+  get: (k) => { try { return sessionStorage.getItem(`gc-${k}`); } catch { return null; } },
+  set: (k, v) => { try { v == null ? sessionStorage.removeItem(`gc-${k}`) : sessionStorage.setItem(`gc-${k}`, v); } catch {} },
+};
+const watchRoom = new URLSearchParams(location.search).get("room");
+let room = watchRoom ? watchRoom.toUpperCase() : keep.get("room");
+let hostToken = watchRoom ? null : keep.get("host-token");
+let isHost = false;
+let joinUrl = `${location.origin}/play/`;
 
 let state = null;
 let result = null;
@@ -50,13 +60,65 @@ fetch("/ship/ship-map.json")
 
 function connect() {
   const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
-  ws.onopen = () => ws.send(JSON.stringify({ type: "hello", role: "screen" }));
+  ws.onopen = () => ws.send(JSON.stringify({ type: "hello", role: "screen", room: room ?? undefined, hostToken: hostToken ?? undefined }));
   ws.onmessage = (m) => {
     const msg = JSON.parse(m.data);
     if (msg.type === "state") onState(msg);
+    else if (msg.type === "welcome") onWelcome(msg);
+    else if (msg.type === "error") lobbyError = msg.message;
   };
+  screenSocket = ws;
   ws.onclose = () => setTimeout(connect, 1000);
 }
+let screenSocket = null;
+let lobbyError = null;
+
+function onWelcome(msg) {
+  if (msg.room !== room) qr = null; // a new lobby: a new QR
+  room = msg.room;
+  isHost = msg.host;
+  lobbyError = null;
+  if (!watchRoom) {
+    keep.set("room", room);
+    if (msg.hostToken) keep.set("host-token", (hostToken = msg.hostToken));
+  }
+  joinUrl = `${location.origin}/play/?room=${room}`;
+  document.title = `Ground Control: lobby ${room}`;
+  showControls();
+}
+
+// ---------- Host controls (only on the screen that opened the lobby) ----------
+const $ = (id) => document.getElementById(id);
+const hostSend = (action, extra = {}) => screenSocket?.readyState === 1 && screenSocket.send(JSON.stringify({ type: "host", action, ...extra }));
+let controlsOpen = false; // shown by hand (H or the button) while a game runs
+function showControls() {
+  const running = state?.phase === "running";
+  $("controls").hidden = !isHost || (running && !controlsOpen);
+  $("toggle").hidden = !isHost || !running;
+  $("start").disabled = state?.phase !== "lobby";
+  $("team-count").disabled = state?.phase !== "lobby";
+  if (state && document.activeElement !== $("team-count")) $("team-count").value = String(state.teams.length);
+}
+$("start").onclick = () => hostSend("start");
+// No "Add bots" on screen (Tal, 30 Nov): the server keeps bots for the tests and the load test only.
+$("team-count").onchange = () => hostSend("teams", { n: Number($("team-count").value) });
+let resetArmed = 0;
+$("reset").onclick = () => {
+  if (performance.now() > resetArmed) {
+    resetArmed = performance.now() + 3000; // a second click within 3 s resets: no reset by accident
+    $("reset").textContent = "Sure?";
+    $("reset").classList.add("armed");
+    return setTimeout(() => (($("reset").textContent = "Reset"), $("reset").classList.remove("armed")), 3000);
+  }
+  resetArmed = 0;
+  hostSend("reset");
+};
+$("toggle").onclick = () => ((controlsOpen = !controlsOpen), showControls());
+addEventListener("keydown", (e) => {
+  if (e.key === "h" || e.key === "H") (controlsOpen = !controlsOpen), showControls();
+});
+for (const id of ["controls", "toggle"]) $(id).addEventListener("pointerdown", (e) => e.stopPropagation());
+
 connect();
 
 function onState(s) {
@@ -70,6 +132,7 @@ function onState(s) {
     lane.fuel = tm.fuel;
   }
   state = s;
+  showControls();
 }
 
 function banner(team, text, color = "#ffffff", sub = "") {
@@ -239,10 +302,13 @@ function lobby(t) {
   panel(ctx, 70, 180, img.width * module, img.width * module, "#ffffff");
   ctx.drawImage(img, 70, 180, img.width * module, img.width * module);
   text(ctx, "SCAN TO JOIN", 70 + (img.width * module) / 2, 180 + img.width * module + 50, 5, C.amber[1]);
-  ctx.font = "bold 30px monospace"; // the link stays lower case: paths are case-sensitive
+  // The lobby code, for phones that type it in on /play/ instead of scanning.
+  text(ctx, `CODE ${room ?? "...."}`, 70 + (img.width * module) / 2, 180 + img.width * module + 115, 7, "#ffffff");
+  ctx.font = "bold 24px monospace"; // the link stays lower case: paths are case-sensitive
   ctx.textAlign = "center";
-  ctx.fillStyle = "#ffffff";
-  ctx.fillText(joinUrl.replace(/^https?:\/\//, ""), 70 + (img.width * module) / 2, 180 + img.width * module + 110);
+  ctx.fillStyle = "#b8bec7";
+  ctx.fillText(`${location.host}/play/`, 70 + (img.width * module) / 2, 180 + img.width * module + 170);
+  if (lobbyError) text(ctx, lobbyError, W / 2, H - 40, 4, C.red[1]);
 
   const players = state.players;
   if (players.length > lobbyCount) play("blip");
