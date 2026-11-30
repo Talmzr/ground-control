@@ -12,6 +12,7 @@ import { createGame } from "./game.js";
 import { createBots } from "./bots.js";
 import { createShip } from "./public/ship/ship-map.js";
 import { createCloud, missionEnded } from "./cloud.js";
+import { pack, stateText } from "./pack.js";
 
 const PORT = Number(process.env.PORT ?? 8080);
 const TICK = 0.1;
@@ -218,6 +219,7 @@ function onMessage(ws, raw) {
     ws.greeted = true;
     const role = msg.role === "player" ? "player" : "screen";
     if (ws.role && ws.role !== role) return; // a socket never changes what it is
+    ws.compress = msg.compress === true; // state as deflated binary frames (pack.js); older pages get text
     return role === "player" ? helloPlayer(ws, msg) : helloScreen(ws, msg);
   }
   const lobby = ws.lobby;
@@ -274,13 +276,16 @@ function tickLobby(lobby) {
   const over = events.find((e) => e.type === "over");
   cloud?.tick(game, missionId);
   if (over) cloud?.missionEnded(missionEnded(game, missionId, over.result));
-  const state = JSON.stringify({ type: "state", room: lobby.code, ...game.snapshot(), events });
+  // Built once per tick: the text for pages that did not ask for compression, deflated once for those that did.
+  const state = stateText({ type: "state", room: lobby.code, ...game.snapshot(), events });
+  let packed = null;
   const privates = game.drainPrivate(); // replies for one phone (voyage tasks)
   // Secrets change when the game starts, when someone joins late, and after a verdict.
   const tellSecrets = events.some((e) => ["started", "team", "verdict"].includes(e.type));
   for (const ws of lobby.sockets) {
     if (ws.readyState !== 1 || !ws.role) continue;
-    ws.send(state);
+    if (ws.compress) ws.send((packed ??= pack(state)));
+    else ws.send(state);
     if (ws.playerId) for (const [id, msg] of privates) if (id === ws.playerId) send(ws, msg);
     if (tellSecrets && ws.playerId) {
       const secret = game.secret(ws.playerId);

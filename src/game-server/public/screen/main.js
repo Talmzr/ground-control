@@ -2,6 +2,7 @@
 // Talks to the server as role "screen" (docs/PROTOCOL.md). Design space 1920 x 1080, letterboxed.
 
 import { qrEncode } from "./qr.js";
+import { canUnpack, readMessages } from "/common/inbox.js";
 import { ambient, isMuted, play, setup, soundOn, toggleMute, unlock } from "./sound.js";
 import { C, TEAM, blit, drawCharacter, panel, rocket, sprite, stars, text } from "./art.js";
 import { LH, LW, STAGE_NAME, clock, drawLane, ordinal } from "./lanes.js";
@@ -60,13 +61,12 @@ fetch("/ship/ship-map.json")
 
 function connect() {
   const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
-  ws.onopen = () => ws.send(JSON.stringify({ type: "hello", role: "screen", room: room ?? undefined, hostToken: hostToken ?? undefined }));
-  ws.onmessage = (m) => {
-    const msg = JSON.parse(m.data);
+  ws.onopen = () => ws.send(JSON.stringify({ type: "hello", role: "screen", compress: canUnpack, room: room ?? undefined, hostToken: hostToken ?? undefined }));
+  readMessages(ws, (msg) => {
     if (msg.type === "state") onState(msg);
     else if (msg.type === "welcome") onWelcome(msg);
     else if (msg.type === "error") lobbyError = msg.message;
-  };
+  });
   screenSocket = ws;
   ws.onclose = () => setTimeout(connect, 1000);
 }

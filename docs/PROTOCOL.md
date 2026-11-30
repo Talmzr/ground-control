@@ -10,6 +10,7 @@ Page → server, first message:
 ```json
 {"type": "hello", "role": "player" | "screen" | "host", "name": "Ana", "token": "<saved token or omit>", "suit": "<saved suit colour or omit>", "key": "<host key, host only>"}
 ```
+`"compress": true` (optional, phones and big screens since 30 Nov): this page can unpack deflate-raw (`DecompressionStream`), so the server sends it the `state` in compressed form (below). Without it the page gets plain text, as before.
 `suit` (players, optional): the colour this phone picked in an earlier lobby, one of `SUIT_NAMES` (`public/suit/art/suits.js`: pink, purple, lilac, orange, yellow, teal, peach, sand, brown, white, grey, black). A new player gets it; an unknown or missing one gets a random colour from those used least in the lobby (bots too). It is needed because a phone that drops in the lobby is deleted and joins again as a new player.
 Server → page: `{"type":"welcome","role":"player","playerId":"p7","token":"…","taskPoints":{"bridge":15,…}}`. `taskPoints` = the voyage points per station from `CONFIG.voyage.tasks`, so the phone's START +N button shows the server's numbers (sent once, not in every state). A phone saves the token (localStorage) and sends it again after a reload: it gets the same player back, face included. A new token (a new game) sends the phone back to the face scan: no selfie is kept from one game to the next. `{"type":"error","message":"…"}` on a wrong host key or a full game. A host page with a wrong key may send `hello` again on the same socket. The host page asks for the key in a password box and keeps it in that browser tab only (sessionStorage); an old `/host/?key=…` link still works once and the key is then removed from the address. A phone that drops in the lobby and comes back in the same game keeps its token and its face.
 
@@ -47,6 +48,7 @@ Events: `placed {team, module, kind, playerId, points}`, `running {team, kind, p
 `{"type":"host","action":"start"}` · `{"type":"host","action":"addBots","n":10}` · `{"type":"host","action":"reset"}` · `{"type":"host","action":"teams","n":1|2|3}` (lobby only; kept across resets; one team has no mole)
 
 ## Server → every page, 10 times a second
+**Compressed state (30 Nov, `src/game-server/pack.js`):** every number in `state` is rounded to 3 decimals. A page that said `compress: true` gets each `state` as one **binary** frame: the same JSON text, deflated (raw deflate, no header), built once per tick and sent unchanged to every such page. Every other message stays a text frame. Pages read all frames in arrival order (`public/common/inbox.js`), so a state unpacked late never overtakes a newer one.
 ```json
 {"type":"state","phase":"lobby|running|over","clock":12.3,"total":300,
  "teams":[{"id":"red","stage":"lobby|draw|launch|voyage|landing|base|done","stageTime":3.1,"progress":2.41,

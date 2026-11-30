@@ -5,6 +5,7 @@ import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import WebSocket from "ws";
+import { inflateRawSync } from "node:zlib";
 
 const PORT = 8900 + Math.floor(Math.random() * 90);
 const server = spawn(process.execPath, ["server.js"], {
@@ -21,7 +22,12 @@ async function open() {
     const ok = await new Promise((r) => { ws.on("open", () => r(true)); ws.on("error", () => r(false)); });
     if (ok) {
       ws.inbox = [];
-      ws.on("message", (raw) => ws.inbox.push(JSON.parse(raw)));
+      ws.binaryFrames = 0;
+      // A page that said compress: true gets the state as deflated binary frames (pack.js).
+      ws.on("message", (raw, binary) => {
+        if (binary) ws.binaryFrames++;
+        ws.inbox.push(JSON.parse(binary ? inflateRawSync(raw) : raw));
+      });
       return ws;
     }
     await sleep(100);
@@ -122,4 +128,24 @@ test("phones join by lobby code; a wrong code is refused; a phone that drops com
 test("the old host page now opens a lobby on the big screen", async () => {
   const res = await fetch(`http://localhost:${PORT}/host/`, { redirect: "manual" });
   assert.deepEqual([res.status, res.headers.get("location")], [302, "/screen/"]);
+});
+
+test("a page that asks for compression gets the same state as deflated binary frames; others still get text", async () => {
+  const [host, hello] = await newScreen();
+  const packed = await open();
+  say(packed, { type: "hello", role: "screen", room: hello.room, compress: true });
+  await next(packed, (m) => m.type === "welcome");
+  say(host, { type: "host", action: "addBots", n: 9 });
+  await sleep(250);
+  say(host, { type: "host", action: "start" });
+  await sleep(1500); // bots moving: positions with decimals
+  const [plain, small] = [await fresh(host), await fresh(packed)];
+  assert.equal(host.binaryFrames, 0, "no compress flag: text only");
+  assert.ok(packed.binaryFrames > 0, "compress: true gets binary frames");
+  assert.deepEqual([small.room, small.players.length, small.phase], [plain.room, 9, "running"]);
+  const decimals = JSON.stringify(small).match(/\d+\.\d+/g) ?? [];
+  assert.ok(decimals.length, "the state has decimal numbers");
+  assert.ok(decimals.every((n) => n.split(".")[1].length <= 3), "numbers are rounded to 3 decimals");
+  host.close();
+  packed.close();
 });

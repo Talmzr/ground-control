@@ -10,6 +10,7 @@ import * as Sound from "/screen/sound.js";
 import { A } from "/screen/stage-art.js";
 import { CLEARING_FROM, ENDING_SECONDS, drawEnding, prepare } from "/landing-art/art/timeline.js";
 import { suitOf } from "/suit/art/sprites.js";
+import { canUnpack, readMessages } from "/common/inbox.js";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -56,7 +57,7 @@ const send = (msg) => ws?.readyState === 1 && ws.send(JSON.stringify(msg));
 function hello() {
   lastHello = performance.now();
   // The suit colour picked in the lobby is kept on the phone (a dropped lobby phone joins again as a new player).
-  send({ type: "hello", role: "player", room: room ?? undefined, name: store.get("name"), token: token ?? undefined, suit: store.get("suit") ?? undefined });
+  send({ type: "hello", role: "player", compress: canUnpack, room: room ?? undefined, name: store.get("name"), token: token ?? undefined, suit: store.get("suit") ?? undefined });
 }
 // A socket that died without a close event (phone Wi-Fi, iOS in the background) left the screen frozen:
 // no state for 4 s while "open" means dead, so drop it and connect again.
@@ -70,7 +71,7 @@ setInterval(() => {
 function connect() {
   ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
   ws.onopen = () => ((stateAt = performance.now()), hello());
-  ws.onmessage = (e) => onMessage(JSON.parse(e.data));
+  readMessages(ws, onMessage);
   ws.onclose = () => {
     $("conn").hidden = false;
     setTimeout(connect, 1000);
