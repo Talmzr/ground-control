@@ -1,5 +1,8 @@
 # Host link: control the game without typing a key
 
+> **Out of date since 30 Nov:** lobbies replaced the host key. The big screen that opens `/screen/` is its lobby's
+> host (docs/PROTOCOL.md), and the server no longer reads the key. Kept for the record.
+
 **Written:** 29 Nov 2026, Tal with Claude Code. **Decision (Tal):** nobody types a host key. The host
 (for example the teacher, on their own computer) opens **one secret link** and has host rights at once.
 
@@ -23,12 +26,11 @@ This copies the full host link to the clipboard **without showing the key** on s
 email or chat to the teacher.
 
 ```powershell
-$k = (Get-Content C:\dev\ground-control\infra\.env) -replace "^export TF_VAR_host_key='(.*)'$",'$1'; "https://game-server.delightfulmoss-b54027c5.francecentral.azurecontainerapps.io/host/#$k" | Set-Clipboard
+$k = (Get-Content C:\dev\ground-control\infra\.env) -replace "^export TF_VAR_host_key='(.*)'$",'$1'; "$(terraform -chdir=C:\dev\ground-control\infra output -raw game_url)/host/#$k" | Set-Clipboard
 ```
 
-The address `game-server.delightfulmoss-b54027c5…` is the 29 Nov deploy. After a new deploy into an empty
-resource group the address changes: take the new one from the end of `./up.sh` (or
-`terraform output -raw game_url` in `infra/`) and put it in the command.
+The command reads the game's address from Terraform, because it changes after every deploy into an empty
+resource group (`./up.sh` also prints it at the end).
 
 **Until the new page is deployed**, the copy running now (29 Nov) already accepts the older form
 `…/host/?key=<key>`: replace `/host/#` with `/host/?key=` in the command above. That page then takes the

@@ -131,6 +131,18 @@ replica must send (state × 10 per second × every connected page):
 The game rules are cheap; the **broadcast grows with players²** and is the first thing to saturate the single
 replica (its network and the CPU spent in `ws.send`). The exact break point on a Container Apps replica is
 **not measured yet** (task Y9: load test with simulated phones in Azure). What we would do: round the numbers and compress the
-state **once per tick** (measured on 28 Nov: 24.1 KB → 1.6 KB per message at 120 players, about 15 times less sent),
-then send each phone only its own team; and only then scale out, which first needs the connections and fan-out out
+state **once per tick** (built 30 Nov on branch `compress-state`, measured below), then send each phone only its own team; and only then scale out, which first needs the connections and fan-out out
 of the process (Azure Web PubSub), because a second replica today would run a second, separate game.
+
+**Compressed state, measured 30 Nov** (full 320 s bot games, Node 24 in Docker on a laptop; `src/game-server/pack.js`:
+numbers rounded to 3 decimals, then deflate-raw level 6, once per tick). Players only; each big screen adds one more
+copy. The state is larger than on 27 Nov because the game grew (voyage stations, Mars).
+
+| Players | State, text | Compressed | Smaller by | Compress time per tick | Sent per second, text → compressed | Per 300 s game |
+|--|--|--|--|--|--|--|
+| 30 | 10.6 KB | 1.5 KB | 7.0× | 0.48 ms | 3.25 → 0.46 MB/s | 0.98 → 0.14 GB |
+| 60 | 17.2 KB | 2.0 KB | 8.4× | 0.70 ms | 10.6 → 1.26 MB/s | 3.2 → 0.38 GB |
+| 120 | 30.7 KB | 3.0 KB | 10.1× | 1.03 ms | 37.7 → 3.75 MB/s | 11.3 → 1.1 GB |
+
+So **7–10 times less** leaves the replica, not the 15 times first estimated (28 Nov). The price is about 1 ms of CPU
+per lobby per tick at 120 players: 20 full lobbies would spend about 20 ms of every 100 ms tick compressing.
